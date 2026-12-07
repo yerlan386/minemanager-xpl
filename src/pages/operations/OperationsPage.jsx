@@ -2,13 +2,15 @@ import { Routes, Route, Link, useLocation, Navigate } from 'react-router-dom'
 import Maintenance from './Maintenance'
 import Equipment from './Equipment'
 import Procurement from './Procurement'
+import Security from './Security'
 import { useAuth } from '../../context/AuthContext'
 import { can } from '../../lib/roles'
 
 const TABS = [
   { to: '/operations',            label: 'Maintenance', exact: true, perm: 'maintenance' },
   { to: '/operations/equipment',  label: 'Equipment',               perm: 'equipment' },
-  { to: '/operations/procurement',label: 'Procurement',             perm: ['procurement', 'procurement_request'] }
+  { to: '/operations/procurement',label: 'Procurement',             perm: ['procurement', 'procurement_request'] },
+  { to: '/operations/security',   label: 'Security',                perm: 'security' }
 ]
 const allowed = (user, t) => [].concat(t.perm).some(p => can(user, p))
 
@@ -43,6 +45,7 @@ export default function OperationsPage() {
         <Route index element={can(user, 'maintenance') ? <Maintenance /> : <Navigate to="equipment" replace />} />
         <Route path="equipment" element={<Equipment />} />
         <Route path="procurement/*" element={<Procurement />} />
+        <Route path="security" element={can(user, 'security') ? <Security /> : <Navigate to="/operations" replace />} />
       </Routes>
     </div>
   )

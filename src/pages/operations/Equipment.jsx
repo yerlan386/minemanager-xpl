@@ -5,24 +5,32 @@ import { useLocalData } from '../../hooks/useLocalData'
 import { Select, Input, NumberInput, VoiceTextarea } from '../../components/ui/FormField'
 import { Badge } from '../../components/ui/Badge'
 import { Modal } from '../../components/ui/Modal'
-import { EQUIPMENT_REGISTER, EQUIPMENT_TYPES, OWNERSHIP_TYPES } from '../../data/constants'
+import { EQUIPMENT_REGISTER as STATIC_REGISTER } from '../../data/constants'
+import EquipmentTracker, { useEquipmentList } from './EquipmentTracker'
 
 const HOURS_EMPTY = { equipment_id: '', date: format(new Date(), 'yyyy-MM-dd'), hours_run: '', operator: '' }
-const FUEL_EMPTY  = { equipment_id: '', date: format(new Date(), 'yyyy-MM-dd'), litres: '', cost: '' }
+const FUEL_EMPTY  = { equipment_id: '', date: format(new Date(), 'yyyy-MM-dd'), litres: '', price_per_litre: '', cost: '', paid_by: 'Mine', meter_reading: '', fuelled_by: '' }
 const BREAKDOWN_EMPTY = { equipment_id: '', date: format(new Date(), 'yyyy-MM-dd'), description: '', downtime_hrs: '', resolution: '' }
 const HIRE_EMPTY  = { equipment_id: '', date: format(new Date(), 'yyyy-MM-dd'), hours: '', rate: '', notes: '' }
 
+const TAB_LABELS = { daily: 'Daily log', register: 'Register', payments: 'Contractors', hours: 'Hours', fuel: 'Fuel', hire: 'Hire', breakdowns: 'Breakdowns' }
+
 export default function Equipment() {
+  const dbEquipment = useEquipmentList()
+  // Register now lives in the database (equipment table); fall back to the built-in list offline.
+  const EQUIPMENT_REGISTER = dbEquipment.length
+    ? dbEquipment.map(e => ({ id: e.id, name: `${e.id} ${e.description || e.type}`, ownership: e.ownership, hourlyRate: Number(e.day_rate) || 0 }))
+    : STATIC_REGISTER
   const { rows: hours, upsert: upsertHours } = useLocalData('equipment_hours')
   const { rows: fuel, upsert: upsertFuel } = useLocalData('fuel_log')
   const { rows: breakdowns, upsert: upsertBreakdown } = useLocalData('breakdowns')
   const { rows: hire, upsert: upsertHire } = useLocalData('hire_billing')
-  const [tab, setTab] = useState('hours')
+  const [tab, setTab] = useState('daily')
   const [modal, setModal] = useState(false)
   const [form, setForm] = useState({})
   const [saving, setSaving] = useState(false)
 
-  const tabs = ['hours', 'fuel', 'hire', 'breakdowns']
+  const tabs = ['daily', 'register', 'payments', 'fuel', 'hours', 'hire', 'breakdowns']
   const eqName = id => EQUIPMENT_REGISTER.find(e => e.id === id)?.name || id
 
   const hiredEq = EQUIPMENT_REGISTER.filter(e => e.ownership === 'Hired')
@@ -35,7 +43,11 @@ export default function Equipment() {
   async function handleSave() {
     setSaving(true)
     const save = tab === 'hours' ? upsertHours : tab === 'fuel' ? upsertFuel : tab === 'hire' ? upsertHire : upsertBreakdown
-    await save({ ...form, id: form.id || crypto.randomUUID() })
+    // empty inputs -> null so numeric columns don't reject ''
+    const clean = Object.fromEntries(Object.entries(form).map(([k, v]) => [k, v === '' ? null : v]))
+    delete clean.amount            // generated column on hire_billing
+    delete clean.created_at
+    await save({ ...clean, id: form.id || crypto.randomUUID() })
     setSaving(false)
     setModal(false)
   }
@@ -60,9 +72,11 @@ export default function Equipment() {
           <button key={t} onClick={() => setTab(t)}
             className={`shrink-0 px-4 py-2 rounded-xl text-sm font-semibold capitalize transition-colors ${
               tab === t ? 'bg-navy text-white' : 'bg-gray-100 text-gray-600'
-            }`}>{t}</button>
+            }`}>{TAB_LABELS[t]}</button>
         ))}
       </div>
+
+      {['daily', 'register', 'payments'].includes(tab) ? <EquipmentTracker tab={tab} /> : <>
 
       {tab === 'hire' && hire.length > 0 && (
         <div className="card flex items-center justify-between">
@@ -100,6 +114,8 @@ export default function Equipment() {
         })}
       </div>
 
+      </>}
+
       <Modal open={modal} onClose={() => setModal(false)}
         title={tab === 'hours' ? 'Equipment Hours' : tab === 'fuel' ? 'Fuel Log' : tab === 'hire' ? 'Hire Billing' : 'Breakdown'}>
         <div className="space-y-4">
@@ -113,8 +129,16 @@ export default function Equipment() {
             <Input label="Operator" value={form.operator || ''} onChange={set('operator')} placeholder="Operator name" />
           </>}
           {tab === 'fuel' && <>
-            <NumberInput label="Litres" suffix="L" value={form.litres || ''} onChange={set('litres')} step="0.1" />
-            <NumberInput label="Cost (USD)" prefix="$" value={form.cost || ''} onChange={set('cost')} step="0.01" />
+            <div className="grid grid-cols-2 gap-3">
+              <NumberInput label="Litres" suffix="L" value={form.litres || ''} onChange={e => setForm(p => ({ ...p, litres: e.target.value,
+                cost: p.price_per_litre ? (parseFloat(e.target.value || 0) * parseFloat(p.price_per_litre)).toFixed(2) : p.cost }))} step="0.1" />
+              <NumberInput label="Price per litre" prefix="$" value={form.price_per_litre || ''} onChange={e => setForm(p => ({ ...p, price_per_litre: e.target.value,
+                cost: (parseFloat(p.litres || 0) * parseFloat(e.target.value || 0)).toFixed(2) }))} step="0.01" />
+              <NumberInput label="Cost (USD)" prefix="$" value={form.cost || ''} onChange={set('cost')} step="0.01" />
+              <Select label="Fuel paid by" value={form.paid_by || 'Mine'} onChange={set('paid_by')} options={['Mine', 'Contractor']} />
+              <NumberInput label="Hour meter / odometer" value={form.meter_reading || ''} onChange={set('meter_reading')} step="0.1" />
+              <Input label="Fuelled by" value={form.fuelled_by || ''} onChange={set('fuelled_by')} />
+            </div>
           </>}
           {tab === 'hire' && <>
             <NumberInput label="Hours" suffix="hrs" value={form.hours || ''} onChange={set('hours')} step="0.5" />
