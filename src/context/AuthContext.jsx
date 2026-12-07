@@ -16,8 +16,16 @@ export function AuthProvider({ children }) {
       .select('*')
       .eq('id', authUser.id)
       .single()
-    if (error || !data) return { ...authUser, name: authUser.email, role: 'Shift Supervisor' }
-    return { ...authUser, name: data.name, role: data.role, employeeId: data.employee_id }
+    const cacheKey = `mm_profile_${authUser.id}`
+    if (error || !data) {
+      // Offline (or fetch failed): use the profile cached at the last online sign-in.
+      const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null')
+      if (cached) return { ...authUser, ...cached }
+      return { ...authUser, name: authUser.email, role: 'Shift Supervisor' }
+    }
+    const profile = { name: data.name, role: data.role, employeeId: data.employee_id }
+    localStorage.setItem(cacheKey, JSON.stringify(profile))
+    return { ...authUser, ...profile }
   }
 
   useEffect(() => {

@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { cacheRows, cachedRows, pendingRows, queueUpsert, queueDelete, forgetRow, isNetworkError, startAutoFlush, flushOutbox } from './offlineStore'
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://hwjkfvdvfeocmrkvsgxm.supabase.co'
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_D06gPm-eUPN-CQ3iKfFRvA_ue4GLUwS'
@@ -27,7 +28,18 @@ export async function dbUpsert(table, data) {
     localStorage.setItem(key, JSON.stringify(existing))
     return { data: existing, error: null }
   }
-  return supabase.from(table).upsert(data).select()
+  // Supabase mode: try the server; if it can't be reached, save locally and queue.
+  if (!navigator.onLine) {
+    await queueUpsert(table, data)
+    return { data: [data], error: null, queued: true }
+  }
+  const res = await supabase.from(table).upsert(data).select()
+  if (res.error && isNetworkError(res.error)) {
+    await queueUpsert(table, data)
+    return { data: [data], error: null, queued: true }
+  }
+  if (!res.error) cacheRows(table, res.data)
+  return res
 }
 
 export async function dbSelect(table, filters = {}) {
@@ -37,9 +49,23 @@ export async function dbSelect(table, filters = {}) {
     Object.entries(filters).forEach(([k, v]) => { rows = rows.filter(r => r[k] === v) })
     return { data: rows, error: null }
   }
-  let q = supabase.from(table).select('*')
-  Object.entries(filters).forEach(([k, v]) => { q = q.eq(k, v) })
-  return q
+  // Supabase mode: server first, local cache when offline; unsynced local writes are merged in.
+  let rows = null
+  if (navigator.onLine) {
+    let q = supabase.from(table).select('*')
+    Object.entries(filters).forEach(([k, v]) => { q = q.eq(k, v) })
+    const res = await q
+    if (res.error && !isNetworkError(res.error)) return res
+    if (!res.error) { rows = res.data || []; await cacheRows(table, rows, { replace: Object.keys(filters).length === 0 }) }
+  }
+  if (rows === null) rows = await cachedRows(table, filters)
+  const pending = await pendingRows(table, filters)
+  if (pending.length) {
+    const byId = new Map(rows.map(r => [r.id, r]))
+    pending.forEach(p => byId.set(p.id, p))
+    rows = [...byId.values()]
+  }
+  return { data: rows, error: null }
 }
 
 export async function dbDelete(table, id) {
@@ -49,5 +75,12 @@ export async function dbDelete(table, id) {
     localStorage.setItem(key, JSON.stringify(existing.filter(r => r.id !== id)))
     return { error: null }
   }
-  return supabase.from(table).delete().eq('id', id)
+  if (!navigator.onLine) { await queueDelete(table, id); return { error: null, queued: true } }
+  const res = await supabase.from(table).delete().eq('id', id)
+  if (res.error && isNetworkError(res.error)) { await queueDelete(table, id); return { error: null, queued: true } }
+  if (!res.error) await forgetRow(table, id)
+  return res
 }
+
+if (!DEMO_MODE && typeof window !== 'undefined') startAutoFlush(supabase)
+export { flushOutbox }

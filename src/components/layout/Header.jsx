@@ -1,12 +1,15 @@
 import { useOnlineStatus } from '../../hooks/useOnlineStatus'
 import { useAuth } from '../../context/AuthContext'
-import { WifiOff, LogOut, User } from 'lucide-react'
+import { WifiOff, LogOut, User, CloudUpload } from 'lucide-react'
+import { usePendingSync } from '../../hooks/usePendingSync'
+import { supabase, DEMO_MODE, flushOutbox } from '../../lib/supabase'
 import { useState } from 'react'
 
 export function Header({ title }) {
   const isOnline = useOnlineStatus()
   const { user, logout } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
+  const pending = usePendingSync()
 
   return (
     <header className="bg-navy text-white px-4 py-3 flex items-center justify-between sticky top-0 z-30 shadow-lg pt-safe">
@@ -21,6 +24,17 @@ export function Header({ title }) {
             <WifiOff size={12} />
             <span>Offline</span>
           </div>
+        )}
+
+        {!DEMO_MODE && pending > 0 && (
+          <button
+            onClick={() => flushOutbox(supabase)}
+            title="Saved on this device, waiting to sync"
+            className="flex items-center gap-1 bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs px-2 py-1 rounded-full min-h-[32px]"
+          >
+            <CloudUpload size={12} />
+            <span>{pending} to sync</span>
+          </button>
         )}
 
         <div className="relative">
