@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 import { supabase, DEMO_MODE } from '../lib/supabase'
 import { DEMO_USERS } from '../data/employees'
+import { can } from '../lib/roles'
 
 const AuthContext = createContext(null)
 
@@ -104,15 +105,5 @@ export function useAuth() {
 
 export function useHasAccess(permission) {
   const { user } = useAuth()
-  if (!user) return false
-  if (user.role === 'Owner') return true
-  const ROLE_PERMISSIONS = {
-    'Mine Manager':     ['dashboard','shift','production','hr','operations','compliance','goldroom'],
-    'Camp Manager':     ['dashboard','shift','production','hr','operations','compliance'],
-    'Shift Supervisor': ['dashboard','shift','production','hr_attendance','maintenance_faults','hse','si91'],
-    'Metallurgist':     ['dashboard','shift_view','production_view','goldroom'],
-    'HSE Officer':      ['dashboard','shift_view','hse','regulatory','reports_hse'],
-    'HR/Admin':         ['dashboard','hr']
-  }
-  return ROLE_PERMISSIONS[user.role]?.includes(permission) ?? false
+  return can(user, permission)
 }

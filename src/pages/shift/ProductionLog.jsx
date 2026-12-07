@@ -3,6 +3,7 @@ import { format } from 'date-fns'
 import { Plus, Trash2, CheckCircle2 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { dbUpsert, dbSelect, dbDelete } from '../../lib/supabase'
+import { can } from '../../lib/roles'
 import { Input, Select, NumberInput } from '../../components/ui/FormField'
 import { SHIFT_TYPES, DOWNTIME_REASONS } from '../../data/constants'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts'
@@ -104,9 +105,11 @@ export default function ProductionLog({ inline }) {
     <div className="space-y-4">
       {!showForm ? (
         <>
-          <button onClick={() => setShowForm(true)} className="btn-primary w-full gap-2">
-            <Plus size={18} /> Log Production
-          </button>
+          {can(user, 'production_write') && (
+            <button onClick={() => setShowForm(true)} className="btn-primary w-full gap-2">
+              <Plus size={18} /> Log Production
+            </button>
+          )}
           {chartData.length > 0 && (
             <div className="card">
               <h3 className="text-sm font-bold text-navy mb-3">Last 7 Days</h3>

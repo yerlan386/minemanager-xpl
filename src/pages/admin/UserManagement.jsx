@@ -11,6 +11,7 @@ import { Modal, ConfirmDialog } from '../../components/ui/Modal'
 const staticEmail = empId => EMPLOYEES.find(e => e.id === empId)?.email || ''
 
 const roleColor = {
+  'Manager': 'navy', 'Engineer': 'blue', 'Finance': 'green', 'Goldroom': 'gold',
   'Owner': 'navy', 'Mine Manager': 'blue', 'Camp Manager': 'purple',
   'Shift Supervisor': 'amber', 'Metallurgist': 'gold', 'HSE Officer': 'green', 'HR/Admin': 'gray'
 }

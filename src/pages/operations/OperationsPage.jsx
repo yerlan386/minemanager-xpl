@@ -1,20 +1,23 @@
-import { Routes, Route, Link, useLocation } from 'react-router-dom'
+import { Routes, Route, Link, useLocation, Navigate } from 'react-router-dom'
 import Maintenance from './Maintenance'
 import Equipment from './Equipment'
 import Procurement from './Procurement'
 import { useAuth } from '../../context/AuthContext'
+import { can } from '../../lib/roles'
 
 const TABS = [
-  { to: '/operations',            label: 'Maintenance', exact: true },
-  { to: '/operations/equipment',  label: 'Equipment' },
-  { to: '/operations/procurement',label: 'Procurement' }
+  { to: '/operations',            label: 'Maintenance', exact: true, perm: 'maintenance' },
+  { to: '/operations/equipment',  label: 'Equipment',               perm: 'equipment' },
+  { to: '/operations/procurement',label: 'Procurement',             perm: ['procurement', 'procurement_request'] }
 ]
+const allowed = (user, t) => [].concat(t.perm).some(p => can(user, p))
 
 function OpsNav() {
   const loc = useLocation()
+  const { user } = useAuth()
   return (
     <div className="flex gap-1 bg-gray-100 rounded-xl p-1">
-      {TABS.map(t => {
+      {TABS.filter(t => allowed(user, t)).map(t => {
         const active = t.exact ? loc.pathname === t.to : loc.pathname.startsWith(t.to)
         return (
           <Link key={t.to} to={t.to}
@@ -29,7 +32,7 @@ function OpsNav() {
 
 export default function OperationsPage() {
   const { user } = useAuth()
-  if (!['Owner', 'Mine Manager', 'Shift Supervisor'].includes(user?.role)) {
+  if (!can(user, 'operations')) {
     return <div className="text-center py-16 text-gray-500">Access restricted.</div>
   }
   return (
@@ -37,7 +40,7 @@ export default function OperationsPage() {
       <h1 className="text-xl font-bold text-navy">Operations</h1>
       <OpsNav />
       <Routes>
-        <Route index element={<Maintenance />} />
+        <Route index element={can(user, 'maintenance') ? <Maintenance /> : <Navigate to="equipment" replace />} />
         <Route path="equipment" element={<Equipment />} />
         <Route path="procurement/*" element={<Procurement />} />
       </Routes>

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { format } from 'date-fns'
 import { CheckCircle2, Circle, AlertTriangle, AlertOctagon, Plus, ClipboardList, ShoppingCart, Lock } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import { can } from '../lib/roles'
 import { dbUpsert, dbSelect } from '../lib/supabase'
 import { Badge } from '../components/ui/Badge'
 
@@ -40,8 +41,8 @@ export default function Dashboard() {
   const [kpis, setKpis] = useState({ tonnes: null, goldG: null, runtime: null })
   const [alerts, setAlerts] = useState([])
 
-  const goldAccess = ['Owner', 'Mine Manager', 'Metallurgist'].includes(user?.role)
-  const canManageUsers = user?.role === 'Owner'
+  const goldAccess = can(user, 'goldroom')
+  const canManageUsers = can(user, 'users')
   const currentHour = new Date().getHours()
   const activeShift = currentHour >= 6 && currentHour < 18 ? 'Day Shift' : 'Night Shift'
 
@@ -182,7 +183,7 @@ export default function Dashboard() {
       <div>
         <h2 className="text-sm font-bold text-gray-600 uppercase tracking-wide mb-3">Quick Actions</h2>
         <div className="grid grid-cols-2 gap-3">
-          <Link to="/shift/handover/new" className="card flex items-center gap-3 hover:border-navy hover:shadow-md transition-all border-2 border-transparent">
+          {can(user, 'shift_write') && <Link to="/shift/handover/new" className="card flex items-center gap-3 hover:border-navy hover:shadow-md transition-all border-2 border-transparent">
             <div className="w-10 h-10 rounded-xl bg-navy/10 flex items-center justify-center">
               <Plus size={20} className="text-navy" />
             </div>
@@ -190,9 +191,9 @@ export default function Dashboard() {
               <p className="font-semibold text-sm text-navy">New Handover</p>
               <p className="text-xs text-gray-500">Log shift changeover</p>
             </div>
-          </Link>
+          </Link>}
 
-          <Link to="/compliance" className="card flex items-center gap-3 hover:border-red-300 hover:shadow-md transition-all border-2 border-transparent">
+          {can(user, 'hse') && <Link to="/compliance" className="card flex items-center gap-3 hover:border-red-300 hover:shadow-md transition-all border-2 border-transparent">
             <div className="w-10 h-10 rounded-xl bg-red-100 flex items-center justify-center">
               <AlertTriangle size={20} className="text-red-600" />
             </div>
@@ -200,9 +201,9 @@ export default function Dashboard() {
               <p className="font-semibold text-sm text-navy">Log Incident</p>
               <p className="text-xs text-gray-500">HSE report</p>
             </div>
-          </Link>
+          </Link>}
 
-          <Link to="/operations/procurement" className="card flex items-center gap-3 hover:border-navy hover:shadow-md transition-all border-2 border-transparent">
+          {(can(user, 'procurement') || can(user, 'procurement_request')) && <Link to="/operations/procurement" className="card flex items-center gap-3 hover:border-navy hover:shadow-md transition-all border-2 border-transparent">
             <div className="w-10 h-10 rounded-xl bg-gold/20 flex items-center justify-center">
               <ShoppingCart size={20} className="text-gold-dark" />
             </div>
@@ -210,7 +211,7 @@ export default function Dashboard() {
               <p className="font-semibold text-sm text-navy">Procurement</p>
               <p className="text-xs text-gray-500">Purchase request</p>
             </div>
-          </Link>
+          </Link>}
 
           {goldAccess && (
             <Link to="/goldroom" className="card flex items-center gap-3 hover:border-gold hover:shadow-md transition-all border-2 border-transparent">
