@@ -2,8 +2,6 @@ import { createClient } from '@supabase/supabase-js'
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://hwjkfvdvfeocmrkvsgxm.supabase.co'
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_D06gPm-eUPN-CQ3iKfFRvA_ue4GLUwS'
-const SUPABASE_SERVICE_ROLE_KEY = import.meta.env.VITE_SUPABASE_SERVICE_ROLE_KEY
-  || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh3amtmdmR2ZmVvY21ya3ZzZ3htIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4MDU5MTY4NywiZXhwIjoyMDk2MTY3Njg3fQ.mt70chwVAygKT7uI2WIiB8X25BppphbtfddIb0QU7ZU'
 
 export const DEMO_MODE = !SUPABASE_URL || !SUPABASE_ANON_KEY
 
@@ -14,17 +12,9 @@ export const supabase = DEMO_MODE
       realtime: { params: { eventsPerSecond: 10 } }
     })
 
-// Admin client — bypasses RLS, used only for Owner-level operations.
-// storageKey must differ from the main client to avoid "Multiple GoTrueClient" warning.
-export const supabaseAdmin = (!DEMO_MODE && SUPABASE_SERVICE_ROLE_KEY)
-  ? createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-        storageKey: 'mm_admin_session',
-      }
-    })
-  : null
+// No service-role client in the browser: anything shipped to the browser is public.
+// Owner-only operations rely on RLS policies (see supabase/fix_profile_security.sql)
+// or the Netlify function in netlify/functions/, which reads the key from Netlify env vars.
 
 // Generic upsert helper — falls back to localStorage in demo mode
 export async function dbUpsert(table, data) {

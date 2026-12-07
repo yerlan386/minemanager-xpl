@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { UserPlus, Shield, CheckCircle2, Eye, EyeOff, RefreshCw } from 'lucide-react'
-import { supabase, supabaseAdmin, DEMO_MODE, dbSelect } from '../../lib/supabase'
+import { supabase, DEMO_MODE, dbSelect } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { EMPLOYEES, SYSTEM_ROLES } from '../../data/employees'
 import { Select, Input } from '../../components/ui/FormField'
@@ -45,9 +45,8 @@ export default function UserManagement() {
       // Load employees from DB
       const { data: emps } = await dbSelect('employees')
       setEmployees(emps?.length ? emps : EMPLOYEES)
-      // Load ALL user profiles using admin client (bypasses RLS for Owner view)
-      const client = supabaseAdmin || supabase
-      const { data: profiles } = await client.from('user_profiles').select('*')
+      // Owner can read all profiles through RLS (policy read_profiles in supabase/fix_profile_security.sql)
+      const { data: profiles } = await supabase.from('user_profiles').select('*')
       setUsers(profiles || [])
     }
   }
