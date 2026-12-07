@@ -110,6 +110,11 @@ begin
   end loop;
 end $$;
 
+-- Attendance: corrections by admins, Engineer (crews), Finance (payroll) and legacy supervisors
+drop policy if exists "attendance_update_mgr" on attendance;
+create policy "attendance_update_mgr" on attendance for update
+  using (has_role('Owner','Mine Manager','Manager','Engineer','Finance','HR/Admin','Shift Supervisor'));
+
 -- Submitted handovers are locked --------------------------------------------
 create or replace function lock_submitted_handover() returns trigger language plpgsql as $$
 begin

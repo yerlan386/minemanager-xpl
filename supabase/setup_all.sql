@@ -695,6 +695,9 @@ on conflict (employee_id, month, year) do nothing;
 drop policy if exists "own_profile"       on user_profiles;
 drop policy if exists "read_own_profile"  on user_profiles;
 drop policy if exists "write_own_profile" on user_profiles;
+drop policy if exists "read_profiles"         on user_profiles;
+drop policy if exists "owner_manage_profiles" on user_profiles;
+drop policy if exists "update_own_profile"    on user_profiles;
 
 create policy "read_profiles" on user_profiles for select
   using (id = auth.uid() or get_my_role() in ('Owner','Manager'));
@@ -833,6 +836,11 @@ begin
     execute format('create policy "goldroom_insert" on %I for insert with check (has_role(%L, %L, %L, %L, %L))', t, 'Owner','Mine Manager','Manager','Metallurgist','Goldroom');
   end loop;
 end $$;
+
+-- Attendance: corrections by admins, Engineer (crews), Finance (payroll) and legacy supervisors
+drop policy if exists "attendance_update_mgr" on attendance;
+create policy "attendance_update_mgr" on attendance for update
+  using (has_role('Owner','Mine Manager','Manager','Engineer','Finance','HR/Admin','Shift Supervisor'));
 
 -- Submitted handovers are locked --------------------------------------------
 create or replace function lock_submitted_handover() returns trigger language plpgsql as $$

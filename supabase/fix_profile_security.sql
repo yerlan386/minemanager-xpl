@@ -12,6 +12,9 @@
 drop policy if exists "own_profile"       on user_profiles;
 drop policy if exists "read_own_profile"  on user_profiles;
 drop policy if exists "write_own_profile" on user_profiles;
+drop policy if exists "read_profiles"         on user_profiles;
+drop policy if exists "owner_manage_profiles" on user_profiles;
+drop policy if exists "update_own_profile"    on user_profiles;
 
 create policy "read_profiles" on user_profiles for select
   using (id = auth.uid() or get_my_role() in ('Owner','Manager'));
