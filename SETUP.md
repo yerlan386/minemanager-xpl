@@ -49,19 +49,29 @@ Log in with any demo account (password: `demo1234`):
 
 ## Step 4 — Connect Supabase (Production)
 
-1. Create a free project at **https://supabase.com**
-2. In the Supabase SQL editor, paste and run the contents of `supabase/schema.sql`
-3. Copy this file: `.env.example` → `.env.local`
-4. Fill in your Supabase URL and anon key from **Project Settings → API**
-5. Create user accounts via **Supabase Dashboard → Authentication → Users**
-   - Add matching rows in the `user_profiles` table with the correct `role` value
+1. Create a project at **https://supabase.com**
+2. SQL Editor → paste and run `supabase/setup_all.sql` (schema, seed data, security rules)
+3. SQL Editor → open `supabase/create_accounts.sql`, replace `PASTE_DEFAULT_PASSWORD_HERE` with the default password, run it.
+   Do not save the query and never commit the password.
+4. Put the project URL and publishable key in `src/lib/supabase.js` (fallbacks) or in `.env.local`:
 
 ```env
 VITE_SUPABASE_URL=https://your-project-id.supabase.co
-VITE_SUPABASE_ANON_KEY=your-anon-key-here
+VITE_SUPABASE_ANON_KEY=your-publishable-key
 ```
 
-6. Restart the dev server — the app will now sync to Supabase.
+Never put the service role / secret key in any `VITE_` variable or in the repo.
+
+### Accounts and access
+
+| Login | Role | Access |
+|---|---|---|
+| manager@celestium.zw | Manager | Everything, incl. Gold Room and user management |
+| engineer@celestium.zw | Engineer | Shift handover + production, maintenance, equipment, HSE, regulatory, reports, own attendance; can raise purchase requests |
+| finance@celestium.zw | Finance | HR (employees, payroll, leave, notes), procurement + spend, hire billing, reports; shift view only |
+| goldroom@celestium.zw | Goldroom | Gold Room, shift/production view |
+
+The UI rules live in `src/lib/roles.js`; the database rules in `supabase/harden_rls.sql`.
 
 ---
 

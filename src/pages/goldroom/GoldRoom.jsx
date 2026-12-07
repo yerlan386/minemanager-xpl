@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { format } from 'date-fns'
 import { Lock, Plus, ShieldAlert, CheckCircle2 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
+import { can } from '../../lib/roles'
 import { useLocalData } from '../../hooks/useLocalData'
 import { Select, Input, NumberInput } from '../../components/ui/FormField'
 import { Modal } from '../../components/ui/Modal'
@@ -10,7 +11,7 @@ import { EMPLOYEES } from '../../data/employees'
 import { SHIFT_TYPES } from '../../data/constants'
 
 // Hard-coded access — no exceptions per spec
-const ALLOWED_ROLES = ['Owner', 'Mine Manager', 'Metallurgist']
+// Hard-coded per spec; see src/lib/roles.js and supabase/harden_rls.sql
 
 const CLEANUP_EMPTY = {
   date: format(new Date(), 'yyyy-MM-dd'),
@@ -71,7 +72,7 @@ export default function GoldRoom() {
   const [saving, setSaving] = useState(false)
   const [confirmed, setConfirmed] = useState(false)
 
-  if (!ALLOWED_ROLES.includes(user?.role)) {
+  if (!can(user, 'goldroom')) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center space-y-4">
         <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center">
@@ -85,7 +86,7 @@ export default function GoldRoom() {
     )
   }
 
-  const supervisors = EMPLOYEES.filter(e => ['Owner', 'Mine Manager', 'Shift Supervisor', 'Metallurgist'].includes(e.role))
+  const supervisors = EMPLOYEES.filter(e => ['Owner', 'Mine Manager', 'Manager', 'Shift Supervisor', 'Metallurgist', 'Goldroom'].includes(e.role))
     .map(e => ({ value: e.name, label: e.name }))
 
   function set(f) { return e => setForm(p => ({ ...p, [f]: e.target.value })) }

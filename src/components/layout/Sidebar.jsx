@@ -1,18 +1,19 @@
 import { NavLink } from 'react-router-dom'
 import { Home, Pickaxe, Users, Wrench, ClipboardList, Lock, LogOut, UserCog } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
+import { can } from '../../lib/roles'
 
 const NAV = [
   { to: '/',           icon: Home,          label: 'Dashboard' },
-  { to: '/shift',      icon: Pickaxe,       label: 'Shift' },
-  { to: '/hr',         icon: Users,         label: 'HR' },
-  { to: '/operations', icon: Wrench,        label: 'Operations' },
-  { to: '/compliance', icon: ClipboardList, label: 'Compliance' }
+  { to: '/shift',      icon: Pickaxe,       label: 'Shift',      perm: ['shift'] },
+  { to: '/hr',         icon: Users,         label: 'HR',         perm: ['hr_full', 'hr_self', 'onboard'] },
+  { to: '/operations', icon: Wrench,        label: 'Operations', perm: ['operations'] },
+  { to: '/compliance', icon: ClipboardList, label: 'Compliance', perm: ['hse', 'regulatory', 'reports'] }
 ]
 
 export function Sidebar() {
   const { user, logout } = useAuth()
-  const goldAccess = ['Owner', 'Mine Manager', 'Metallurgist'].includes(user?.role)
+  const goldAccess = can(user, 'goldroom')
 
   return (
     <aside className="hidden lg:flex flex-col w-64 bg-navy text-white h-screen sticky top-0 shrink-0">
@@ -29,7 +30,7 @@ export function Sidebar() {
       </div>
 
       <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-        {NAV.map(({ to, icon: Icon, label }) => (
+        {NAV.filter(n => !n.perm || n.perm.some(p => can(user, p))).map(({ to, icon: Icon, label }) => (
           <NavLink
             key={to}
             to={to}
@@ -61,7 +62,7 @@ export function Sidebar() {
       </nav>
 
       <div className="px-3 py-4 border-t border-white/10 space-y-1">
-        {user?.role === 'Owner' && (
+        {can(user, 'users') && (
           <NavLink to="/admin/users"
             className={({ isActive }) =>
               `flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium transition-colors ${

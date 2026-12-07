@@ -27,6 +27,10 @@ export const ROLES = [
 ]
 
 export const SYSTEM_ROLES = [
+  'Manager',
+  'Engineer',
+  'Finance',
+  'Goldroom',
   'Owner',
   'Mine Manager',
   'Camp Manager',

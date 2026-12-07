@@ -9,6 +9,8 @@ import ShiftHandover from './ShiftHandover'
 import ProductionLog from './ProductionLog'
 import { Pickaxe } from 'lucide-react'
 import { EMPLOYEES } from '../../data/employees'
+import { useAuth } from '../../context/AuthContext'
+import { can } from '../../lib/roles'
 
 const empName = id => EMPLOYEES.find(e => e.id === id)?.name || id
 
@@ -37,6 +39,8 @@ function HandoverCard({ h }) {
 }
 
 function ShiftIndex() {
+  const { user } = useAuth()
+  const canWrite = can(user, 'shift_write')
   const [tab, setTab] = useState('handovers')
   const [handovers, setHandovers] = useState([])
   const [loading, setLoading] = useState(true)
@@ -52,9 +56,11 @@ function ShiftIndex() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold text-navy">Shift</h1>
-        <Link to="/shift/handover/new" className="btn-primary text-sm px-4 py-2.5 gap-1.5">
-          <Plus size={16} /> New Handover
-        </Link>
+        {canWrite && (
+          <Link to="/shift/handover/new" className="btn-primary text-sm px-4 py-2.5 gap-1.5">
+            <Plus size={16} /> New Handover
+          </Link>
+        )}
       </div>
 
       <div className="flex gap-1 bg-gray-100 rounded-xl p-1">
@@ -70,7 +76,7 @@ function ShiftIndex() {
         loading ? <div className="text-center py-8 text-gray-400">Loading…</div> :
         handovers.length === 0 ? (
           <EmptyState icon={Pickaxe} title="No handovers yet" description="Submit the first shift handover to start tracking."
-            action={<Link to="/shift/handover/new" className="btn-primary">New Handover</Link>} />
+            action={canWrite && <Link to="/shift/handover/new" className="btn-primary">New Handover</Link>} />
         ) : (
           <div className="space-y-3">{handovers.map(h => <HandoverCard key={h.id} h={h} />)}</div>
         )

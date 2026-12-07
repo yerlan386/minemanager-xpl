@@ -1,4 +1,4 @@
-import { Routes, Route, Link, useLocation } from 'react-router-dom'
+import { Routes, Route, Link, useLocation, Navigate } from 'react-router-dom'
 import EmployeeRegister from './EmployeeRegister'
 import PayrollRegister from './PayrollRegister'
 import LeaveTracker from './LeaveTracker'
@@ -6,19 +6,22 @@ import CrewRoster from './CrewRoster'
 import AttendanceLog from './AttendanceLog'
 import DisciplinaryLog from './DisciplinaryLog'
 import { useAuth } from '../../context/AuthContext'
+import { can } from '../../lib/roles'
 
 const ALL_TABS = [
-  { to: '/hr',              label: 'Employees', exact: true,  roles: ['Owner','Mine Manager','HR/Admin'] },
-  { to: '/hr/payroll',      label: 'Payroll',                 roles: ['Owner','Mine Manager','HR/Admin'] },
-  { to: '/hr/leave',        label: 'Leave',                   roles: ['Owner','Mine Manager','HR/Admin'] },
-  { to: '/hr/roster',       label: 'Roster',                  roles: ['Owner','Mine Manager','HR/Admin','Shift Supervisor','Metallurgist','HSE Officer'] },
-  { to: '/hr/attendance',   label: 'Attendance',              roles: ['Owner','Mine Manager','HR/Admin','Shift Supervisor','Metallurgist','HSE Officer'] },
-  { to: '/hr/disciplinary', label: 'HR Notes',                roles: ['Owner','Mine Manager','HR/Admin'] }
+  { to: '/hr',              label: 'Employees', exact: true,  perm: ['hr_full', 'onboard'] },
+  { to: '/hr/payroll',      label: 'Payroll',                 perm: ['hr_full'] },
+  { to: '/hr/leave',        label: 'Leave',                   perm: ['hr_full'] },
+  { to: '/hr/roster',       label: 'Roster',                  perm: ['hr_full', 'hr_self'] },
+  { to: '/hr/attendance',   label: 'Attendance',              perm: ['hr_full', 'hr_self'] },
+  { to: '/hr/disciplinary', label: 'HR Notes',                perm: ['hr_full'] }
 ]
 
-function HRNav({ userRole }) {
+const tabsFor = user => ALL_TABS.filter(t => t.perm.some(p => can(user, p)))
+
+function HRNav({ user }) {
   const loc = useLocation()
-  const tabs = ALL_TABS.filter(t => t.roles.includes(userRole))
+  const tabs = tabsFor(user)
   return (
     <div className="flex gap-1 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-hide">
       {tabs.map(t => {
@@ -38,27 +41,23 @@ function HRNav({ userRole }) {
 
 export default function HRPage() {
   const { user } = useAuth()
-  const LIMITED_ROLES = ['Shift Supervisor', 'Metallurgist', 'HSE Officer']
-  const hasAnyAccess = ['Owner', 'Mine Manager', 'HR/Admin', ...LIMITED_ROLES].includes(user?.role)
-
-  if (!hasAnyAccess) {
+  const tabs = tabsFor(user)
+  if (!tabs.length) {
     return <div className="text-center py-16 text-gray-500">Access restricted.</div>
   }
-
-  // Limited roles land on Attendance by default (their only permitted tab)
-  const defaultPath = LIMITED_ROLES.includes(user?.role) ? '/hr/attendance' : '/hr'
+  const canEmployees = can(user, 'hr_full') || can(user, 'onboard')
 
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold text-navy">HR</h1>
-      <HRNav userRole={user?.role} />
+      <HRNav user={user} />
       <Routes>
-        <Route index element={<EmployeeRegister />} />
-        <Route path="payroll" element={<PayrollRegister />} />
-        <Route path="leave" element={<LeaveTracker />} />
+        <Route index element={canEmployees ? <EmployeeRegister /> : <Navigate to="attendance" replace />} />
+        <Route path="payroll" element={can(user, 'hr_full') ? <PayrollRegister /> : <Navigate to="/hr" replace />} />
+        <Route path="leave" element={can(user, 'hr_full') ? <LeaveTracker /> : <Navigate to="/hr" replace />} />
         <Route path="roster" element={<CrewRoster />} />
         <Route path="attendance" element={<AttendanceLog />} />
-        <Route path="disciplinary" element={<DisciplinaryLog />} />
+        <Route path="disciplinary" element={can(user, 'hr_full') ? <DisciplinaryLog /> : <Navigate to="/hr" replace />} />
       </Routes>
     </div>
   )

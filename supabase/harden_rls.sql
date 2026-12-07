@@ -9,8 +9,8 @@
 -- Reads stay open where the Dashboard / Reports need them for every role.
 -- Also: submitted shift handovers are locked, Gold Room rows can't be deleted.
 --
--- Camp Manager is not in the spec's matrix. Here it gets employee-register write
--- access (onboarding) like HR/Admin. Change has_role() lists below if that's wrong.
+-- Roles: Manager, Engineer, Finance, Goldroom (current accounts) + legacy names.
+-- Keep in step with src/lib/roles.js.
 -- ============================================================
 
 create or replace function has_role(variadic roles text[]) returns boolean
@@ -51,32 +51,64 @@ begin
   execute format('create policy "rbac_delete" on %I for delete using (%s)', t, w);
 end $$;
 
--- null read list = every signed-in user may read
-select pg_temp.rbac('employees',        null, array['Owner','Mine Manager','Camp Manager','HR/Admin']);
-select pg_temp.rbac('shift_handovers',  null, array['Owner','Mine Manager','Shift Supervisor']);
-select pg_temp.rbac('production_logs',  null, array['Owner','Mine Manager','Shift Supervisor']);
-select pg_temp.rbac('si91_log',         null, array['Owner','Mine Manager'],
-                    array['Owner','Mine Manager','Camp Manager','Shift Supervisor','Metallurgist','HSE Officer','HR/Admin']);
-select pg_temp.rbac('permits',          null, array['Owner','Mine Manager','HSE Officer']);
+-- Role groups ------------------------------------------------------------------
+-- Accounts today: Manager (full admin), Engineer (shift, plant, maintenance, HSE),
+-- Finance (HR/payroll, procurement, spend, hire billing), Goldroom (Gold Room only).
+-- Legacy role names stay in the lists so older profiles keep working.
+--   ADMIN  = Owner, Mine Manager, Manager
+-- (null read list = every signed-in user may read)
 
-select pg_temp.rbac('incidents',        array['Owner','Mine Manager','Shift Supervisor','HSE Officer'], array['Owner','Mine Manager','Shift Supervisor','HSE Officer']);
-select pg_temp.rbac('toolbox_talks',    array['Owner','Mine Manager','Shift Supervisor','HSE Officer'], array['Owner','Mine Manager','Shift Supervisor','HSE Officer']);
-select pg_temp.rbac('first_aid_log',    array['Owner','Mine Manager','Shift Supervisor','HSE Officer'], array['Owner','Mine Manager','Shift Supervisor','HSE Officer']);
-select pg_temp.rbac('ppe_issuance',     array['Owner','Mine Manager','Shift Supervisor','HSE Officer'], array['Owner','Mine Manager','Shift Supervisor','HSE Officer']);
-select pg_temp.rbac('visitor_log',      array['Owner','Mine Manager','HSE Officer'], array['Owner','Mine Manager','HSE Officer']);
+select pg_temp.rbac('employees',        null, array['Owner','Mine Manager','Manager','Camp Manager','HR/Admin','Finance']);
+select pg_temp.rbac('shift_handovers',  null, array['Owner','Mine Manager','Manager','Engineer','Shift Supervisor']);
+select pg_temp.rbac('production_logs',  null, array['Owner','Mine Manager','Manager','Engineer','Shift Supervisor']);
+select pg_temp.rbac('si91_log',         null, array['Owner','Mine Manager','Manager'],
+                    array['Owner','Mine Manager','Manager','Engineer','Finance','Goldroom','Camp Manager','Shift Supervisor','Metallurgist','HSE Officer','HR/Admin']);
+select pg_temp.rbac('permits',          null, array['Owner','Mine Manager','Manager','Engineer','HSE Officer']);
 
--- Maintenance: supervisors may log faults, only management edits/closes them
-select pg_temp.rbac('fault_log',        array['Owner','Mine Manager','Shift Supervisor'], array['Owner','Mine Manager'], array['Owner','Mine Manager','Shift Supervisor']);
-select pg_temp.rbac('consumables',      array['Owner','Mine Manager','Shift Supervisor'], array['Owner','Mine Manager']);
-select pg_temp.rbac('equipment_hours',  array['Owner','Mine Manager','Shift Supervisor'], array['Owner','Mine Manager']);
-select pg_temp.rbac('fuel_log',         array['Owner','Mine Manager','Shift Supervisor'], array['Owner','Mine Manager']);
-select pg_temp.rbac('breakdowns',       array['Owner','Mine Manager','Shift Supervisor'], array['Owner','Mine Manager']);
-select pg_temp.rbac('hire_billing',     array['Owner','Mine Manager'], array['Owner','Mine Manager']);
+select pg_temp.rbac('incidents',        array['Owner','Mine Manager','Manager','Engineer','Shift Supervisor','HSE Officer'], array['Owner','Mine Manager','Manager','Engineer','Shift Supervisor','HSE Officer']);
+select pg_temp.rbac('toolbox_talks',    array['Owner','Mine Manager','Manager','Engineer','Shift Supervisor','HSE Officer'], array['Owner','Mine Manager','Manager','Engineer','Shift Supervisor','HSE Officer']);
+select pg_temp.rbac('first_aid_log',    array['Owner','Mine Manager','Manager','Engineer','Shift Supervisor','HSE Officer'], array['Owner','Mine Manager','Manager','Engineer','Shift Supervisor','HSE Officer']);
+select pg_temp.rbac('ppe_issuance',     array['Owner','Mine Manager','Manager','Engineer','Shift Supervisor','HSE Officer'], array['Owner','Mine Manager','Manager','Engineer','Shift Supervisor','HSE Officer']);
+select pg_temp.rbac('visitor_log',      array['Owner','Mine Manager','Manager','Engineer','HSE Officer'], array['Owner','Mine Manager','Manager','Engineer','HSE Officer']);
 
--- Procurement: anyone can raise a request (Dashboard quick action), management runs the rest
-select pg_temp.rbac('purchase_requests', null, array['Owner','Mine Manager'],
-                    array['Owner','Mine Manager','Camp Manager','Shift Supervisor','Metallurgist','HSE Officer','HR/Admin']);
-select pg_temp.rbac('spend_log',        array['Owner','Mine Manager'], array['Owner','Mine Manager']);
+-- Maintenance & fleet: Engineer runs it; supervisors may log faults; Finance can see costs
+select pg_temp.rbac('fault_log',        array['Owner','Mine Manager','Manager','Engineer','Shift Supervisor'], array['Owner','Mine Manager','Manager','Engineer'],
+                    array['Owner','Mine Manager','Manager','Engineer','Shift Supervisor']);
+select pg_temp.rbac('consumables',      array['Owner','Mine Manager','Manager','Engineer','Shift Supervisor','Finance'], array['Owner','Mine Manager','Manager','Engineer']);
+select pg_temp.rbac('equipment_hours',  array['Owner','Mine Manager','Manager','Engineer','Shift Supervisor','Finance'], array['Owner','Mine Manager','Manager','Engineer']);
+select pg_temp.rbac('fuel_log',         array['Owner','Mine Manager','Manager','Engineer','Shift Supervisor','Finance'], array['Owner','Mine Manager','Manager','Engineer']);
+select pg_temp.rbac('breakdowns',       array['Owner','Mine Manager','Manager','Engineer','Shift Supervisor','Finance'], array['Owner','Mine Manager','Manager','Engineer']);
+select pg_temp.rbac('hire_billing',     array['Owner','Mine Manager','Manager','Engineer','Finance'], array['Owner','Mine Manager','Manager','Finance']);
+
+-- Procurement: anyone can raise a request; Finance + admins approve and run POs and spend
+select pg_temp.rbac('purchase_requests', null, array['Owner','Mine Manager','Manager','Finance'],
+                    array['Owner','Mine Manager','Manager','Engineer','Finance','Goldroom','Camp Manager','Shift Supervisor','Metallurgist','HSE Officer','HR/Admin']);
+select pg_temp.rbac('spend_log',        array['Owner','Mine Manager','Manager','Finance'], array['Owner','Mine Manager','Manager','Finance']);
+
+-- HR: payroll, leave, notes — admins, Finance, HR/Admin
+do $$
+declare t text;
+begin
+  foreach t in array array['payroll','leave_records','disciplinary'] loop
+    execute format('drop policy if exists "hr_read" on %I', t);
+    execute format('drop policy if exists "hr_write" on %I', t);
+    execute format('create policy "hr_read" on %I for select using (has_role(%L, %L, %L, %L, %L))', t, 'Owner','Mine Manager','Manager','Finance','HR/Admin');
+    execute format('create policy "hr_write" on %I for all using (has_role(%L, %L, %L, %L, %L)) with check (has_role(%L, %L, %L, %L, %L))', t,
+                   'Owner','Mine Manager','Manager','Finance','HR/Admin','Owner','Mine Manager','Manager','Finance','HR/Admin');
+  end loop;
+end $$;
+
+-- Gold Room: Owner, Mine Manager, Manager, Metallurgist, Goldroom. Insert + read only.
+do $$
+declare t text;
+begin
+  foreach t in array array['goldroom_cleanups','goldroom_pours','goldroom_custody'] loop
+    execute format('drop policy if exists "goldroom_read" on %I', t);
+    execute format('drop policy if exists "goldroom_insert" on %I', t);
+    execute format('create policy "goldroom_read" on %I for select using (has_role(%L, %L, %L, %L, %L))', t, 'Owner','Mine Manager','Manager','Metallurgist','Goldroom');
+    execute format('create policy "goldroom_insert" on %I for insert with check (has_role(%L, %L, %L, %L, %L))', t, 'Owner','Mine Manager','Manager','Metallurgist','Goldroom');
+  end loop;
+end $$;
 
 -- Submitted handovers are locked --------------------------------------------
 create or replace function lock_submitted_handover() returns trigger language plpgsql as $$

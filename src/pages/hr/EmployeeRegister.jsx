@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Plus, Search, ChevronRight, Lock } from 'lucide-react'
 import { useLocalData } from '../../hooks/useLocalData'
 import { useAuth } from '../../context/AuthContext'
+import { can } from '../../lib/roles'
 import { Input, Select, NumberInput } from '../../components/ui/FormField'
 import { StatusBadge, Badge } from '../../components/ui/Badge'
 import { Modal } from '../../components/ui/Modal'
@@ -25,7 +26,7 @@ export default function EmployeeRegister() {
     }
   }, [])
   const { user } = useAuth()
-  const canOnboard = ['Owner', 'Mine Manager', 'Camp Manager'].includes(user?.role)
+  const canOnboard = can(user, 'onboard')
   const { rows: employees, upsert, reload } = useLocalData('employees')
   const [search, setSearch] = useState('')
   const [modal, setModal] = useState(false)

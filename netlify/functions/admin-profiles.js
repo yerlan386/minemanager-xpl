@@ -31,7 +31,7 @@ export default async (request) => {
   const callerProfiles = await verifyRes.json()
   const callerRole = callerProfiles?.[0]?.role
 
-  if (callerRole !== 'Owner') {
+  if (!['Owner', 'Manager'].includes(callerRole)) {
     return new Response('Forbidden — Owner access only', { status: 403 })
   }
 
