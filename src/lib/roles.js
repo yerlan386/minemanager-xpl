@@ -15,10 +15,10 @@ export const ROLE_ACCESS = {
   Engineer: ['shift', 'production_write', 'operations', 'maintenance', 'equipment', 'equipment_write',
              'procurement_request', 'hse', 'regulatory', 'reports', 'security', 'planning', 'planning_edit',
              'stores', 'stores_write', 'training'],
-  HR:       ['hr_full', 'onboard', 'pay', 'timesheet', 'procurement_request', 'planning'],
+  HR:       ['hr_full', 'onboard', 'pay', 'timesheet', 'procurement_request', 'planning', 'reports'],
   Finance:  ['hr_full', 'pay', 'timesheet', 'operations', 'equipment', 'procurement', 'procurement_request', 'reports',
              'security', 'security_pay', 'goldroom', 'planning', 'finance', 'stores'],
-  Goldroom: ['goldroom', 'goldroom_write', 'procurement_request', 'planning'],
+  Goldroom: ['goldroom', 'goldroom_write', 'procurement_request', 'planning', 'reports'],
   HSE:      ['shift', 'hse', 'hse_write', 'regulatory', 'reports', 'security', 'procurement_request', 'planning', 'training'],
 }
 

@@ -197,3 +197,29 @@ export function generateWeeklyReport({ handovers, production, incidents, generat
 
   save(doc, `weekly-report-${weekEnd}.pdf`)
 }
+
+// Generic report PDF: sections of label/value rows or tables. Gold sections are
+// only passed in by the caller when the server returned them (restricted version).
+export function generateSectionsPdf({ title, subtitle, sections, filename, generatedBy }) {
+  const doc = new jsPDF()
+  let y = addHeader(doc, title, subtitle)
+  for (const s of sections) {
+    if (y > 260) { doc.addPage(); y = 16 }
+    y = addSection(doc, y, s.heading)
+    autoTable(doc, {
+      startY: y,
+      head: s.head ? [s.head] : undefined,
+      body: s.body || s.rows || [],
+      theme: 'grid',
+      styles: { fontSize: 8, cellPadding: 1.8 },
+      headStyles: { fillColor: NAVY, textColor: WHITE },
+      columnStyles: s.rows ? { 0: { fontStyle: 'bold', cellWidth: 60 } } : {},
+      margin: { left: 14, right: 14 }
+    })
+    y = doc.lastAutoTable.finalY + 6
+  }
+  doc.setFontSize(7); doc.setTextColor(120)
+  doc.text(`Generated ${format(new Date(), 'd MMM yyyy HH:mm')}${generatedBy ? ' by ' + generatedBy : ''}`, 14, 290)
+  save(doc, filename)
+  return filename
+}
