@@ -106,7 +106,7 @@ export default function Purchasing() {
               <td className="p-2"><Badge color={moneyColor(p.status)}>{p.status}</Badge></td>
               <td className={`p-2 text-right ${p.status === 'Requested' && age > 2 ? 'text-red-700 font-semibold' : ''}`}>{age} d</td>
             </tr>,
-            open === p.id && <tr key={p.id + 'x'}><td colSpan={7} className="bg-gray-50 p-3 space-y-2">
+            open === p.id && <tr key={p.id + 'x'}><td colSpan={7} className="bg-slate p-3 space-y-2">
               <div className="text-xs text-gray-700 space-y-0.5">
                 {p.manager_approved_by && <p>Manager approval: {p.manager_approved_by}</p>}
                 {p.finance_approved_by && <p>Finance approval: {p.finance_approved_by}</p>}

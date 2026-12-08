@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useNavigate } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
 import { supabase, DEMO_MODE } from '../../lib/supabase'
+import { Logo } from '../../components/brand/Brand'
 
 export default function Login() {
   const { login } = useAuth()
@@ -39,7 +40,7 @@ export default function Login() {
     <div className="min-h-screen bg-navy flex flex-col items-center justify-center p-6">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <img src="/logo-light.svg" alt="MineManager XPL" className="h-20 w-auto mx-auto" />
+          <Logo tone="onDark" size="lg" className="justify-center" />
           <p className="text-white/60 text-sm mt-4">Celestium Corporate Ltd · Njeni, Zimbabwe</p>
         </div>
 

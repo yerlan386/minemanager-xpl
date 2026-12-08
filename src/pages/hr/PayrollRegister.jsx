@@ -266,7 +266,7 @@ export default function PayrollRegister() {
         const prevYear = MONTHS.indexOf(filterMonth) === 0 ? String(parseInt(filterYear) - 1) : filterYear
         const hasPrev = payroll.some(r => r.month === prevMonth && String(r.year) === prevYear)
         return (
-          <div className="card bg-gray-50 border border-gray-200 text-center py-4 space-y-2">
+          <div className="card bg-slate border border-gray-200 text-center py-4 space-y-2">
             <p className="text-sm text-gray-500">No payroll records for <strong>{filterMonth} {filterYear}</strong></p>
             {hasPrev && (
               <button

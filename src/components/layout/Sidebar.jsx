@@ -2,6 +2,7 @@ import { NavLink } from 'react-router-dom'
 import { Banknote, Home, Pickaxe, Users, Wrench, ClipboardList, Lock, LogOut, UserCog, GanttChart, History } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { can } from '../../lib/roles'
+import { Logo } from '../brand/Brand'
 
 const NAV = [
   { to: '/',           icon: Home,          label: 'Dashboard' },
@@ -20,7 +21,7 @@ export function Sidebar() {
   return (
     <aside className="hidden lg:flex flex-col w-64 bg-navy text-white h-screen sticky top-0 shrink-0">
       <div className="px-5 py-5 border-b border-white/10">
-        <img src="/logo-light.svg" alt="MineManager XPL" className="h-12 w-auto" />
+        <Logo tone="onDark" size="md" />
         <div className="text-white/60 text-xs font-medium mt-2">Celestium Corporate Ltd · Njeni</div>
       </div>
 
@@ -39,7 +40,7 @@ export function Sidebar() {
             end={to === '/'}
             className={({ isActive }) =>
               `flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium transition-colors ${
-                isActive ? 'bg-gold text-navy' : 'text-white/70 hover:bg-white/10 hover:text-white'
+                isActive ? 'bg-teal text-navy' : 'text-white/70 hover:bg-white/10 hover:text-white'
               }`
             }
           >
@@ -53,7 +54,7 @@ export function Sidebar() {
             to="/goldroom"
             className={({ isActive }) =>
               `flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium transition-colors ${
-                isActive ? 'bg-gold text-navy' : 'text-gold/80 hover:bg-gold/10 hover:text-gold'
+                isActive ? 'bg-teal text-navy' : 'text-teal/80 hover:bg-teal/10 hover:text-teal'
               }`
             }
           >
@@ -68,7 +69,7 @@ export function Sidebar() {
           <NavLink to="/admin/users"
             className={({ isActive }) =>
               `flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium transition-colors ${
-                isActive ? 'bg-gold text-navy' : 'text-white/70 hover:bg-white/10 hover:text-white'
+                isActive ? 'bg-teal text-navy' : 'text-white/70 hover:bg-white/10 hover:text-white'
               }`
             }>
             <UserCog size={20} />
@@ -79,7 +80,7 @@ export function Sidebar() {
           <NavLink to="/admin/audit"
             className={({ isActive }) =>
               `flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium transition-colors ${
-                isActive ? 'bg-gold text-navy' : 'text-white/70 hover:bg-white/10 hover:text-white'
+                isActive ? 'bg-teal text-navy' : 'text-white/70 hover:bg-white/10 hover:text-white'
               }`
             }>
             <History size={20} />

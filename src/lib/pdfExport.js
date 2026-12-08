@@ -6,8 +6,8 @@ import { logEvent } from './audit'
 // Normal (unrestricted) reports carry no gold figures. Gold lives only in Gold Room records.
 function save(doc, name) { doc.save(name); logEvent('export', { file: name }) }
 
-const NAVY  = [27, 42, 74]
-const GOLD  = [212, 160, 23]
+const NAVY  = [10, 46, 79]
+const GOLD  = [31, 181, 160]
 const WHITE = [255, 255, 255]
 const GRAY  = [248, 249, 250]
 
@@ -17,7 +17,7 @@ function addHeader(doc, title, subtitle) {
   doc.setTextColor(...WHITE)
   doc.setFontSize(16)
   doc.setFont('helvetica', 'bold')
-  doc.text('MineManager XPL', 14, 12)
+  doc.text('XPL MineManager Portal', 14, 12)
   doc.setFontSize(9)
   doc.setFont('helvetica', 'normal')
   doc.text('Celestium Corporate Ltd · 140 TPH Alluvial Scrubber Plant · Njeni, Zimbabwe', 14, 19)

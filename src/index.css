@@ -5,15 +5,17 @@
 @layer base {
   * { box-sizing: border-box; }
   html { font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; }
-  body { @apply bg-gray-50 text-gray-900; }
+  body { @apply bg-slate text-gray-900; }
+  h1, h2, h3 { @apply font-display; }
+  h1 { @apply font-bold text-navy; }
 }
 
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-3 bg-navy text-white font-semibold rounded-xl min-h-[44px] min-w-[44px] transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 px-4 py-3 bg-teal text-navy font-semibold rounded-xl min-h-[44px] min-w-[44px] transition-all hover:bg-teal-light active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed;
   }
   .btn-gold {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-3 bg-gold text-navy font-semibold rounded-xl min-h-[44px] min-w-[44px] transition-all active:scale-95 disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 px-4 py-3 bg-teal text-navy font-semibold hover:bg-teal-light rounded-xl min-h-[44px] min-w-[44px] transition-all active:scale-95 disabled:opacity-50;
   }
   .btn-outline {
     @apply inline-flex items-center justify-center gap-2 px-4 py-3 border-2 border-navy text-navy font-semibold rounded-xl min-h-[44px] min-w-[44px] transition-all active:scale-95 disabled:opacity-50;
@@ -28,13 +30,13 @@
     @apply block text-sm font-semibold text-gray-700 mb-1;
   }
   .form-input {
-    @apply w-full rounded-xl border-gray-300 shadow-sm focus:border-navy focus:ring-navy text-base py-3 px-4 min-h-[44px];
+    @apply w-full rounded-xl border-gray-300 shadow-sm focus:border-teal focus:ring-teal text-base py-3 px-4 min-h-[44px];
   }
   .form-select {
-    @apply w-full rounded-xl border-gray-300 shadow-sm focus:border-navy focus:ring-navy text-base py-3 px-4 min-h-[44px];
+    @apply w-full rounded-xl border-gray-300 shadow-sm focus:border-teal focus:ring-teal text-base py-3 px-4 min-h-[44px];
   }
   .form-textarea {
-    @apply w-full rounded-xl border-gray-300 shadow-sm focus:border-navy focus:ring-navy text-base py-3 px-4 resize-none;
+    @apply w-full rounded-xl border-gray-300 shadow-sm focus:border-teal focus:ring-teal text-base py-3 px-4 resize-none;
   }
   .badge-green  { @apply inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800; }
   .badge-amber  { @apply inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800; }

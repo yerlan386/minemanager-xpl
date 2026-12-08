@@ -44,7 +44,7 @@ export function Table({ head, children, foot }) {
   return (
     <div className="card overflow-x-auto p-0">
       <table className="w-full text-sm">
-        <thead className="bg-gray-50 text-left"><tr>{head.map((h, i) => <th key={i} className={`p-2 ${h.r ? 'text-right' : ''}`}>{h.l ?? h}</th>)}</tr></thead>
+        <thead className="bg-slate text-left"><tr>{head.map((h, i) => <th key={i} className={`p-2 ${h.r ? 'text-right' : ''}`}>{h.l ?? h}</th>)}</tr></thead>
         <tbody>{children}</tbody>
         {foot}
       </table>

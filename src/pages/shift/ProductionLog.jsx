@@ -293,7 +293,7 @@ function DowntimeEntry({ entry, onChange, onRemove, idx, errors = {}, disabled }
   const set = f => e => onChange(idx, { ...entry, [f]: e.target.value })
   const m = minutesBetween(entry.start_time, entry.end_time)
   return (
-    <div className="bg-gray-50 rounded-xl p-3 space-y-3">
+    <div className="bg-slate rounded-xl p-3 space-y-3">
       <div className="flex items-center justify-between">
         <span className="text-xs font-semibold text-gray-700">Downtime {idx + 1}</span>
         {!disabled && <button type="button" onClick={() => onRemove(idx)} className="text-red-600 p-2" aria-label="Remove downtime"><Trash2 size={16} /></button>}
@@ -450,7 +450,7 @@ function ProductionForm() {
         {(form.problems || []).map((pr, i) => {
           const setP = patch => update({ problems: form.problems.map((x, k) => k === i ? { ...x, ...patch } : x) })
           return (
-            <div key={i} className="bg-gray-50 rounded-xl p-3 space-y-2">
+            <div key={i} className="bg-slate rounded-xl p-3 space-y-2">
               <div className="flex gap-2 items-start">
                 <div className="flex-1"><Select label="Category" value={pr.category} onChange={e => setP({ category: e.target.value })} options={PROBLEM_CATEGORIES}
                   placeholder="Pick…" required error={errors.problems?.[i]?.category} /></div>

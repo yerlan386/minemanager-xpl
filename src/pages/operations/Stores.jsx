@@ -106,7 +106,7 @@ export default function Stores() {
                 <td className="p-2 text-right font-semibold">{fmt(i.current_stock)} {i.unit} {isLow && <Badge color="red">Low</Badge>}</td>
                 <td className="p-2 text-right">{usd(Number(i.current_stock) * Number(i.last_price || 0))}</td>
               </tr>,
-              sel === i.id && <tr key={i.id + 'm'}><td colSpan={7} className="bg-gray-50 p-2">
+              sel === i.id && <tr key={i.id + 'm'}><td colSpan={7} className="bg-slate p-2">
                 <table className="w-full text-xs"><tbody>
                   {moves.rows.filter(m => m.item_id === i.id).map(m => <tr key={m.id} className="border-t">
                     <td className="p-1">{m.date}</td><td className="p-1 font-semibold">{m.kind}</td><td className="p-1 text-right">{m.kind === 'Issued' ? '-' : ''}{fmt(m.qty)}</td>

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Wifi, WifiOff, LogOut, User, CloudUpload, KeyRound, UserCog, History } from 'lucide-react'
+import { LogOut, User, CloudUpload, KeyRound, UserCog, History } from 'lucide-react'
 import { can } from '../../lib/roles'
+import { Logo, StatusBadge } from '../brand/Brand'
 import { useOnlineStatus } from '../../hooks/useOnlineStatus'
 import { useAuth } from '../../context/AuthContext'
 import { usePendingSync } from '../../hooks/usePendingSync'
@@ -17,19 +18,11 @@ export function Header() {
     <header className="bg-navy text-white px-4 py-2 flex items-center justify-between gap-3 sticky top-0 z-30 shadow-lg pt-safe">
       {/* Logo only on phones; on desktop the sidebar carries it */}
       <Link to="/" className="lg:invisible shrink-0" aria-label="Dashboard">
-        <img src="/logo-light.svg" alt="MineManager XPL" className="h-9 w-auto" />
+        <Logo tone="onDark" size="sm" />
       </Link>
 
       <div className="flex items-center gap-2">
-        {isOnline ? (
-          <span className="flex items-center gap-1 bg-green-500/20 border border-green-400/40 text-green-100 text-xs font-semibold px-2.5 py-1 rounded-full">
-            <Wifi size={12} /> Online
-          </span>
-        ) : (
-          <span className="flex items-center gap-1 bg-red-500/30 border border-red-300/50 text-red-100 text-xs font-semibold px-2.5 py-1 rounded-full">
-            <WifiOff size={12} /> Offline
-          </span>
-        )}
+        <StatusBadge online={isOnline} />
 
         {!DEMO_MODE && pending > 0 && (
           <button onClick={() => flushOutbox(supabase)} title="Saved on this phone. Tap to send now."
@@ -53,18 +46,18 @@ export function Header() {
               </div>
               {can(user, 'users') && (
                 <Link to="/admin/users" onClick={() => setMenuOpen(false)}
-                  className="w-full flex items-center gap-2 px-4 py-3 text-navy hover:bg-gray-50 text-sm font-medium lg:hidden">
+                  className="w-full flex items-center gap-2 px-4 py-3 text-navy hover:bg-slate text-sm font-medium lg:hidden">
                   <UserCog size={16} /> User management
                 </Link>
               )}
               {can(user, 'audit') && (
                 <Link to="/admin/audit" onClick={() => setMenuOpen(false)}
-                  className="w-full flex items-center gap-2 px-4 py-3 text-navy hover:bg-gray-50 text-sm font-medium lg:hidden">
+                  className="w-full flex items-center gap-2 px-4 py-3 text-navy hover:bg-slate text-sm font-medium lg:hidden">
                   <History size={16} /> Audit history
                 </Link>
               )}
               <Link to="/account/password" onClick={() => setMenuOpen(false)}
-                className="w-full flex items-center gap-2 px-4 py-3 text-navy hover:bg-gray-50 text-sm font-medium">
+                className="w-full flex items-center gap-2 px-4 py-3 text-navy hover:bg-slate text-sm font-medium">
                 <KeyRound size={16} /> Change my password
               </Link>
               <button onClick={() => { setMenuOpen(false); logout() }}

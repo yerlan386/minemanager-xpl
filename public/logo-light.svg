@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 22 240 142" fill="none">
-  <!-- First M — Gold -->
-  <path d="M10 130 L10 30 L55 100 L100 30 L100 130 L82 130 L82 68 L55 112 L28 68 L28 130 Z" fill="#D4A017"/>
-  <!-- Second M — Navy (overlaps slightly) -->
-  <path d="M88 130 L88 30 L133 100 L178 30 L178 130 L160 130 L160 68 L133 112 L106 68 L106 130 Z" fill="#FFFFFF"/>
-  <!-- XPL badge -->
-  <rect x="186" y="96" width="44" height="22" rx="5" fill="#D4A017"/>
-  <text x="208" y="112" font-family="Arial Black, Arial, sans-serif" font-size="13" font-weight="900" fill="#1B2A4A" text-anchor="middle">XPL</text>
-  <!-- MineManager text -->
-  <text x="10" y="154" font-family="Arial Black, Arial, sans-serif" font-size="17" font-weight="900" fill="#FFFFFF" letter-spacing="1">MineManager</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 100" fill="none">
+  <path d="M50 7 L87 28.5 L87 71.5 L50 93 L13 71.5 L13 28.5 Z" stroke="#FFFFFF" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M13 48 L13 71.5 L33 83" stroke="#1FB5A0" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="29" y="62" width="6" height="16" rx="1.5" fill="#1FB5A0"/><rect x="38" y="54" width="6" height="24" rx="1.5" fill="#1FB5A0"/><rect x="47" y="64" width="6" height="14" rx="1.5" fill="#1FB5A0"/>
+  <rect x="62" y="44" width="4.5" height="8" rx="1" fill="#FFFFFF"/><rect x="68.5" y="39" width="4.5" height="13" rx="1" fill="#FFFFFF"/><rect x="75" y="34" width="4.5" height="18" rx="1" fill="#FFFFFF"/>
+  <path d="M41 31 L70 76" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/>
+  <path d="M24 45 Q29 24 59 20" stroke="#1FB5A0" stroke-width="6.5" stroke-linecap="round"/>
+  <text x="108" y="50" font-family="Poppins, Inter, Arial, sans-serif" font-size="44" font-weight="700" fill="#FFFFFF">XPL</text>
+  <text x="109" y="74" font-family="Poppins, Inter, Arial, sans-serif" font-size="22" font-weight="400" fill="#FFFFFF">MineManager</text>
+  <text x="110" y="92" font-family="Poppins, Inter, Arial, sans-serif" font-size="12" font-weight="600" fill="#1FB5A0" letter-spacing="4">PORTAL</text>
 </svg>
