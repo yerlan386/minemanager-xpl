@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { format, parseISO, subDays } from 'date-fns'
+import { useSearchParams } from 'react-router-dom'
 import { Download, History } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { exportCsv } from '../../lib/exportCsv'
@@ -21,10 +22,11 @@ const LIMIT = 300
 export default function AuditHistory() {
   const [rows, setRows] = useState(null)
   const [err, setErr] = useState('')
-  const [from, setFrom] = useState(format(subDays(new Date(), 7), 'yyyy-MM-dd'))
+  const [params] = useSearchParams()
+  const [from, setFrom] = useState(format(subDays(new Date(), params.get('q') ? 365 : 7), 'yyyy-MM-dd'))
   const [to, setTo] = useState(format(new Date(), 'yyyy-MM-dd'))
   const [action, setAction] = useState('')
-  const [q, setQ] = useState('')
+  const [q, setQ] = useState(params.get('q') || '')
   const [open, setOpen] = useState(null)
 
   const load = useCallback(async () => {

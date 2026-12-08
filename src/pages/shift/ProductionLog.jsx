@@ -21,7 +21,9 @@ const blank = () => ({
   id: crypto.randomUUID(),
   date: today(),
   shift: 'Day',
+  block_id: '',
   ore_processed: '',
+  gravel_washed_m3: '',
   plant_runtime_hrs: '',
   downtime_entries: [],
   submitted: false,
@@ -38,6 +40,7 @@ export function validateProductionLog(rec, { submit, existing = [] }) {
     date: [rules.required('Date'), rules.notFuture('Date')],
     shift: [rules.required('Shift')],
     ore_processed: [rules.nonNegative('Ore processed')],
+    gravel_washed_m3: [rules.nonNegative('Gravel washed')],
     plant_runtime_hrs: [rules.nonNegative('Plant run time'), rules.maxValue('Plant run time', SHIFT_HOURS, ' hours in one shift')],
   })
   if (submit && (rec.plant_runtime_hrs === '' || rec.plant_runtime_hrs == null)) errors.plant_runtime_hrs = 'Plant run time is required to submit.'
@@ -240,13 +243,15 @@ function ProductionForm() {
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [msg, setMsg] = useState('')
+  const [blocks, setBlocks] = useState([])
+  useEffect(() => { dbSelect('mine_blocks').then(({ data }) => setBlocks((data || []).filter(b => b.active).sort((a, b) => a.name.localeCompare(b.name)))) }, [])
 
   useEffect(() => {
     dbSelect('production_logs').then(({ data }) => {
       setExisting(data || [])
       if (id) {
         const rec = (data || []).find(l => l.id === id)
-        setForm(rec ? { ...rec, ore_processed: rec.ore_processed ?? '', plant_runtime_hrs: rec.plant_runtime_hrs ?? '', downtime_entries: rec.downtime_entries || [] } : null)
+        setForm(rec ? { ...rec, block_id: rec.block_id ?? '', gravel_washed_m3: rec.gravel_washed_m3 ?? '', ore_processed: rec.ore_processed ?? '', plant_runtime_hrs: rec.plant_runtime_hrs ?? '', downtime_entries: rec.downtime_entries || [] } : null)
       } else setForm(blank())
     })
   }, [id])
@@ -276,7 +281,9 @@ function ProductionForm() {
     setSaving(true)
     const record = {
       id: form.id, date: form.date, shift: form.shift,
+      block_id: form.block_id || null,
       ore_processed: form.ore_processed === '' ? null : Number(form.ore_processed),
+      gravel_washed_m3: form.gravel_washed_m3 === '' ? null : Number(form.gravel_washed_m3),
       plant_runtime_hrs: form.plant_runtime_hrs === '' ? null : Number(form.plant_runtime_hrs),
       downtime_entries: form.downtime_entries, submitted: submit,
       created_by: form.created_by || user?.name, created_at: form.created_at || new Date().toISOString(),
@@ -313,8 +320,14 @@ function ProductionForm() {
           <Input label="Date" type="date" value={form.date} max={today()} onChange={set('date')} required error={errors.date} />
           <Select label="Shift" value={form.shift} onChange={set('shift')} options={SHIFT_TYPES} required error={errors.shift} />
         </div>
-        <NumberInput label="Ore processed" suffix="t" value={form.ore_processed} onChange={set('ore_processed')}
-          placeholder="0.0" step="0.1" min="0" inputMode="decimal" error={errors.ore_processed} />
+        <Select label="Block washed" value={form.block_id} onChange={set('block_id')} placeholder="Pick a block…"
+          options={blocks.map(b => ({ value: b.id, label: b.name }))} hint="Needed so the Gold Room can work out the grade." />
+        <div className="grid grid-cols-2 gap-4">
+          <NumberInput label="Ore processed" suffix="t" value={form.ore_processed} onChange={set('ore_processed')}
+            placeholder="0.0" step="0.1" min="0" inputMode="decimal" error={errors.ore_processed} />
+          <NumberInput label="Gravel washed" suffix="m³" value={form.gravel_washed_m3} onChange={set('gravel_washed_m3')}
+            placeholder="0.0" step="0.1" min="0" inputMode="decimal" error={errors.gravel_washed_m3} />
+        </div>
         <NumberInput label="Plant run time" suffix="h" value={form.plant_runtime_hrs} onChange={set('plant_runtime_hrs')}
           placeholder="0.0" step="0.1" min="0" max={SHIFT_HOURS} inputMode="decimal" error={errors.plant_runtime_hrs}
           hint={`Shift is ${SHIFT_HOURS} hours. Run time + downtime: ${(Number(form.plant_runtime_hrs || 0) + down / 60).toFixed(1)} h`} />
