@@ -210,10 +210,10 @@ export default function PlanningPage() {
           <div className="flex">
             {/* Left: task list */}
             <div className="w-36 sm:w-56 lg:w-72 shrink-0 border-r border-gray-200 bg-white z-10">
-              <div className="h-10 border-b border-gray-200 bg-gray-50 px-2 flex items-center text-xs font-semibold text-gray-500">Item · responsible</div>
+              <div className="h-10 border-b border-gray-200 bg-slate px-2 flex items-center text-xs font-semibold text-gray-500">Item · responsible</div>
               {rows.map(({ t, depth }) => (
                 <button key={t.id} onClick={() => open(t)} style={{ height: ROW }}
-                  className={`w-full text-left px-2 border-b border-gray-100 flex items-center gap-1 hover:bg-gray-50 ${t.kind === 'Phase' ? 'bg-navy/5' : ''}`}>
+                  className={`w-full text-left px-2 border-b border-gray-100 flex items-center gap-1 hover:bg-slate ${t.kind === 'Phase' ? 'bg-navy/5' : ''}`}>
                   <span style={{ width: depth * 14 }} className="shrink-0" />
                   {t.kind === 'Milestone' && <Flag size={12} className="text-amber-600 shrink-0" />}
                   <div className="min-w-0 flex-1">
@@ -232,7 +232,7 @@ export default function PlanningPage() {
             {/* Right: timeline */}
             <div ref={scroller} className="overflow-x-auto flex-1">
               <div style={{ width }} className="relative">
-                <div className="h-10 border-b border-gray-200 bg-gray-50 relative">
+                <div className="h-10 border-b border-gray-200 bg-slate relative">
                   {ticks.map(tk => (
                     <div key={tk.at} style={{ left: tk.at }} className="absolute top-0 h-full border-l border-gray-200 pl-1 text-[10px] text-gray-500 pt-3 whitespace-nowrap">{tk.label}</div>
                   ))}
@@ -240,7 +240,7 @@ export default function PlanningPage() {
                 <div className="relative" style={{ height: rows.length * ROW }}>
                   {ticks.map(tk => <div key={tk.at} style={{ left: tk.at }} className="absolute top-0 bottom-0 border-l border-gray-100" />)}
                   {/* today line */}
-                  <div style={{ left: x(todayStr()) + px / 2 }} className="absolute top-0 bottom-0 w-0.5 bg-gold z-10" title="Today" />
+                  <div style={{ left: x(todayStr()) + px / 2 }} className="absolute top-0 bottom-0 w-0.5 bg-teal z-10" title="Today" />
 
                   {/* dependency arrows */}
                   <svg className="absolute inset-0 pointer-events-none" width={width} height={rows.length * ROW}>
@@ -294,7 +294,7 @@ export default function PlanningPage() {
         {STATUSES.map(s => <span key={s} className={`px-2 py-0.5 rounded ${STATUS_COLOR[s].chip}`}>{s}</span>)}
         <span className="flex items-center gap-1"><span className="w-3 h-3 rotate-45 bg-amber-500 inline-block" /> milestone</span>
         <span className="flex items-center gap-1"><span className="w-0.5 h-3 bg-red-500 inline-block" /> deadline</span>
-        <span className="flex items-center gap-1"><span className="w-0.5 h-3 bg-gold inline-block" /> today</span>
+        <span className="flex items-center gap-1"><span className="w-0.5 h-3 bg-teal inline-block" /> today</span>
       </div>
 
       <Modal open={!!form} onClose={() => setForm(null)} title={form?.id ? (canEdit ? `Edit ${form?.kind?.toLowerCase()}` : form?.title) : `New ${form?.kind?.toLowerCase()}`}>

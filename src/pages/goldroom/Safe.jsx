@@ -205,7 +205,7 @@ export function SafeRegister() {
       <ErrorBox>{err}</ErrorBox>
       {items.err && <LoadError message={items.err} onRetry={reloadAll} />}
       <div className="card flex items-center gap-3">
-        <Vault size={28} className="text-gold" />
+        <Vault size={28} className="text-teal" />
         <div className="flex-1"><p className="text-xs text-gray-600">Safe total (calculated)</p><p className="text-2xl font-bold text-navy">{g(total)}</p>
           <p className="text-xs text-gray-600">{inSafe.length} item{inSafe.length === 1 ? '' : 's'} in the safe</p></div>
         <div className="flex flex-col gap-2">

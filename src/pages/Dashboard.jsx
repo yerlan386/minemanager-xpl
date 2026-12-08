@@ -9,7 +9,7 @@ import { dbUpsert, dbSelect, supabase } from '../lib/supabase'
 import { Badge } from '../components/ui/Badge'
 
 function KPICard({ label, value, unit, color = 'navy' }) {
-  const colors = { navy: 'border-navy/20', gold: 'border-gold/40', green: 'border-green-200' }
+  const colors = { navy: 'border-navy/20', gold: 'border-teal/40', green: 'border-green-200' }
   return (
     <div className={`card border-l-4 ${colors[color]}`}>
       <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide">{label}</p>
@@ -151,7 +151,7 @@ export default function Dashboard() {
           <div>
             <p className="text-white/60 text-sm">Today</p>
             <p className="text-xl font-bold">{format(new Date(), 'EEEE, d MMMM yyyy')}</p>
-            <p className="text-gold font-semibold mt-0.5">{activeShift}</p>
+            <p className="text-teal font-semibold mt-0.5">{activeShift}</p>
           </div>
           <div className="text-right">
             <p className="text-white/70 text-xs">Your role</p>
@@ -244,8 +244,8 @@ export default function Dashboard() {
           </Link>}
 
           {(can(user, 'procurement') || can(user, 'procurement_request')) && <Link to="/operations/purchasing" className="card flex items-center gap-3 hover:border-navy hover:shadow-md transition-all border-2 border-transparent">
-            <div className="w-10 h-10 rounded-xl bg-gold/20 flex items-center justify-center">
-              <ShoppingCart size={20} className="text-gold-dark" />
+            <div className="w-10 h-10 rounded-xl bg-teal/20 flex items-center justify-center">
+              <ShoppingCart size={20} className="text-teal-dark" />
             </div>
             <div>
               <p className="font-semibold text-sm text-navy">Purchasing</p>
@@ -264,9 +264,9 @@ export default function Dashboard() {
           </Link>}
 
           {goldAccess && (
-            <Link to="/goldroom" className="card flex items-center gap-3 hover:border-gold hover:shadow-md transition-all border-2 border-transparent">
-              <div className="w-10 h-10 rounded-xl bg-gold/20 flex items-center justify-center">
-                <Lock size={20} className="text-gold-dark" />
+            <Link to="/goldroom" className="card flex items-center gap-3 hover:border-teal hover:shadow-md transition-all border-2 border-transparent">
+              <div className="w-10 h-10 rounded-xl bg-teal/20 flex items-center justify-center">
+                <Lock size={20} className="text-teal-dark" />
               </div>
               <div>
                 <p className="font-semibold text-sm text-navy">Gold Room</p>

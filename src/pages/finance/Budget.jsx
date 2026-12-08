@@ -65,7 +65,7 @@ export function BudgetActual() {
             <td className="p-2">{canEdit && (e ? <button className="btn-primary text-xs py-1" onClick={() => save(l)}>Save</button>
               : <button className="btn-outline text-xs py-1" onClick={() => setEdit(x => ({ ...x, [l.code]: {} }))}>Edit</button>)}</td>
           </tr>,
-          open === l.code && <tr key={l.code + 'd'}><td colSpan={7} className="bg-gray-50 p-2">
+          open === l.code && <tr key={l.code + 'd'}><td colSpan={7} className="bg-slate p-2">
             <EntryList rows={costs.month.filter(x => x.category === l.code && !x.is_setup)} /></td></tr>,
         ] })}
       </Table>

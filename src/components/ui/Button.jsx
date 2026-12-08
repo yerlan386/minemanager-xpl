@@ -2,7 +2,7 @@ export function Button({ variant = 'primary', size = 'md', children, className =
   const base = 'inline-flex items-center justify-center gap-2 font-semibold rounded-xl transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed select-none'
   const variants = {
     primary: 'bg-navy text-white hover:bg-navy-light',
-    gold:    'bg-gold text-navy hover:bg-gold-light',
+    gold:    'bg-teal text-navy hover:bg-teal-light',
     outline: 'border-2 border-navy text-navy hover:bg-navy hover:text-white',
     ghost:   'text-navy hover:bg-gray-100',
     danger:  'bg-red-600 text-white hover:bg-red-700',

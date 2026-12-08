@@ -39,7 +39,7 @@ export function BottomNav() {
         >
           {({ isActive }) => (
             <>
-              <div className={`p-1.5 rounded-xl transition-colors ${isActive ? 'bg-gold/20' : ''}`}>
+              <div className={`p-1.5 rounded-xl transition-colors ${isActive ? 'bg-teal/20' : ''}`}>
                 <Icon size={22} strokeWidth={isActive ? 2.5 : 2} />
               </div>
               <span className="text-[10px] font-semibold">{label}</span>

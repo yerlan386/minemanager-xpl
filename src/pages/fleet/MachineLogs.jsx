@@ -110,7 +110,7 @@ export function MachineLogs() {
             <Input label="Task done" value={f.work_done} onChange={set('work_done')} />
             <Input label="Fault noticed" value={f.fault_noticed} onChange={set('fault_noticed')} />
           </div>
-          <div className="grid grid-cols-3 gap-3 bg-gray-50 rounded-xl p-3 text-sm" aria-live="polite">
+          <div className="grid grid-cols-3 gap-3 bg-slate rounded-xl p-3 text-sm" aria-live="polite">
             <div><p className="text-gray-600">Hours worked</p><p className="text-lg font-bold text-navy">{hours === null ? '—' : `${fmt(hours)} h`}</p></div>
             <div><p className="text-gray-600">Hire cost</p><p className="text-lg font-bold text-navy">{machine?.ownership === 'Hired' ? money(cost) : 'Owned'}</p></div>
             <div><p className="text-gray-600">Fuel per hour</p><p className="text-lg font-bold text-navy">{fph === null ? '—' : `${fph.toFixed(1)} L/h`}</p></div>

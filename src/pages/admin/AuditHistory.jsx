@@ -88,7 +88,7 @@ export default function AuditHistory() {
       ) : (
         <div className="card p-0 divide-y divide-gray-100">
           {shown.map(r => (
-            <button key={r.id} onClick={() => setOpen(open === r.id ? null : r.id)} className="w-full text-left px-4 py-3 hover:bg-gray-50">
+            <button key={r.id} onClick={() => setOpen(open === r.id ? null : r.id)} className="w-full text-left px-4 py-3 hover:bg-slate">
               <div className="flex items-center justify-between gap-3">
                 <p className="text-sm text-gray-900">
                   <strong className="text-navy">{r.actor_name || (r.new_data?.email ?? 'Unknown')}</strong>
@@ -101,7 +101,7 @@ export default function AuditHistory() {
               </div>
               {r.device && <p className="text-[11px] text-gray-500">{r.device}</p>}
               {open === r.id && (r.old_data || r.new_data) && (
-                <pre className="mt-2 text-[11px] bg-gray-50 rounded-lg p-2 overflow-x-auto whitespace-pre-wrap">
+                <pre className="mt-2 text-[11px] bg-slate rounded-lg p-2 overflow-x-auto whitespace-pre-wrap">
 {r.old_data && 'Before: ' + JSON.stringify(r.old_data, null, 1) + '\n'}{r.new_data && 'After: ' + JSON.stringify(r.new_data, null, 1)}
                 </pre>
               )}

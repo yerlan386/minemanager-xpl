@@ -121,12 +121,12 @@ export default function Security() {
       {tab === 'daily' && (
         <div className="card overflow-x-auto p-0">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50 text-gray-500 text-xs">
+            <thead className="bg-slate text-gray-500 text-xs">
               <tr><th className="p-2 text-left">Date</th><th className="p-2">Day</th><th className="p-2">Night</th><th className="p-2">Dogs</th><th className="p-2">Weapons</th><th className="p-2 text-right">Cost</th></tr>
             </thead>
             <tbody>
               {monthRows.map(r => (
-                <tr key={r.id} onClick={() => open('daily', r)} className="border-t cursor-pointer hover:bg-gray-50">
+                <tr key={r.id} onClick={() => open('daily', r)} className="border-t cursor-pointer hover:bg-slate">
                   <td className="p-2">{format(parseISO(r.date), 'EEE d MMM')}{r.entry_type === 'Planned' && <span className="text-xs text-amber-600"> (plan)</span>}</td>
                   <td className="p-2 text-center">{r.day_guards}</td>
                   <td className="p-2 text-center">{r.night_guards}</td>

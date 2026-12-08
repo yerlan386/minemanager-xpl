@@ -4,6 +4,7 @@ import { CheckCircle2 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { Input } from '../../components/ui/FormField'
+import { Logo } from '../../components/brand/Brand'
 
 // Used two ways: from the "set password" email link (standalone page), and from
 // "Change my password" in the account menu. A person only ever sets their own password here.
@@ -55,7 +56,7 @@ export default function SetPassword({ standalone = false }) {
   return (
     <div className="min-h-screen bg-navy flex items-center justify-center p-6">
       <div className="w-full max-w-md">
-        <img src="/logo-light.svg" alt="MineManager XPL" className="h-16 w-auto mx-auto mb-6" />
+        <Logo tone="onDark" size="lg" className="justify-center mb-6" />
         {body}
       </div>
     </div>

@@ -212,7 +212,7 @@ export default function HSEPage() {
             <Input label="Supervisor Sign-off" value={form.supervisor || ''} onChange={set('supervisor')} placeholder="Supervisor name" required />
             <div>
               <label className="form-label">Attendees</label>
-              <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto bg-gray-50 rounded-xl p-3">
+              <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto bg-slate rounded-xl p-3">
                 {activeEmps.map(e => (
                   <label key={e.id} className="flex items-center gap-2 cursor-pointer">
                     <input type="checkbox" className="rounded"

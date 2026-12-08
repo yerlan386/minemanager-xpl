@@ -31,7 +31,7 @@ export default function GoldRoom() {
   return (
     <div className="space-y-4 max-w-3xl mx-auto">
       <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-gold/20 flex items-center justify-center"><ShieldAlert size={22} className="text-gold" /></div>
+        <div className="w-10 h-10 rounded-xl bg-teal/20 flex items-center justify-center"><ShieldAlert size={22} className="text-teal" /></div>
         <div>
           <h1 className="text-xl font-bold text-navy">Gold Room</h1>
           <p className="text-xs text-gray-600">Manager · Finance · Goldroom only. Nothing here can be deleted.</p>

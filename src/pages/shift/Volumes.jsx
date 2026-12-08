@@ -148,7 +148,7 @@ function Stripping() {
       )}
       {list.rows.length === 0 ? <EmptyState title="No stripping entries yet" description="Record truck loads stripped per block." /> : (
         <div className="card overflow-x-auto p-0">
-          <table className="w-full text-sm"><thead className="bg-gray-50 text-left"><tr>
+          <table className="w-full text-sm"><thead className="bg-slate text-left"><tr>
             <th className="p-2">Date</th><th className="p-2">Shift</th><th className="p-2">Block / area</th><th className="p-2">Truck</th><th className="p-2 text-right">Loads</th><th className="p-2 text-right">Volume</th><th className="p-2">Dump</th></tr></thead>
             <tbody>{list.rows.map(r => <tr key={r.id} className="border-t">
               <td className="p-2">{r.date}</td><td className="p-2">{r.shift}</td><td className="p-2">{bname(r.block_id)} · {r.area}</td><td className="p-2">{r.truck_id}</td>
@@ -282,7 +282,7 @@ function Washing() {
             <Input label="Tailings area" value={f.tailings_area} onChange={e => set('tailings_area', e.target.value)} />
             <label className="flex items-center gap-2 text-sm font-semibold mt-6"><input type="checkbox" checked={f.mat_change} onChange={e => set('mat_change', e.target.checked)} /> Sluice mat changed</label>
           </div>
-          <div className="grid grid-cols-3 gap-3 bg-gray-50 rounded-xl p-3 text-sm" aria-live="polite">
+          <div className="grid grid-cols-3 gap-3 bg-slate rounded-xl p-3 text-sm" aria-live="polite">
             <div><p className="text-gray-600">Mined</p><p className="font-bold text-navy text-lg">{m3(minedM3)}</p></div>
             <div><p className="text-gray-600">Washed</p><p className="font-bold text-navy text-lg">{m3(washedM3)}</p></div>
             <div><p className="text-gray-600">Block stockpile after</p><p className={`font-bold text-lg ${stockAfter < 0 ? 'text-red-700' : 'text-navy'}`}>{stockAfter === null ? '—' : m3(stockAfter)}</p></div>
@@ -298,7 +298,7 @@ function Washing() {
       {!open && <ErrorBox>{err}</ErrorBox>}
       {list.rows.length === 0 ? <EmptyState title="No mining and washing entries yet" description="Record gravel mined and washed per block." /> : (
         <div className="card overflow-x-auto p-0">
-          <table className="w-full text-sm"><thead className="bg-gray-50 text-left"><tr>
+          <table className="w-full text-sm"><thead className="bg-slate text-left"><tr>
             <th className="p-2">Date</th><th className="p-2">Shift</th><th className="p-2">Block</th><th className="p-2 text-right">Mined</th><th className="p-2 text-right">Washed</th>
             <th className="p-2 text-right">Plant h</th><th className="p-2 text-right">Stockpile</th><th className="p-2"></th></tr></thead>
             <tbody>{withStock.map(r => <tr key={r.id} className="border-t">
@@ -383,7 +383,7 @@ function WaterPower() {
       )}
       {list.rows.length === 0 ? <EmptyState title="No water and power entries yet" description="The Engineer records pump and generator hours each shift." /> : (
         <div className="card overflow-x-auto p-0">
-          <table className="w-full text-sm"><thead className="bg-gray-50 text-left"><tr>
+          <table className="w-full text-sm"><thead className="bg-slate text-left"><tr>
             <th className="p-2">Date</th><th className="p-2">Shift</th><th className="p-2 text-right">Pump h</th><th className="p-2">Water level</th><th className="p-2">Generator</th>
             <th className="p-2 text-right">Gen h</th><th className="p-2 text-right">Fuel L</th><th className="p-2 text-right">Outage min</th></tr></thead>
             <tbody>{list.rows.map(r => <tr key={r.id} className="border-t">

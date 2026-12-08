@@ -131,7 +131,7 @@ export function DowntimeList() {
       </div>
       {rows.length === 0 ? <EmptyState title="No downtime in these dates" description="Downtime is recorded on each shift log." /> : (
         <div className="card overflow-x-auto p-0">
-          <table className="w-full text-sm"><thead className="bg-gray-50 text-left"><tr>
+          <table className="w-full text-sm"><thead className="bg-slate text-left"><tr>
             <th className="p-2">Date</th><th className="p-2">Shift</th><th className="p-2">What stopped</th><th className="p-2">Time</th><th className="p-2 text-right">Minutes</th><th className="p-2">Reason</th></tr></thead>
             <tbody>{rows.map(d => <tr key={d.key} className="border-t">
               <td className="p-2"><Link to={`/shift/production/${d.log_id}`} className="text-navy underline">{d.date}</Link></td><td className="p-2">{d.shift}</td>

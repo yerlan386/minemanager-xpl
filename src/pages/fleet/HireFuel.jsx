@@ -66,7 +66,7 @@ export function Hire() {
               <Input label="Period to" type="date" required value={n.period_to} onChange={e => setN(p => ({ ...p, period_to: e.target.value }))} />
               <NumberInput label="Invoice amount" prefix="$" required value={n.invoice_amount} onChange={e => setN(p => ({ ...p, invoice_amount: e.target.value }))} error={errs.invoice_amount} />
             </div>
-            {preview && <div className="grid grid-cols-3 gap-3 bg-gray-50 rounded-xl p-3 text-sm" aria-live="polite">
+            {preview && <div className="grid grid-cols-3 gap-3 bg-slate rounded-xl p-3 text-sm" aria-live="polite">
               <div><p className="text-gray-600">Logged hours</p><p className="font-bold text-lg">{fmt(preview.hours)} h</p></div>
               <div><p className="text-gray-600">Expected from logs</p><p className="font-bold text-lg">{money(preview.expected)}</p></div>
               <div><p className="text-gray-600">Difference</p><p className={`font-bold text-lg ${preview.diff && Math.abs(preview.diff) > 0.01 ? 'text-red-700' : 'text-green-700'}`}>{preview.diff === null ? '—' : money(preview.diff)}</p></div>

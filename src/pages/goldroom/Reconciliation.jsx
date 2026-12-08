@@ -53,7 +53,7 @@ export function Reconciliation() {
       {rec === null ? <LoadingRecords /> : rec && (
         <>
           <div className="card">
-            <div className="flex items-center gap-2 mb-2"><Scale size={18} className="text-gold" /><h3 className="font-bold text-navy flex-1">Metal balance</h3><StatusPill status={rec.status} /></div>
+            <div className="flex items-center gap-2 mb-2"><Scale size={18} className="text-teal" /><h3 className="font-bold text-navy flex-1">Metal balance</h3><StatusPill status={rec.status} /></div>
             <p className="text-xs text-gray-600 mb-2">Recovered + opening safe stock = sold + closing safe stock + in transit + approved losses. Every figure is calculated.</p>
             <Row label="Opening safe stock">{g(rec.opening_g)}</Row>
             <Row label="Gold recovered (clean-ups)">{g(rec.recovered_g)}</Row>

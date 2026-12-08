@@ -108,8 +108,8 @@ export default function Roster() {
       <div className="card p-0 overflow-x-auto">
         <table className="text-xs border-collapse">
           <thead>
-            <tr className="bg-gray-50 text-gray-500">
-              <th className="sticky left-0 bg-gray-50 p-2 text-left min-w-[140px]">Employee</th>
+            <tr className="bg-slate text-gray-500">
+              <th className="sticky left-0 bg-slate p-2 text-left min-w-[140px]">Employee</th>
               {dates.map(d => <th key={d} className="p-1 w-7 font-medium">{+d.slice(8)}<div className="text-[9px] text-gray-400">{format(parseISO(d), 'EEEEE')}</div></th>)}
               <th className="p-2">Worked</th><th className="p-2">Paid</th><th className="p-2">Blank</th>
             </tr>
@@ -129,7 +129,7 @@ export default function Roster() {
                     return (
                       <td key={d} className="p-0.5">
                         <button onClick={() => cycle(emp, d)} disabled={busy === key}
-                          className={`w-7 h-7 rounded text-[10px] font-bold ${c ? CODES[c].cls : 'bg-gray-50 text-gray-300'} ${busy === key ? 'opacity-50' : ''}`}>
+                          className={`w-7 h-7 rounded text-[10px] font-bold ${c ? CODES[c].cls : 'bg-slate text-gray-300'} ${busy === key ? 'opacity-50' : ''}`}>
                           {c || '·'}
                         </button>
                       </td>

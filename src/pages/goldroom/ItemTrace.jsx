@@ -39,10 +39,10 @@ export function ItemTrace() {
         {sale && <Row label="Sold"><Link className="underline" to={`/goldroom/sales/${sale.id}`}>{sale.sale_date} · {sale.buyer}</Link></Row>}
       </div>
       <h3 className="font-bold text-navy">Custody chain</h3>
-      <ol className="relative border-l-2 border-gold/40 ml-3 space-y-4">
+      <ol className="relative border-l-2 border-teal/40 ml-3 space-y-4">
         {moves.map(m => (
           <li key={m.id} className="ml-4">
-            <span className="absolute -left-[7px] w-3 h-3 rounded-full bg-gold" />
+            <span className="absolute -left-[7px] w-3 h-3 rounded-full bg-teal" />
             <p className="text-sm font-semibold text-navy">{m.from_status ? `${m.from_status} → ` : ''}{m.to_status}</p>
             <p className="text-xs text-gray-600">{new Date(m.moved_at).toLocaleString()} · {[m.from_person, m.to_person].filter(Boolean).join(' → ') || '—'}
               {m.place ? ` · ${m.place}` : ''} · seal {m.seal_no || '—'} · {g(m.weight_check_g)}</p>

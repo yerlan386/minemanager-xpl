@@ -4,7 +4,7 @@ import { AlertTriangle } from 'lucide-react'
 export function LoadingRecords({ text = 'Loading records…', dark = false }) {
   return (
     <div role="status" className="flex flex-col items-center justify-center py-10 gap-3">
-      <div className={`w-8 h-8 border-4 ${dark ? 'border-gold' : 'border-navy'} border-t-transparent rounded-full animate-spin`} />
+      <div className={`w-8 h-8 border-4 ${dark ? 'border-teal' : 'border-navy'} border-t-transparent rounded-full animate-spin`} />
       <p className={`text-sm font-medium ${dark ? 'text-white/80' : 'text-gray-600'}`}>{text}</p>
     </div>
   )
