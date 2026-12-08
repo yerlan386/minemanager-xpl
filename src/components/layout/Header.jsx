@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { LogOut, User, CloudUpload, KeyRound, UserCog, History } from 'lucide-react'
 import { can } from '../../lib/roles'
 import { Logo, StatusBadge } from '../brand/Brand'
+import { LanguageSwitch } from '../../i18n/LanguageContext'
 import { useOnlineStatus } from '../../hooks/useOnlineStatus'
 import { useAuth } from '../../context/AuthContext'
 import { usePendingSync } from '../../hooks/usePendingSync'
@@ -22,6 +23,7 @@ export function Header() {
       </Link>
 
       <div className="flex items-center gap-2">
+        <LanguageSwitch dark />
         <StatusBadge online={isOnline} />
 
         {!DEMO_MODE && pending > 0 && (

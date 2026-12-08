@@ -14,7 +14,7 @@ import { LoadingRecords } from '../../components/ui/States'
 import { ErrorBox, Table } from '../fleet/common'
 
 const ymd = d => format(d, 'yyyy-MM-dd')
-const n1 = v => (v === null || v === undefined ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: 1 }))
+const n1 = v => (v === null || v === undefined ? '—' : Number(v).toLocaleString(undefined, { maximumFractionDigits: 1 }))
 const KINDS = [{ k: 'daily', l: 'Daily report' }, { k: 'period', l: 'Weekly / date range' }, { k: 'month', l: 'Monthly close pack' }]
 
 function Rows({ rows }) {
