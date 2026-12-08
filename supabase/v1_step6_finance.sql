@@ -656,18 +656,18 @@ declare m date := date_trunc('month', p_month)::date; e date := (date_trunc('mon
         v_op numeric; v_set numeric; v_w numeric; v_g numeric;
 begin
   if not has_role('Manager', 'Finance') then raise exception 'Finance reports are for the Manager and Finance'; end if;
-  select coalesce(sum(amount) filter (where not is_setup), 0), coalesce(sum(amount) filter (where is_setup), 0)
-    into v_op, v_set from cost_entries where date between m and e;
-  v_w := coalesce((select sum(washed_m3) from washing_entries where date between m and e), 0)
-       + coalesce((select sum(gravel_washed_m3) from production_logs where date between m and e), 0);
-  v_g := coalesce((select sum(cleaned_gold_g) from goldroom_cleanups where status = 'Closed' and date between m and e), 0);
+  select coalesce(sum(c.amount) filter (where not c.is_setup), 0), coalesce(sum(c.amount) filter (where c.is_setup), 0)
+    into v_op, v_set from cost_entries c where c.date between m and e;
+  v_w := coalesce((select sum(w.washed_m3) from washing_entries w where w.date between m and e), 0)
+       + coalesce((select sum(p.gravel_washed_m3) from production_logs p where p.date between m and e), 0);
+  v_g := coalesce((select sum(g.cleaned_gold_g) from goldroom_cleanups g where g.status = 'Closed' and g.date between m and e), 0);
   return query select m,
-    coalesce((select sum(weight_sold_g) from gold_sales where sale_date between m and e), 0),
-    coalesce((select sum(total_amount) from gold_sales where sale_date between m and e), 0),
+    coalesce((select sum(s.weight_sold_g) from gold_sales s where s.sale_date between m and e), 0),
+    coalesce((select sum(s.total_amount) from gold_sales s where s.sale_date between m and e), 0),
     v_op, v_set, v_w, v_g,
     case when v_w > 0 then round(v_op / v_w, 2) end,
     case when v_g > 0 then round(v_op / v_g, 2) end,
-    coalesce((select sum(cash_float_balance(id, e)) from cash_floats), 0);
+    coalesce((select sum(cash_float_balance(f.id, e)) from cash_floats f), 0);
 end $$;
 grant execute on function finance_month_summary(date) to authenticated;
 
