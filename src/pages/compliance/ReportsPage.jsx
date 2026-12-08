@@ -4,10 +4,13 @@ import { FileText, Download, Loader } from 'lucide-react'
 import { dbSelect } from '../../lib/supabase'
 import { generateDailyReport, generateWeeklyReport } from '../../lib/pdfExport'
 import { useAuth } from '../../context/AuthContext'
+import { useStaff } from '../../hooks/useStaff'
 
 export default function ReportsPage() {
   const { user } = useAuth()
   const [generating, setGenerating] = useState(null)
+  const staff = useStaff({ activeOnly: false })
+  const empName = id => staff.find(s => s.id === id)?.name || id || '—'
 
   async function generate(type) {
     setGenerating(type)
@@ -20,7 +23,7 @@ export default function ReportsPage() {
           dbSelect('incidents'),
           dbSelect('si91_log', { date: today })
         ])
-        generateDailyReport({ date: today, handovers, production, incidents, si91, generatedBy: user?.name })
+        generateDailyReport({ date: today, handovers, production, incidents, si91, generatedBy: user?.name, empName })
       } else {
         const [{ data: handovers }, { data: production }, { data: incidents }] = await Promise.all([
           dbSelect('shift_handovers'),
@@ -46,7 +49,7 @@ export default function ReportsPage() {
       type: 'weekly',
       title: 'Weekly Summary Report',
       description: 'Last 7 days',
-      sub: '7-day production totals · Downtime · Gold recovery · Attendance · Open incidents',
+      sub: '7-day production totals · Plant run time · Open incidents (no gold figures)',
       icon: FileText
     }
   ]

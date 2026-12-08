@@ -2,11 +2,13 @@ import { useState, useEffect } from 'react'
 import { Plus, Search, ChevronRight, Lock } from 'lucide-react'
 import { useLocalData } from '../../hooks/useLocalData'
 import { useAuth } from '../../context/AuthContext'
-import { can } from '../../lib/roles'
+import { can, seesPay } from '../../lib/roles'
 import { Input, Select, NumberInput } from '../../components/ui/FormField'
 import { StatusBadge, Badge } from '../../components/ui/Badge'
 import { Modal } from '../../components/ui/Modal'
-import { EMPLOYEES, ROLES, DEPARTMENTS } from '../../data/employees'
+import { JOB_TITLES, DEPARTMENTS } from '../../data/employees'
+import { LoadingRecords } from '../../components/ui/States'
+import { rules, check, friendlyError } from '../../lib/validate'
 import { EMPLOYMENT_TYPES, EMPLOYEE_STATUSES } from '../../data/constants'
 import { format } from 'date-fns'
 
@@ -17,17 +19,10 @@ const EMPTY = {
 }
 
 export default function EmployeeRegister() {
-  useEffect(() => {
-    const key = 'mm_employees'
-    if (!localStorage.getItem(key)) {
-      localStorage.setItem(key, JSON.stringify(EMPLOYEES.map(e => ({
-        ...e, created_at: new Date().toISOString()
-      }))))
-    }
-  }, [])
   const { user } = useAuth()
   const canOnboard = can(user, 'onboard')
-  const { rows: employees, upsert, reload } = useLocalData('employees')
+  const { rows: employees, upsert, loading } = useLocalData('employees')
+  const [errors, setErrors] = useState({})
   const [search, setSearch] = useState('')
   const [modal, setModal] = useState(false)
   const [form, setForm] = useState(EMPTY)
@@ -60,7 +55,14 @@ export default function EmployeeRegister() {
   function set(f) { return e => setForm(p => ({ ...p, [f]: e.target.value })) }
 
   async function handleSave() {
-    if (!form.name || !form.role) return
+    const errs = check(form, {
+      name: [rules.required('Full name')],
+      role: [rules.required('Job title')],
+      monthlyRate: [rules.nonNegative('Pay rate')],
+      endDate: [(v, r) => v && r.startDate && v < r.startDate ? 'End date must be on or after the start date.' : null],
+    })
+    setErrors(errs)
+    if (Object.keys(errs).length) return
     setSaving(true)
     setSaveError('')
     try {
@@ -79,7 +81,7 @@ export default function EmployeeRegister() {
       })
       setModal(false)
     } catch (err) {
-      setSaveError(err.message || 'Save failed. Please try again.')
+      setSaveError(friendlyError(err) || 'Save failed. Please try again.')
     } finally {
       setSaving(false)
     }
@@ -101,11 +103,17 @@ export default function EmployeeRegister() {
           </button>
         ) : (
           <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 text-gray-400 text-xs font-semibold">
-            <Lock size={14} /> Mine/Camp Mgr only
+            <Lock size={14} /> HR adds staff
           </div>
         )}
       </div>
 
+      {loading ? <LoadingRecords /> : filtered.length === 0 ? (
+        <div className="card text-center py-8">
+          <p className="font-semibold text-gray-800">{employees.length === 0 ? 'No staff in the register yet' : 'No staff match this search'}</p>
+          {canOnboard && employees.length === 0 && <button onClick={openNew} className="btn-primary mt-4 text-sm">Add employee</button>}
+        </div>
+      ) : (
       <div className="space-y-2">
         {filtered.map(emp => (
           <button key={emp.id} onClick={() => openEdit(emp)}
@@ -121,17 +129,20 @@ export default function EmployeeRegister() {
             </div>
             <div className="flex items-center gap-2">
               <Badge color={statusColor[emp.status] || 'gray'}>{emp.status}</Badge>
-              {emp.monthlyRate > 0 && <span className="text-xs text-gray-500 hidden sm:block">${emp.monthlyRate}/mo</span>}
-              <ChevronRight size={16} className="text-gray-400" />
+              {seesPay(user) && (emp.monthly_rate ?? emp.monthlyRate) > 0 && <span className="text-xs text-gray-600 hidden sm:block">${emp.monthly_rate ?? emp.monthlyRate}/mo</span>}
+              <ChevronRight size={16} className="text-gray-500" />
             </div>
           </button>
         ))}
       </div>
+      )}
 
       <Modal open={modal} onClose={() => { setModal(false); setSaveError('') }} title={editId ? 'Edit Employee' : 'Add Employee'}>
         <div className="space-y-4">
-          <Input label="Full Name" value={form.name} onChange={set('name')} required placeholder="Full name" />
-          <Select label="Role" value={form.role} onChange={set('role')} options={ROLES} placeholder="Select role…" required />
+          <Input label="Full name" value={form.name} onChange={set('name')} required placeholder="Full name" error={errors.name} />
+          <Input label="Job title" value={form.role} onChange={set('role')} list="job-titles" required error={errors.role}
+            placeholder="e.g. Plant Operator" hint="Job title only. App access (one of six roles) is set in User management." />
+          <datalist id="job-titles">{JOB_TITLES.map(t => <option key={t} value={t} />)}</datalist>
           <Select label="Department" value={form.department} onChange={set('department')} options={DEPARTMENTS} placeholder="Select department…" required />
           <Select label="Reports To" value={form.reportsTo} onChange={set('reportsTo')}
             options={employees.map(e => ({ value: e.id, label: e.name }))} placeholder="Select manager…" />
@@ -141,17 +152,19 @@ export default function EmployeeRegister() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <Input label="Start Date" type="date" value={form.startDate} onChange={set('startDate')} />
-            <Input label="End Date" type="date" value={form.endDate} onChange={set('endDate')} />
+            <Input label="End Date" type="date" value={form.endDate} onChange={set('endDate')} error={errors.endDate} />
           </div>
-          <NumberInput
+          {seesPay(user) && <NumberInput
             label={form.employmentType === 'Hourly' ? 'Hourly Rate (USD/hr)' : 'Monthly Salary (USD)'}
             prefix="$"
             value={form.monthlyRate}
             onChange={set('monthlyRate')}
             placeholder="0.00"
             step="0.01"
+            min="0"
+            error={errors.monthlyRate}
             hint={form.employmentType === 'Hourly' ? 'Used for hourly payroll calculations' : 'Covers 25 working days + 5 leave days'}
-          />
+          />}
           {saveError && (
             <div className="bg-red-50 border border-red-200 rounded-xl px-3 py-2 text-sm text-red-700 font-medium">
               {saveError}
@@ -159,7 +172,7 @@ export default function EmployeeRegister() {
           )}
           <div className="flex gap-3 pt-2">
             <button onClick={() => { setModal(false); setSaveError('') }} className="btn-outline flex-1">Cancel</button>
-            <button onClick={handleSave} disabled={saving || !form.name || !form.role} className="btn-primary flex-1">
+            <button onClick={handleSave} disabled={saving || !canOnboard} className="btn-primary flex-1">
               {saving ? 'Saving…' : 'Save'}
             </button>
           </div>

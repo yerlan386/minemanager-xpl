@@ -1,33 +1,30 @@
-// Single source of truth for what each role can see in the UI.
-// The database enforces the same rules (supabase/harden_rls.sql); this only shapes the screens.
+// What each role can see and do in the app. The database enforces the same rules
+// (supabase/v1_step1_roles_audit.sql); this file only shapes the screens.
 //
-// Current accounts use: Manager (everything), Engineer, Finance, HR/Admin, Goldroom.
-// Older role names are kept so existing data still works.
-const ALL = ['shift', 'shift_write', 'production_write', 'hr_full', 'hr_self', 'onboard',
-  'operations', 'maintenance', 'equipment', 'procurement', 'hse', 'regulatory', 'reports',
-  'goldroom', 'users', 'security', 'security_pay', 'timesheet', 'planning', 'planning_edit']
+// Only six roles exist. Job titles live on the employee record and never create roles.
+// Manager has full access (Earl, 8 Dec 2026).
+export const APP_ROLES = ['Manager', 'Engineer', 'HR', 'Finance', 'Goldroom', 'HSE']
+
+const ALL = ['shift', 'shift_write', 'production_write', 'hr_full', 'hr_self', 'onboard', 'pay',
+  'operations', 'maintenance', 'equipment', 'equipment_write', 'procurement', 'procurement_request',
+  'hse', 'hse_write', 'regulatory', 'reports', 'goldroom', 'goldroom_write', 'users', 'audit',
+  'security', 'security_pay', 'timesheet', 'planning', 'planning_edit']
 
 export const ROLE_ACCESS = {
   Manager:  ALL,
-  Engineer: ['shift', 'shift_write', 'production_write', 'hr_self',
-             'operations', 'maintenance', 'equipment', 'procurement_request', 'hse', 'regulatory', 'reports',
-             'security', 'planning', 'planning_edit'],
-  Finance:  ['shift', 'hr_full', 'onboard', 'timesheet', 'operations', 'equipment', 'procurement', 'reports',
-             'security', 'security_pay', 'planning'],
-  Goldroom: ['shift', 'goldroom', 'planning'],
-
-  // legacy roles
-  Owner: ALL,
-  'Mine Manager': ALL.filter(p => p !== 'users'),
-  'Camp Manager': ['shift', 'onboard', 'hr_self', 'planning'],
-  'Shift Supervisor': ['shift', 'shift_write', 'production_write', 'hr_self', 'operations', 'maintenance', 'equipment', 'hse', 'planning'],
-  Metallurgist: ['shift', 'goldroom', 'hr_self', 'planning'],
-  'HSE Officer': ['shift', 'hse', 'regulatory', 'reports', 'hr_self', 'planning'],
-  'HR/Admin': ['hr_full', 'onboard', 'timesheet', 'planning'],   // hr@celestium.zw
+  Engineer: ['shift', 'production_write', 'operations', 'maintenance', 'equipment', 'equipment_write',
+             'procurement_request', 'hse', 'regulatory', 'reports', 'security', 'planning', 'planning_edit'],
+  HR:       ['hr_full', 'onboard', 'pay', 'timesheet', 'procurement_request', 'planning'],
+  Finance:  ['hr_full', 'pay', 'timesheet', 'operations', 'equipment', 'procurement', 'procurement_request', 'reports',
+             'security', 'security_pay', 'goldroom', 'planning'],
+  Goldroom: ['goldroom', 'goldroom_write', 'procurement_request', 'planning'],
+  HSE:      ['shift', 'hse', 'hse_write', 'regulatory', 'reports', 'security', 'procurement_request', 'planning'],
 }
-
-export const ACCOUNT_ROLES = ['Manager', 'Engineer', 'Finance', 'HR/Admin', 'Goldroom']
 
 export function can(user, perm) {
-  return !!user && (ROLE_ACCESS[user.role] ?? []).includes(perm)
+  return !!user && user.active !== false && (ROLE_ACCESS[user.role] ?? []).includes(perm)
 }
+
+// Gold appears only for Manager, Finance and Goldroom. Pay only for Manager, HR and Finance.
+export const seesGold = user => can(user, 'goldroom')
+export const seesPay = user => can(user, 'pay')
