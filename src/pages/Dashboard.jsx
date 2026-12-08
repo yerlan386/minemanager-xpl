@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom'
 import { format } from 'date-fns'
 import { CheckCircle2, Circle, AlertTriangle, AlertOctagon, Plus, ClipboardList, ShoppingCart, Lock, GanttChart } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import FinanceCards from './finance/FinanceCards'
 import { can } from '../lib/roles'
-import { dbUpsert, dbSelect } from '../lib/supabase'
+import { dbUpsert, dbSelect, supabase } from '../lib/supabase'
 import { Badge } from '../components/ui/Badge'
 
 function KPICard({ label, value, unit, color = 'navy' }) {
@@ -99,6 +100,16 @@ export default function Dashboard() {
         const { data: svc } = await dbSelect('service_due')
         const od = (svc || []).filter(x => x.service_status === 'Overdue')
         if (od.length) newAlerts.push({ id: 'svc', severity: 'critical', message: `Service overdue: ${od.map(x => x.equipment_id).join(', ')}` })
+      }
+
+      // Money: field cash nearly spent, purchase approvals waiting over 48 hours
+      if (['Manager', 'Finance'].includes(user?.role)) {
+        const { data: fl } = await supabase.from('cash_float_position').select('*')
+        const lowF = (fl || []).filter(f => f.active && Number(f.balance) <= Number(f.limit_amount) * 0.1)
+        if (lowF.length) newAlerts.push({ id: 'cash', severity: 'caution', message: `Field cash nearly spent: ${lowF.map(f => f.holder).join(', ')} (Finance → Field cash)` })
+        const { data: waiting } = await supabase.from('purchase_requests').select('number,created_at').eq('status', 'Requested')
+        const old = (waiting || []).filter(w => Date.now() - new Date(w.created_at).getTime() > 48 * 3600 * 1000)
+        if (old.length) newAlerts.push({ id: 'prwait', severity: 'caution', message: `${old.length} purchase request${old.length > 1 ? 's' : ''} waiting for approval over 48 hours (Operations → Purchasing)` })
       }
 
       // Check permits
@@ -206,6 +217,8 @@ export default function Dashboard() {
       </div>
       )}
 
+      {can(user, 'finance') && <FinanceCards />}
+
       {/* Quick Actions */}
       <div>
         <h2 className="text-sm font-bold text-gray-600 uppercase tracking-wide mb-3">Quick Actions</h2>
@@ -230,12 +243,12 @@ export default function Dashboard() {
             </div>
           </Link>}
 
-          {(can(user, 'procurement') || can(user, 'procurement_request')) && <Link to="/operations/procurement" className="card flex items-center gap-3 hover:border-navy hover:shadow-md transition-all border-2 border-transparent">
+          {(can(user, 'procurement') || can(user, 'procurement_request')) && <Link to="/operations/purchasing" className="card flex items-center gap-3 hover:border-navy hover:shadow-md transition-all border-2 border-transparent">
             <div className="w-10 h-10 rounded-xl bg-gold/20 flex items-center justify-center">
               <ShoppingCart size={20} className="text-gold-dark" />
             </div>
             <div>
-              <p className="font-semibold text-sm text-navy">Procurement</p>
+              <p className="font-semibold text-sm text-navy">Purchasing</p>
               <p className="text-xs text-gray-600">Purchase request</p>
             </div>
           </Link>}

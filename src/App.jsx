@@ -10,6 +10,7 @@ import CompliancePage from './pages/compliance/CompliancePage'
 import GoldRoom from './pages/goldroom/GoldRoom'
 import UserManagement from './pages/admin/UserManagement'
 import AuditHistory from './pages/admin/AuditHistory'
+import FinancePage from './pages/finance/FinancePage'
 import PlanningPage from './pages/planning/PlanningPage'
 import SetPassword from './pages/account/SetPassword'
 import { NotFound, NoAccess } from './pages/system/SystemPages'
@@ -50,9 +51,10 @@ function AppRoutes() {
         <Route index element={<Dashboard />} />
         <Route path="shift/*" element={<RequireAccess perm="shift"><ShiftPage /></RequireAccess>} />
         <Route path="hr/*" element={<RequireAccess perm={['hr_full', 'hr_self', 'onboard']}><HRPage /></RequireAccess>} />
-        <Route path="operations/*" element={<RequireAccess perm="operations"><OperationsPage /></RequireAccess>} />
+        <Route path="operations/*" element={<RequireAccess perm={['operations', 'procurement_request']}><OperationsPage /></RequireAccess>} />
         <Route path="compliance/*" element={<RequireAccess perm={['hse', 'regulatory', 'reports']}><CompliancePage /></RequireAccess>} />
         <Route path="goldroom/*" element={<RequireAccess perm="goldroom"><GoldRoom /></RequireAccess>} />
+        <Route path="finance/*" element={<RequireAccess perm="finance"><FinancePage /></RequireAccess>} />
         <Route path="plan" element={<RequireAccess perm="planning"><PlanningPage /></RequireAccess>} />
         <Route path="admin/users" element={<RequireAccess perm="users"><UserManagement /></RequireAccess>} />
         <Route path="admin/audit" element={<RequireAccess perm="audit"><AuditHistory /></RequireAccess>} />

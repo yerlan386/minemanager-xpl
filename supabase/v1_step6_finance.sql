@@ -769,5 +769,13 @@ alter table hire_invoices add column if not exists is_correction boolean not nul
 create trigger trg_closed_month before insert or delete on hire_invoices for each row execute function closed_month_guard('period_to');
 -- purchases: the invoice step refuses a closed month; payment of an older invoice stays possible
 
+-- receipts, delivery notes and invoices go in the ops-photos bucket: Finance may now read and upload too
+drop policy if exists ops_photos_read on storage.objects;
+drop policy if exists ops_photos_insert on storage.objects;
+create policy ops_photos_read on storage.objects for select
+  using (bucket_id = 'ops-photos' and public.has_role('Manager', 'Engineer', 'HSE', 'Finance'));
+create policy ops_photos_insert on storage.objects for insert
+  with check (bucket_id = 'ops-photos' and public.has_role('Manager', 'Engineer', 'HSE', 'Finance'));
+
 select 'step 6 ready' as result, (select count(*) from store_items) as store_items,
        (select count(*) from store_movements) as opening_movements;

@@ -69,6 +69,7 @@ select public.t_try('issue 6 to Fitter for screen repair', $q$insert into store_
 insert into t_results (test, outcome) select 'stock after issue', current_stock || ' ' || unit || ' (min ' || min_stock || ')' from store_items where id = t_val('item')::uuid;
 insert into t_results (test, outcome) select 'automatic purchase request', 'No. ' || number || ': ' || item || ' x ' || qty || ', ' || reason || ', status ' || status from purchase_requests where store_item_id = t_val('item')::uuid;
 select public.t_try('change a stock movement', $q$update store_movements set qty = 1 where item_id = t_val('item')::uuid and kind = 'Issued'$q$);
+insert into t_results (test, outcome) select 'issued qty after the change attempt (no update permission)', qty::text from store_movements where item_id = t_val('item')::uuid and kind = 'Issued';
 reset role; select public.t_act('Finance'); set local role authenticated;
 select public.t_try('Finance issues stock', $q$insert into store_movements (item_id, date, kind, qty, person, reason) values (t_val('item')::uuid, '2020-01-05', 'Issued', 1, 'X', 'Y')$q$);
 reset role; select public.t_act('Engineer'); set local role authenticated;
@@ -134,6 +135,7 @@ reset role; select public.t_act('Manager'); set local role authenticated;
 select public.t_try('new expense dated in closed January', $q$insert into cash_expenses (float_id, date, original_amount, category, supplier, purpose, receipt_photo) values (t_val('float')::uuid, '2020-01-25', 30, 'fees', 'TEST Council', 'Permit', 'r/4.jpg')$q$);
 select public.t_try('same, marked as a correcting entry', $q$insert into cash_expenses (float_id, date, original_amount, category, supplier, purpose, receipt_photo, is_correction) values (t_val('float')::uuid, '2020-01-25', 30, 'fees', 'TEST Council', 'Permit missed in January', 'r/4.jpg', true)$q$);
 select public.t_try('delete a January expense', $q$delete from cash_expenses where supplier = 'TEST Bus Co'$q$);
+insert into t_results (test, outcome) select 'Bus Co expenses left after delete attempt (no delete permission)', count(*)::text from cash_expenses where supplier = 'TEST Bus Co';
 reset role; select public.t_act('Engineer'); set local role authenticated;
 select public.t_try('Engineer opens the month summary', $q$select * from finance_month_summary('2020-01-01')$q$);
 reset role; select public.t_act('Finance'); set local role authenticated;
