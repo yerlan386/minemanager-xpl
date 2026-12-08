@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
 import { supabase, DEMO_MODE } from '../../lib/supabase'
 import { Logo } from '../../components/brand/Brand'
+import { LanguageSwitch } from '../../i18n/LanguageContext'
 
 export default function Login() {
   const { login } = useAuth()
@@ -39,6 +40,7 @@ export default function Login() {
   return (
     <div className="min-h-screen bg-navy flex flex-col items-center justify-center p-6">
       <div className="w-full max-w-sm">
+        <div className="flex justify-end mb-4"><LanguageSwitch dark /></div>
         <div className="text-center mb-8">
           <Logo tone="onDark" size="lg" className="justify-center" />
           <p className="text-white/60 text-sm mt-4">Celestium Corporate Ltd · Njeni, Zimbabwe</p>
