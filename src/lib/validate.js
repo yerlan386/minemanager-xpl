@@ -70,6 +70,12 @@ export function minutesBetween(start, end) {
 
 // Database messages turned into plain words.
 const DB_MESSAGES = [
+  [/equipment_daily_log_equipment_id_date_shift_key/, 'There is already a log for this machine, date and shift.'],
+  [/prestart_checks_equipment_id_date_shift_key/, 'This machine already has a pre-start check for this date and shift.'],
+  [/hire_invoices_equipment_id_invoice_no_key/, 'This invoice number is already recorded for this machine.'],
+  [/fuel_dips_date_key/, 'A dip is already recorded for this date.'],
+  [/equipment_pkey/, 'This fleet number is already used.'],
+  [/contractors_company_key/, 'This contractor is already in the register.'],
   [/dump_place_check/, 'Dump place is required.'],
   [/area_check/, 'Say which area of the block.'],
   [/(pump_hours|generator_hours)_check/, 'Pump and generator hours must be between 0 and 24.'],
