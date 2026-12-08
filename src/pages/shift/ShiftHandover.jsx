@@ -6,14 +6,11 @@ import { useAuth } from '../../context/AuthContext'
 import { dbUpsert, dbSelect } from '../../lib/supabase'
 import { useAutoSave } from '../../hooks/useAutoSave'
 import { Input, Select, VoiceTextarea, NumberInput } from '../../components/ui/FormField'
-import { EMPLOYEES } from '../../data/employees'
+import { useStaff } from '../../hooks/useStaff'
 import { SHIFT_TYPES } from '../../data/constants'
 import { StatusBadge } from '../../components/ui/Badge'
 import { generateHandoverPDF } from '../../lib/pdfExport'
 
-const SUPERVISORS = EMPLOYEES.filter(e =>
-  ['Manager', 'Engineer', 'Mine Manager', 'Shift Supervisor'].includes(e.role)
-).map(e => ({ value: e.id, label: e.name }))
 
 const STATUS_OPTIONS = [
   { value: 'Normal',   label: '🟢 Normal' },
@@ -37,6 +34,7 @@ const EMPTY = {
 }
 
 export default function ShiftHandover() {
+  const SUPERVISORS = useStaff().map(e => ({ value: e.id, label: `${e.name} – ${e.role}` }))
   const { id } = useParams()
   const navigate = useNavigate()
   const { user } = useAuth()

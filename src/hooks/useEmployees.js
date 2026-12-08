@@ -30,7 +30,7 @@ export function useEmployees() {
           startDate:        e.startDate        ?? e.start_date        ?? null,
           reportsTo:        e.reportsTo        ?? e.reports_to        ?? null,
         }))
-        setEmployees(normalized.length ? normalized : EMPLOYEES)
+        setEmployees(normalized)   // no sample fallback: real staff only
       }
       setLoading(false)
     }

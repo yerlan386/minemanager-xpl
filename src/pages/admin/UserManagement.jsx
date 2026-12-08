@@ -45,7 +45,7 @@ export default function UserManagement() {
     } else {
       // Load employees from DB
       const { data: emps } = await dbSelect('employees')
-      setEmployees(emps?.length ? emps : EMPLOYEES)
+      setEmployees(emps || [])
       // Owner can read all profiles through RLS (policy read_profiles in supabase/fix_profile_security.sql)
       const { data: profiles } = await supabase.from('user_profiles').select('*')
       setUsers(profiles || [])

@@ -34,7 +34,7 @@ export default function Login() {
           <div className="inline-block bg-white/10 rounded-3xl p-5 mb-4 backdrop-blur-sm">
             <img src="/logo.svg" alt="MineManager XPL" className="h-16 w-auto" />
           </div>
-          <p className="text-white/50 text-sm mt-3">Celestium Corporate Ltd · Dande, Zimbabwe</p>
+          <p className="text-white/50 text-sm mt-3">Celestium Corporate Ltd · Njeni, Zimbabwe</p>
         </div>
 
         {/* Form */}

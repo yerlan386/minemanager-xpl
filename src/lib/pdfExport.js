@@ -19,7 +19,7 @@ function addHeader(doc, title, subtitle) {
   doc.text('MineManager XPL', 14, 12)
   doc.setFontSize(9)
   doc.setFont('helvetica', 'normal')
-  doc.text('Celestium Corporate Ltd · 140 TPH Alluvial Scrubber Plant · Dande, Zimbabwe', 14, 19)
+  doc.text('Celestium Corporate Ltd · 140 TPH Alluvial Scrubber Plant · Njeni, Zimbabwe', 14, 19)
   doc.setFontSize(14)
   doc.setFont('helvetica', 'bold')
   doc.text(title, 14, 26)

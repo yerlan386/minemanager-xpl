@@ -8,13 +8,13 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import ShiftHandover from './ShiftHandover'
 import ProductionLog from './ProductionLog'
 import { Pickaxe } from 'lucide-react'
-import { EMPLOYEES } from '../../data/employees'
+import { useStaff } from '../../hooks/useStaff'
 import { useAuth } from '../../context/AuthContext'
 import { can } from '../../lib/roles'
 
-const empName = id => EMPLOYEES.find(e => e.id === id)?.name || id
 
-function HandoverCard({ h }) {
+function HandoverCard({ h, staff = [] }) {
+  const empName = id => staff.find(e => e.id === id)?.name || id
   const outEmp = empName(h.outgoing_supervisor_id)
   const inEmp  = empName(h.incoming_supervisor_id)
   return (
@@ -52,6 +52,7 @@ function ShiftIndex() {
     })
   }, [])
 
+  const staff = useStaff({ activeOnly: false })
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -78,7 +79,7 @@ function ShiftIndex() {
           <EmptyState icon={Pickaxe} title="No handovers yet" description="Submit the first shift handover to start tracking."
             action={canWrite && <Link to="/shift/handover/new" className="btn-primary">New Handover</Link>} />
         ) : (
-          <div className="space-y-3">{handovers.map(h => <HandoverCard key={h.id} h={h} />)}</div>
+          <div className="space-y-3">{handovers.map(h => <HandoverCard key={h.id} h={h} staff={staff} />)}</div>
         )
       ) : (
         <ProductionLog inline />
