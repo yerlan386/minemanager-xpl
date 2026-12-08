@@ -351,10 +351,11 @@ grant select on staff_directory to authenticated;
 -- ---------------------------------------------------------------------------
 -- 5. Gold out of Production Log and Handover (both tables are empty)
 -- ---------------------------------------------------------------------------
+-- total_gold_g is calculated from the other three, so it goes first
+alter table production_logs drop column if exists total_gold_g;
 alter table production_logs drop column if exists sluice_yield_g;
 alter table production_logs drop column if exists concentrator_yield_g;
 alter table production_logs drop column if exists table_yield_g;
-alter table production_logs drop column if exists total_gold_g;
 alter table shift_handovers drop column if exists gold_recovered_g;
 
 -- ---------------------------------------------------------------------------
