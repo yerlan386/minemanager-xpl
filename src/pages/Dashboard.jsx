@@ -4,6 +4,8 @@ import { format } from 'date-fns'
 import { CheckCircle2, Circle, AlertTriangle, AlertOctagon, Plus, ClipboardList, ShoppingCart, Lock, GanttChart } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import FinanceCards from './finance/FinanceCards'
+import { AlertsPanel } from '../components/dashboard/AlertsPanel'
+import { RoleCards } from '../components/dashboard/RoleCards'
 import { can } from '../lib/roles'
 import { dbUpsert, dbSelect, supabase } from '../lib/supabase'
 import { Badge } from '../components/ui/Badge'
@@ -70,7 +72,7 @@ export default function Dashboard() {
 
       // Build alerts
       const newAlerts = []
-      if (!si91Confirmed) newAlerts.push({ id: 'si91', severity: 'critical', message: 'SI 91 not confirmed for today' })
+      if (!si91Confirmed) newAlerts.push({ key: 'si91', level: 'red', area: 'HSE', message: 'SI 91 not confirmed for today', owner: 'Manager on shift' })
 
       // Check handover overdue
       const shiftEnd = currentHour >= 18 ? `${today}T18:00:00` : `${today}T06:00:00`
@@ -78,49 +80,9 @@ export default function Dashboard() {
       if (!handovers || handovers.length === 0) {
         const endTime = new Date(shiftEnd)
         if (new Date() > new Date(endTime.getTime() + 60 * 60 * 1000)) {
-          newAlerts.push({ id: 'handover', severity: 'critical', message: 'Shift handover overdue — no handover submitted' })
+          newAlerts.push({ key: 'handover', level: 'red', area: 'Shift', message: 'Shift handover overdue: no handover submitted', owner: 'Shift manager', link: '/shift' })
         }
       }
-
-      // Shift logs from before today that are not closed: amber alert next morning
-      if (can(user, 'shift')) {
-        const { data: allLogs } = await dbSelect('production_logs')
-        const open = (allLogs || []).filter(l => l.date < today && (l.status || (l.submitted ? 'Submitted' : 'Draft')) !== 'Closed')
-        if (open.length) newAlerts.push({ id: 'unclosed', severity: 'caution', message: `${open.length} shift log${open.length > 1 ? 's' : ''} from before today not closed (Shift → Reports)` })
-      }
-
-      // Fleet and fuel: fuel gap over the Finance limit (Manager and Finance), machines down, services overdue
-      if (can(user, 'equipment')) {
-        const { data: dips } = await dbSelect('fuel_dips')
-        const gaps = (dips || []).filter(d => d.over_limit && !d.explanation)
-        if (gaps.length && ['Manager', 'Finance'].includes(user?.role)) newAlerts.push({ id: 'fuelgap', severity: 'critical', message: `Fuel gap over the limit on ${gaps.map(d => d.date).join(', ')} (Fleet → Fuel)` })
-        const { data: eq } = await dbSelect('equipment')
-        const down = (eq || []).filter(m => ['Down', 'In workshop'].includes(m.status))
-        if (down.length) newAlerts.push({ id: 'down', severity: 'caution', message: `Machines down: ${down.map(m => m.id).join(', ')}` })
-        const { data: svc } = await dbSelect('service_due')
-        const od = (svc || []).filter(x => x.service_status === 'Overdue')
-        if (od.length) newAlerts.push({ id: 'svc', severity: 'critical', message: `Service overdue: ${od.map(x => x.equipment_id).join(', ')}` })
-      }
-
-      // Money: field cash nearly spent, purchase approvals waiting over 48 hours
-      if (['Manager', 'Finance'].includes(user?.role)) {
-        const { data: fl } = await supabase.from('cash_float_position').select('*')
-        const lowF = (fl || []).filter(f => f.active && Number(f.balance) <= Number(f.limit_amount) * 0.1)
-        if (lowF.length) newAlerts.push({ id: 'cash', severity: 'caution', message: `Field cash nearly spent: ${lowF.map(f => f.holder).join(', ')} (Finance → Field cash)` })
-        const { data: waiting } = await supabase.from('purchase_requests').select('number,created_at').eq('status', 'Requested')
-        const old = (waiting || []).filter(w => Date.now() - new Date(w.created_at).getTime() > 48 * 3600 * 1000)
-        if (old.length) newAlerts.push({ id: 'prwait', severity: 'caution', message: `${old.length} purchase request${old.length > 1 ? 's' : ''} waiting for approval over 48 hours (Operations → Purchasing)` })
-      }
-
-      // Check permits
-      const { data: permits } = await dbSelect('permits')
-      permits?.forEach(p => {
-        if (p.status !== 'Active') return
-        const daysLeft = Math.floor((new Date(p.expiry_date) - new Date()) / 86400000)
-        if (daysLeft < 30 && daysLeft >= 0) {
-          newAlerts.push({ id: `permit_${p.id}`, severity: 'caution', message: `Permit "${p.name}" expires in ${daysLeft} days` })
-        }
-      })
 
       setAlerts(newAlerts)
     }
@@ -194,28 +156,10 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Alerts */}
-      {alerts.length > 0 && (
-        <div className="space-y-2">
-          <h2 className="text-sm font-bold text-gray-600 uppercase tracking-wide">Active Alerts</h2>
-          {alerts.map(a => <AlertItem key={a.id} severity={a.severity} message={a.message} />)}
-        </div>
-      )}
+      <AlertsPanel key={alerts.length} extra={alerts} />
 
-      {/* KPI Cards */}
-      {(can(user, 'shift') || goldAccess) && (
-      <div>
-        <h2 className="text-sm font-bold text-gray-700 uppercase tracking-wide mb-3">Today</h2>
-        <div className={`grid gap-3 ${can(user, 'shift') && goldAccess ? 'grid-cols-3' : 'grid-cols-2'}`}>
-          {can(user, 'shift') && <KPICard label="Ore processed" value={kpis.tonnes} unit="t" color="navy" />}
-          {can(user, 'shift') && <KPICard label="Plant run time" value={kpis.runtime} unit="h" color="green" />}
-          {goldAccess && <KPICard label="Last clean-up" value={lastCleanup === undefined ? '…' : lastCleanup ? format(new Date(lastCleanup), 'd MMM') : 'None yet'} color="gold" />}
-        </div>
-        {can(user, 'shift') && kpis.tonnes === null && (
-          <p className="text-xs text-gray-600 text-center mt-2">No production log for today yet. <Link to="/shift/production" className="underline font-semibold">Open Production Log</Link></p>
-        )}
-      </div>
-      )}
+      {/* Role cards (server-computed, same numbers as the lists) */}
+      {user?.role !== 'Finance' && <RoleCards />}
 
       {can(user, 'finance') && <FinanceCards />}
 

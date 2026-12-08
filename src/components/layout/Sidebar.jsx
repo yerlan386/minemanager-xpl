@@ -1,5 +1,5 @@
-import { NavLink } from 'react-router-dom'
-import { Banknote, Home, Pickaxe, Users, Wrench, ClipboardList, Lock, LogOut, UserCog, GanttChart, History } from 'lucide-react'
+import { NavLink, useLocation } from 'react-router-dom'
+import { Banknote, Home, Pickaxe, Users, Wrench, ClipboardList, Lock, LogOut, UserCog, GanttChart, History, FileBarChart } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { can } from '../../lib/roles'
 import { Logo } from '../brand/Brand'
@@ -10,12 +10,14 @@ const NAV = [
   { to: '/hr',         icon: Users,         label: 'HR',         perm: ['hr_full', 'onboard', 'training'] },
   { to: '/operations', icon: Wrench,        label: 'Operations', perm: ['operations', 'procurement_request'] },
   { to: '/finance',    icon: Banknote,      label: 'Finance',    perm: ['finance'] },
-  { to: '/compliance', icon: ClipboardList, label: 'Compliance', perm: ['hse', 'regulatory', 'reports'] },
+  { to: '/compliance', icon: ClipboardList, label: 'Compliance', perm: ['hse', 'regulatory'] },
+  { to: '/compliance/reports', icon: FileBarChart, label: 'Reports', perm: ['reports'] },
   { to: '/plan',       icon: GanttChart,    label: 'Start-up plan', perm: ['planning'] }
 ]
 
 export function Sidebar() {
   const { user, logout } = useAuth()
+  const { pathname } = useLocation()
   const goldAccess = can(user, 'goldroom')
 
   return (
@@ -40,7 +42,7 @@ export function Sidebar() {
             end={to === '/'}
             className={({ isActive }) =>
               `flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium transition-colors ${
-                isActive ? 'bg-teal text-navy' : 'text-white/70 hover:bg-white/10 hover:text-white'
+                isActive && !(to === '/compliance' && pathname.startsWith('/compliance/reports')) ? 'bg-teal text-navy' : 'text-white/70 hover:bg-white/10 hover:text-white'
               }`
             }
           >
