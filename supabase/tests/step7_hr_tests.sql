@@ -41,6 +41,7 @@ select public.t_try('HR approves 2 March', $q$update attendance set approved = t
 select public.t_try('HR changes approved 2 March to Sick', $q$update attendance set status = 'Sick' where date = '2020-03-02' and employee_id = t_val('e1')$q$);
 select public.t_try('HR asks for a correction to Sick', $q$insert into attendance_changes (attendance_id, new_status, reason) values ((select id from attendance where date = '2020-03-02' and employee_id = t_val('e1')), 'Sick', 'Doctor''s note received on 4 March')$q$);
 select public.t_try('HR approves the correction', $q$update attendance_changes set status = 'Approved'$q$);
+insert into t_results (test, outcome) select 'correction after HR tried (no permission: unchanged)', status from attendance_changes;
 reset role; select public.t_act('Engineer'); set local role authenticated;
 select public.t_try('Engineer enters attendance', $q$insert into attendance (date, employee_id, status) values ('2020-03-05', t_val('e1'), 'Leave')$q$);
 reset role; select public.t_act('Finance'); set local role authenticated;
