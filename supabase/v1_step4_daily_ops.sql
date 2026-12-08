@@ -115,7 +115,7 @@ begin
       v_washed := shift_washed_m3(new.date, new.shift);
       if v_target is not null and v_washed < v_target / 2
          and coalesce(trim(new.below_target_reason), '') = '' and jsonb_array_length(coalesce(new.downtime_entries, '[]')) = 0 then
-        raise exception 'Washing (% m3) is below the shift target (% m3): add downtime or a reason before closing', v_washed, v_target / 2;
+        raise exception 'Washing (% m3) is below the shift target (% m3): add downtime or a reason before closing', round(v_washed, 1), round(v_target / 2, 1);
       end if;
       new.closed_by := my_name(); new.closed_at := now();
     end if;
@@ -189,6 +189,12 @@ create or replace function volume_entry_calc() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare v_size numeric; v_hours numeric; v_day numeric; v_stock numeric;
 begin
+  if not has_role('Manager', 'Engineer') then raise exception 'Only the Manager or Engineer records volumes'; end if;
+  if tg_table_name = 'stripping_entries' then
+    if new.truck_loads < 0 then raise exception 'Truck loads cannot be negative'; end if;
+  elsif new.mined_loads < 0 or new.washed_loads < 0 then
+    raise exception 'Loads cannot be negative';
+  end if;
   if new.truck_id is not null then
     select load_size_m3 into v_size from equipment where id = new.truck_id;
     if v_size is null then raise exception 'The Engineer has not set a load size for this truck'; end if;
@@ -433,9 +439,9 @@ language plpgsql stable security definer set search_path = public as $$
 declare v_last date; v_h numeric; v_v numeric; v_dh numeric; v_dv numeric;
 begin
   if not has_role('Manager', 'Engineer', 'Finance', 'Goldroom') then raise exception 'Not allowed'; end if;
-  select max(coalesce(period_to, date)) into v_last from goldroom_cleanups where status = 'Closed';
-  v_h := coalesce((select sum(plant_hours) from washing_entries where date > coalesce(v_last, '-infinity'::date)), 0)
-       + coalesce((select sum(plant_runtime_hrs) from production_logs where date > coalesce(v_last, '-infinity'::date)), 0);
+  select max(coalesce(c.period_to, c.date)) into v_last from goldroom_cleanups c where c.status = 'Closed';
+  v_h := coalesce((select sum(w.plant_hours) from washing_entries w where w.date > coalesce(v_last, '-infinity'::date)), 0)
+       + coalesce((select sum(p.plant_runtime_hrs) from production_logs p where p.date > coalesce(v_last, '-infinity'::date)), 0);
   v_v := gold_block_volume(null, v_last + 1, current_date);
   select value into v_dh from site_settings where key = 'cleanup_due_hours';
   select value into v_dv from site_settings where key = 'cleanup_due_m3';
