@@ -46,16 +46,16 @@ export async function goldRpc(fn, args) {
 }
 
 // Photos: private bucket, read through short-lived links.
-export async function uploadGoldPhoto(folder, file) {
+export async function uploadGoldPhoto(folder, file, bucket = 'gold-photos') {
   offlineGuard()
   const ext = (file.name.split('.').pop() || 'jpg').toLowerCase()
   const path = `${folder}/${crypto.randomUUID()}.${ext}`
-  const { error } = await supabase.storage.from('gold-photos').upload(path, file, { contentType: file.type, upsert: false })
+  const { error } = await supabase.storage.from(bucket).upload(path, file, { contentType: file.type, upsert: false })
   if (error) throw new Error(friendlyError(error))
   return path
 }
 
-export async function goldPhotoUrl(path) {
-  const { data } = await supabase.storage.from('gold-photos').createSignedUrl(path, 300)
+export async function goldPhotoUrl(path, bucket = 'gold-photos') {
+  const { data } = await supabase.storage.from(bucket).createSignedUrl(path, 300)
   return data?.signedUrl || null
 }

@@ -1,4 +1,7 @@
 import { useState, useEffect } from 'react'
+import { supabase } from '../../lib/supabase'
+import { SignaturePad } from '../../components/ui/SignaturePad'
+import { Plus, X } from 'lucide-react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import { format, parseISO } from 'date-fns'
 import { CheckCircle2, Download, ArrowLeft, Pickaxe } from 'lucide-react'
@@ -35,6 +38,9 @@ const blank = () => ({
   outstanding_tasks: '',
   safety_notes: '',
   overall_status: 'Normal',
+  cleanup_due: false,
+  signatures: {},
+  new_actions: [],
   submitted: false,
 })
 
@@ -45,6 +51,8 @@ export function validateHandover(f, { submit }) {
     ore_processed: [rules.nonNegative('Ore processed')],
     workers_on_site: [rules.nonNegative('Workers on site'), rules.wholeNumber('Workers on site')],
   })
+  if (submit && !f.signatures?.outgoing) errors.sig_outgoing = 'The outgoing person must sign.'
+  if (submit && !f.signatures?.incoming) errors.sig_incoming = 'The incoming person must sign.'
   if (submit && !f.outgoing_supervisor_id) errors.outgoing_supervisor_id = 'Pick the outgoing person.'
   if (submit && !f.incoming_supervisor_id) errors.incoming_supervisor_id = 'Pick the incoming person.'
   if (f.outgoing_supervisor_id && f.outgoing_supervisor_id === f.incoming_supervisor_id) {
@@ -67,6 +75,18 @@ export default function ShiftHandover() {
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState('')
 
+  const [openActions, setOpenActions] = useState([])
+  const [doneText, setDoneText] = useState({})
+  const loadActions = () => dbSelect('handover_actions', { status: 'Open' }).then(({ data }) => setOpenActions((data || []).filter(a => a.handover_id !== id)))
+  useEffect(() => { loadActions() }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
+  async function markDone(a) {
+    const c = (doneText[a.id] || '').trim()
+    if (!c) { setDoneText(p => ({ ...p, ['err_' + a.id]: 'Write how it was done.' })); return }
+    const { error } = await supabase.rpc('handover_action_done', { p_id: a.id, p_comment: c })
+    if (error) { setDoneText(p => ({ ...p, ['err_' + a.id]: friendlyError(error) })); return }
+    loadActions()
+  }
+
   const { saveDraft, loadDraft, clearDraft } = useAutoSave(`handover_${isNew ? 'new' : id}`, form)
 
   useEffect(() => {
@@ -80,7 +100,7 @@ export default function ShiftHandover() {
 
   if (form === undefined) return <LoadingRecords text="Loading handover…" />
   if (form === null) return <EmptyState icon={Pickaxe} title="Handover not found" description="It may have been deleted, or your role cannot see it."
-    action={<Link to="/shift" className="btn-primary">Back to Shift</Link>} />
+    action={<Link to="/shift/handovers" className="btn-primary">Back to handovers</Link>} />
 
   const locked = !!form.submitted || !canWrite
   const set = field => e => setForm(p => ({ ...p, [field]: e.target.value }))
@@ -91,8 +111,9 @@ export default function ShiftHandover() {
     setErrors(errs)
     if (Object.keys(errs).length) return
     setSaving(true)
+    const { new_actions, ...rest } = form
     const record = {
-      ...form,
+      ...rest,
       ore_processed: form.ore_processed === '' ? null : Number(form.ore_processed),
       workers_on_site: form.workers_on_site === '' ? null : Number(form.workers_on_site),
       outgoing_supervisor_id: form.outgoing_supervisor_id || null,
@@ -100,12 +121,16 @@ export default function ShiftHandover() {
       submitted: submit,
       submitted_by: submit ? user?.name : null,
       submitted_at: submit ? new Date().toISOString() : null,
+      signatures: form.signatures || {},
       created_by: form.created_by || user?.name,
       created_at: form.created_at || new Date().toISOString(),
     }
     const { error, queued } = await dbUpsert('shift_handovers', record)
+    if (error) { setSaving(false); setErrors({ form: friendlyError(error) }); return }
+    if (submit) for (const a of (new_actions || []).map(x => x.trim()).filter(Boolean)) {
+      await dbUpsert('handover_actions', { id: crypto.randomUUID(), handover_id: record.id, action: a })
+    }
     setSaving(false)
-    if (error) { setErrors({ form: friendlyError(error) }); return }
     setForm(record)
     if (submit) { clearDraft(); setJustSubmitted(queued ? 'queued' : 'sent') }
     else {
@@ -125,7 +150,7 @@ export default function ShiftHandover() {
         <h2 className="text-xl font-bold text-navy">Handover submitted</h2>
         <p className="text-gray-700 text-sm">{justSubmitted === 'queued' ? 'Saved on this phone. It will send when there is signal.' : 'Saved. It is now locked.'}</p>
         <div className="flex gap-3">
-          <button onClick={() => navigate('/shift')} className="btn-outline">Back to Shift</button>
+          <button onClick={() => navigate('/shift/handovers')} className="btn-outline">Back to Shift</button>
           <button onClick={() => generateHandoverPDF(form, personName)} className="btn-primary gap-2"><Download size={18} /> Download PDF</button>
         </div>
       </div>
@@ -135,7 +160,7 @@ export default function ShiftHandover() {
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-3">
-        <button onClick={() => navigate('/shift')} className="p-2 hover:bg-gray-100 rounded-xl" aria-label="Back">
+        <button onClick={() => navigate('/shift/handovers')} className="p-2 hover:bg-gray-100 rounded-xl" aria-label="Back">
           <ArrowLeft size={20} className="text-navy" />
         </button>
         <div className="flex-1">
@@ -167,16 +192,9 @@ export default function ShiftHandover() {
       </div>
 
       <div className="card space-y-4">
-        <h3 className="font-bold text-navy text-sm">Plant</h3>
-        <div className="grid grid-cols-2 gap-3">
-          <NumberInput label="Ore processed" suffix="t" value={form.ore_processed ?? ''} onChange={set('ore_processed')} placeholder="0.0"
-            disabled={locked} min="0" step="0.1" inputMode="decimal" error={errors.ore_processed} />
-          <NumberInput label="Workers on site" value={form.workers_on_site ?? ''} onChange={set('workers_on_site')} placeholder="0"
-            disabled={locked} min="0" step="1" inputMode="numeric" error={errors.workers_on_site} />
-        </div>
+        <h3 className="font-bold text-navy text-sm">Plant status</h3>
         <div>
-          <p className="form-label">Plant status</p>
-          <div className="grid grid-cols-3 gap-3">
+                    <div className="grid grid-cols-3 gap-3">
             {STATUS_OPTIONS.map(o => (
               <button key={o.value} type="button" disabled={locked}
                 onClick={() => setForm(p => ({ ...p, overall_status: o.value }))}
@@ -203,6 +221,49 @@ export default function ShiftHandover() {
           onChange={set('safety_notes')} placeholder="Hazards, near-misses, instructions…" disabled={locked} />
         <VoiceTextarea label="Incidents" name="incidents_summary" value={form.incidents_summary || ''}
           onChange={set('incidents_summary')} placeholder="Any incidents this shift…" disabled={locked} />
+        <label className="flex items-center gap-3 text-sm font-semibold text-gray-800">
+          <input type="checkbox" className="w-5 h-5" checked={!!form.cleanup_due} disabled={locked}
+            onChange={e => setForm(p => ({ ...p, cleanup_due: e.target.checked }))} /> Clean-up due (no gold amount here)
+        </label>
+      </div>
+
+      <div className="card space-y-3">
+        <h3 className="font-bold text-navy text-sm">Actions for the next shift</h3>
+        <p className="text-xs text-gray-600">Each action stays open on every handover until someone marks it done with a comment.</p>
+        {(form.new_actions || []).map((a, i) => (
+          <div key={i} className="flex gap-2">
+            <input className="form-input flex-1" value={a} disabled={locked} aria-label={`Action ${i + 1}`}
+              onChange={e => setForm(p => ({ ...p, new_actions: p.new_actions.map((x, j) => j === i ? e.target.value : x) }))} />
+            {!locked && <button type="button" className="p-2 text-red-600" aria-label="Remove action"
+              onClick={() => setForm(p => ({ ...p, new_actions: p.new_actions.filter((_, j) => j !== i) }))}><X size={18} /></button>}
+          </div>
+        ))}
+        {!locked && <button type="button" className="btn-outline text-sm py-2 gap-1" onClick={() => setForm(p => ({ ...p, new_actions: [...(p.new_actions || []), ''] }))}><Plus size={14} /> Add action</button>}
+      </div>
+
+      {openActions.length > 0 && (
+        <div className="card space-y-3 border-amber-200">
+          <h3 className="font-bold text-amber-900 text-sm">Open actions from earlier shifts ({openActions.length})</h3>
+          {openActions.map(a => (
+            <div key={a.id} className="border-t pt-2 space-y-1">
+              <p className="text-sm">{a.action} <span className="text-xs text-gray-500">· since {new Date(a.created_at).toLocaleDateString()}</span></p>
+              {canWrite && <div className="flex gap-2">
+                <input className="form-input flex-1" placeholder="How was it done?" aria-label={`Done comment for ${a.action}`} value={doneText[a.id] || ''}
+                  onChange={e => setDoneText(p => ({ ...p, [a.id]: e.target.value }))} />
+                <button type="button" onClick={() => markDone(a)} className="btn-outline text-sm py-2 px-3">Mark done</button></div>}
+              {doneText['err_' + a.id] && <p role="alert" className="text-sm text-red-700">{doneText['err_' + a.id]}</p>}
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="card space-y-3">
+        <h3 className="font-bold text-navy text-sm">Signatures</h3>
+        <p className="text-xs text-gray-600">Both people sign on screen. The handover locks after both signatures.</p>
+        <SignaturePad label="Outgoing" name={form.outgoing_supervisor_id ? personName(form.outgoing_supervisor_id) : ''} value={form.signatures?.outgoing}
+          disabled={locked} error={errors.sig_outgoing} onChange={v => setForm(p => ({ ...p, signatures: { ...p.signatures, outgoing: v || undefined } }))} />
+        <SignaturePad label="Incoming" name={form.incoming_supervisor_id ? personName(form.incoming_supervisor_id) : ''} value={form.signatures?.incoming}
+          disabled={locked} error={errors.sig_incoming} onChange={v => setForm(p => ({ ...p, signatures: { ...p.signatures, incoming: v || undefined } }))} />
       </div>
 
       {!locked && (
@@ -210,7 +271,7 @@ export default function ShiftHandover() {
           {errors.form && <p role="alert" className="text-sm text-red-700 bg-red-50 rounded-xl px-3 py-2">{errors.form}</p>}
           <div className="flex gap-3 pb-2">
             <button onClick={() => handleSave(false)} disabled={saving} className="btn-outline flex-1">Save draft</button>
-            <button onClick={() => handleSave(true)} disabled={saving} className="btn-primary flex-1">{saving ? 'Saving…' : 'Submit handover'}</button>
+            <button onClick={() => handleSave(true)} disabled={saving} className="btn-primary flex-1">{saving ? 'Saving…' : 'Sign off and lock'}</button>
           </div>
         </>
       )}

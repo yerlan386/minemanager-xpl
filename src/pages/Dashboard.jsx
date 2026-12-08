@@ -81,6 +81,13 @@ export default function Dashboard() {
         }
       }
 
+      // Shift logs from before today that are not closed: amber alert next morning
+      if (can(user, 'shift')) {
+        const { data: allLogs } = await dbSelect('production_logs')
+        const open = (allLogs || []).filter(l => l.date < today && (l.status || (l.submitted ? 'Submitted' : 'Draft')) !== 'Closed')
+        if (open.length) newAlerts.push({ id: 'unclosed', severity: 'caution', message: `${open.length} shift log${open.length > 1 ? 's' : ''} from before today not closed (Shift → Reports)` })
+      }
+
       // Check permits
       const { data: permits } = await dbSelect('permits')
       permits?.forEach(p => {
