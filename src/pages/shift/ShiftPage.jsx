@@ -14,14 +14,20 @@ import { can } from '../../lib/roles'
 import { today, friendlyError } from '../../lib/validate'
 import { exportCsv } from '../../lib/exportCsv'
 import { NotFound } from '../system/SystemPages'
+import Volumes from './Volumes'
+import { TodayShift, DowntimeList, ShiftReports } from './ShiftReports'
 
 function Tabs() {
-  const cls = ({ isActive }) => `flex-1 py-2.5 text-sm font-semibold rounded-xl text-center transition-colors ${
+  const cls = ({ isActive }) => `flex-1 min-w-[5.5rem] py-2.5 text-sm font-semibold rounded-xl text-center transition-colors ${
     isActive ? 'bg-white text-navy shadow-sm' : 'text-gray-600'}`
   return (
-    <div className="flex gap-1 bg-gray-100 rounded-xl p-1">
-      <NavLink to="/shift" end className={cls}>Handovers</NavLink>
-      <NavLink to="/shift/production" className={cls}>Production Log</NavLink>
+    <div className="flex flex-wrap gap-1 bg-gray-100 rounded-xl p-1">
+      <NavLink to="/shift" end className={cls}>Today</NavLink>
+      <NavLink to="/shift/production" className={cls}>Shift logs</NavLink>
+      <NavLink to="/shift/handovers" className={cls}>Handovers</NavLink>
+      <NavLink to="/shift/volumes" className={cls}>Volumes</NavLink>
+      <NavLink to="/shift/downtime" className={cls}>Downtime</NavLink>
+      <NavLink to="/shift/reports" className={cls}>Reports</NavLink>
     </div>
   )
 }
@@ -61,10 +67,11 @@ function HandoverList() {
       { key: 'date', label: 'Date' }, { key: 'shift', label: 'Shift' },
       { key: 'out', label: 'Outgoing', value: h => name(h.outgoing_supervisor_id) },
       { key: 'in', label: 'Incoming', value: h => name(h.incoming_supervisor_id) },
-      { key: 'ore_processed', label: 'Ore processed (t)' }, { key: 'workers_on_site', label: 'Workers on site' },
-      { key: 'overall_status', label: 'Plant status' }, { key: 'equipment_status', label: 'Machines down / equipment' },
+      { key: 'plant_status', label: 'Plant status', value: h => h.plant_status || h.overall_status },
+      { key: 'machines_down', label: 'Machines down', value: h => h.machines_down || h.equipment_status },
+      { key: 'cleanup_due', label: 'Clean-up due', value: h => h.cleanup_due ? 'Yes' : '' },
       { key: 'outstanding_tasks', label: 'Actions for next shift' }, { key: 'safety_notes', label: 'Safety issues' },
-      { key: 'submitted', label: 'Status', value: h => h.submitted ? 'Submitted' : 'Draft' },
+      { key: 'submitted', label: 'Status', value: h => h.locked ? 'Signed and locked' : h.submitted ? 'Submitted' : 'Draft' },
     ], shown)
   }
 
@@ -103,10 +110,11 @@ function HandoverList() {
                   <span className="text-xs font-bold text-white bg-navy px-2 py-0.5 rounded-full">{h.shift}</span>
                   <span className="text-sm font-semibold text-navy">{h.date ? format(parseISO(h.date), 'EEE d MMM yyyy') : '—'}</span>
                   <StatusBadge status={h.overall_status || 'Normal'} />
-                  <Badge color={h.submitted ? 'green' : 'amber'}>{h.submitted ? 'Submitted' : 'Draft'}</Badge>
+                  <Badge color={h.submitted ? 'green' : 'amber'}>{h.locked ? 'Signed and locked' : h.submitted ? 'Submitted' : 'Draft'}</Badge>
+                  {h.cleanup_due && <Badge color="blue">Clean-up due</Badge>}
                 </div>
                 <p className="text-xs text-gray-700 truncate">{name(h.outgoing_supervisor_id)} → {name(h.incoming_supervisor_id)}</p>
-                <p className="text-xs text-gray-600 mt-1"><strong>{h.ore_processed || 0} t</strong> ore · <strong>{h.workers_on_site || 0}</strong> workers</p>
+                {(h.plant_status || h.machines_down) && <p className="text-xs text-gray-600 mt-1 truncate">{h.plant_status}{h.machines_down ? ` · Down: ${h.machines_down}` : ''}</p>}
               </div>
               <ChevronRight size={18} className="text-gray-500 shrink-0" />
             </Link>
@@ -130,7 +138,11 @@ function WithTabs({ children }) {
 export default function ShiftPage() {
   return (
     <Routes>
-      <Route index element={<WithTabs><HandoverList /></WithTabs>} />
+      <Route index element={<WithTabs><TodayShift /></WithTabs>} />
+      <Route path="handovers" element={<WithTabs><HandoverList /></WithTabs>} />
+      <Route path="volumes/*" element={<WithTabs><Volumes /></WithTabs>} />
+      <Route path="downtime" element={<WithTabs><DowntimeList /></WithTabs>} />
+      <Route path="reports" element={<WithTabs><ShiftReports /></WithTabs>} />
       <Route path="production/*" element={<WithTabs><ProductionLog /></WithTabs>} />
       <Route path="handover/:id" element={<ShiftHandover />} />
       <Route path="*" element={<NotFound />} />

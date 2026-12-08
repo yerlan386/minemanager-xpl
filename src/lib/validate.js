@@ -70,6 +70,13 @@ export function minutesBetween(start, end) {
 
 // Database messages turned into plain words.
 const DB_MESSAGES = [
+  [/dump_place_check/, 'Dump place is required.'],
+  [/area_check/, 'Say which area of the block.'],
+  [/(pump_hours|generator_hours)_check/, 'Pump and generator hours must be between 0 and 24.'],
+  [/outage_minutes_check/, 'Outage minutes must be between 0 and 1,440.'],
+  [/production_logs_date_shift_uniq/, 'There is already a shift log for this date and shift. Open it instead.'],
+  [/chk_done_comment/, 'Write how the action was done.'],
+  [/chk_load_size/, 'Load size must be more than zero.'],
   [/chk_hours_0_24|chk_runtime_0_24/, 'Hours cannot be more than 24 in one day, or negative.'],
   [/chk_downtime_le_day/, 'Hours worked plus downtime cannot be more than 24 in one day.'],
   [/chk_litres_pos/, 'Litres must be more than zero.'],

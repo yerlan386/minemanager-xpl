@@ -83,3 +83,11 @@ export const EMERGENCY_CONTACTS = [
   { label: 'HSE', number: 'Not added yet' }
 ]
 
+
+// Shift log (build guide section 4)
+export const WEATHER_OPTIONS = ['Clear', 'Cloudy', 'Light rain', 'Heavy rain', 'Storm', 'Windy', 'Very hot']
+export const PROBLEM_CATEGORIES = [
+  { value: 'breakdown', label: 'Breakdown' }, { value: 'water', label: 'Water' }, { value: 'fuel', label: 'Fuel' },
+  { value: 'rain', label: 'Rain' }, { value: 'waiting', label: 'Waiting' }, { value: 'safety', label: 'Safety' }, { value: 'other', label: 'Other' },
+]
+export const LOG_STATUSES = ['Draft', 'Submitted', 'Checked', 'Closed']
