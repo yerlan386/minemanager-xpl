@@ -1,11 +1,13 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { opsRpc } from '../../lib/ops'
 import { format, getDaysInMonth, parseISO } from 'date-fns'
 import { useLocalData } from '../../hooks/useLocalData'
 import { useAuth } from '../../context/AuthContext'
 import { can } from '../../lib/roles'
 
-// Mirrors the "Monthly Employee Roster" sheet of the HR & payroll file:
-// one code per person per day. Tap a cell to cycle the code.
+// The planned roster: one code per person per day (the layout of the HR file's monthly sheet).
+// Tap a cell to cycle the code. Approved leave writes L, S or U here automatically.
+// What actually happened is recorded in Attendance; pay inputs use approved attendance only.
 export const CODES = {
   W:  { label: 'Day shift',        paid: 1,   cls: 'bg-green-100 text-green-800' },
   N:  { label: 'Night shift',      paid: 1,   cls: 'bg-indigo-100 text-indigo-800' },
@@ -20,14 +22,16 @@ export const CODES = {
 }
 const ORDER = ['W', 'N', 'HD', 'H', 'S', 'L', 'PH', 'T', 'A', 'U', '']
 
-export default function Timesheet() {
+export default function Roster() {
   const { user } = useAuth()
-  const canEdit = can(user, 'timesheet')
-  const { rows: employees } = useLocalData('employees')
+  // HR and the Manager write the roster; everyone else with HR access reads it (names only)
+  const canEdit = ['Manager', 'HR'].includes(user?.role) && can(user, 'timesheet')
+  const { rows: employees } = useLocalData(can(user, 'hr_full') ? 'employees' : 'staff_directory')
   const { rows: days, upsert, remove } = useLocalData('roster_days')
   const [month, setMonth] = useState(() => format(new Date(), 'yyyy-MM'))
   const [busy, setBusy] = useState(null)
   const [err, setErr] = useState('')
+  const [gaps, setGaps] = useState([])
 
   const months = useMemo(() => {
     const s = new Set([format(new Date(), 'yyyy-MM'), ...days.map(d => d.date?.slice(0, 7))])
@@ -35,6 +39,9 @@ export default function Timesheet() {
   }, [days])
 
   const n = getDaysInMonth(parseISO(month + '-01'))
+  useEffect(() => {
+    opsRpc('roster_gaps', { p_from: `${month}-01`, p_to: `${month}-${String(n).padStart(2, '0')}` }).then(r => setGaps(r || [])).catch(() => setGaps([]))
+  }, [month, n, days])
   const dates = Array.from({ length: n }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`)
   const map = useMemo(() => {
     const m = {}
@@ -48,7 +55,7 @@ export default function Timesheet() {
   const people = employees
     .filter(e => rostered.has(e.id) || added.includes(e.id))
     .sort((a, b) => a.name.localeCompare(b.name))
-  const addable = employees.filter(e => !people.includes(e) && e.status !== 'Inactive' && e.employment_type !== 'Outsourced')
+  const addable = employees.filter(e => !people.includes(e) && e.status !== 'Inactive' && e.status !== 'Outsourced' && e.employment_type !== 'Outsourced')
     .sort((a, b) => a.name.localeCompare(b.name))
 
   async function cycle(emp, date) {
@@ -92,6 +99,12 @@ export default function Timesheet() {
         </select>
       )}
       {err && <p className="text-sm text-red-600">{err}</p>}
+      {gaps.length > 0 && <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <p className="font-semibold">Roster gaps this month</p>
+        <ul className="list-disc ml-5">{gaps.slice(0, 12).map(g => <li key={g.date + g.shift + g.problem}>{format(parseISO(g.date), 'EEE d MMM')} {g.shift}: {g.problem}</li>)}</ul>
+        {gaps.length > 12 && <p>and {gaps.length - 12} more.</p>}
+        <p className="text-xs mt-1">Shift managers and Goldroom cover are ticked on each employee. Clean-up days come from the clean-up weekday setting.</p>
+      </div>}
       <div className="card p-0 overflow-x-auto">
         <table className="text-xs border-collapse">
           <thead>

@@ -8,18 +8,18 @@ export const APP_ROLES = ['Manager', 'Engineer', 'HR', 'Finance', 'Goldroom', 'H
 const ALL = ['shift', 'shift_write', 'production_write', 'hr_full', 'hr_self', 'onboard', 'pay',
   'operations', 'maintenance', 'equipment', 'equipment_write', 'procurement', 'procurement_request',
   'hse', 'hse_write', 'regulatory', 'reports', 'goldroom', 'goldroom_write', 'users', 'audit',
-  'security', 'security_pay', 'timesheet', 'planning', 'planning_edit', 'finance', 'stores', 'stores_write']
+  'security', 'security_pay', 'timesheet', 'planning', 'planning_edit', 'finance', 'stores', 'stores_write', 'training']
 
 export const ROLE_ACCESS = {
   Manager:  ALL,
   Engineer: ['shift', 'production_write', 'operations', 'maintenance', 'equipment', 'equipment_write',
              'procurement_request', 'hse', 'regulatory', 'reports', 'security', 'planning', 'planning_edit',
-             'stores', 'stores_write'],
+             'stores', 'stores_write', 'training'],
   HR:       ['hr_full', 'onboard', 'pay', 'timesheet', 'procurement_request', 'planning'],
   Finance:  ['hr_full', 'pay', 'timesheet', 'operations', 'equipment', 'procurement', 'procurement_request', 'reports',
              'security', 'security_pay', 'goldroom', 'planning', 'finance', 'stores'],
   Goldroom: ['goldroom', 'goldroom_write', 'procurement_request', 'planning'],
-  HSE:      ['shift', 'hse', 'hse_write', 'regulatory', 'reports', 'security', 'procurement_request', 'planning'],
+  HSE:      ['shift', 'hse', 'hse_write', 'regulatory', 'reports', 'security', 'procurement_request', 'planning', 'training'],
 }
 
 export function can(user, perm) {

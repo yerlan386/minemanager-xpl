@@ -6,7 +6,7 @@ import { can } from '../../lib/roles'
 const NAV = [
   { to: '/',           icon: Home,          label: 'Dashboard' },
   { to: '/shift',      icon: Pickaxe,       label: 'Shift',      perm: ['shift'] },
-  { to: '/hr',         icon: Users,         label: 'HR',         perm: ['hr_full', 'hr_self', 'onboard'] },
+  { to: '/hr',         icon: Users,         label: 'HR',         perm: ['hr_full', 'onboard', 'training'] },
   { to: '/operations', icon: Wrench,        label: 'Operations', perm: ['operations', 'procurement_request'] },
   { to: '/finance',    icon: Banknote,      label: 'Finance',    perm: ['finance'] },
   { to: '/compliance', icon: ClipboardList, label: 'Compliance', perm: ['hse', 'regulatory', 'reports'] },

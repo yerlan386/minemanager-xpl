@@ -50,7 +50,7 @@ function AppRoutes() {
       <Route path="/" element={<RequireAuth><AppShell /></RequireAuth>}>
         <Route index element={<Dashboard />} />
         <Route path="shift/*" element={<RequireAccess perm="shift"><ShiftPage /></RequireAccess>} />
-        <Route path="hr/*" element={<RequireAccess perm={['hr_full', 'hr_self', 'onboard']}><HRPage /></RequireAccess>} />
+        <Route path="hr/*" element={<RequireAccess perm={['hr_full', 'onboard', 'training']}><HRPage /></RequireAccess>} />
         <Route path="operations/*" element={<RequireAccess perm={['operations', 'procurement_request']}><OperationsPage /></RequireAccess>} />
         <Route path="compliance/*" element={<RequireAccess perm={['hse', 'regulatory', 'reports']}><CompliancePage /></RequireAccess>} />
         <Route path="goldroom/*" element={<RequireAccess perm="goldroom"><GoldRoom /></RequireAccess>} />
