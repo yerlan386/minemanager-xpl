@@ -11,10 +11,10 @@ function KPICard({ label, value, unit, color = 'navy' }) {
   const colors = { navy: 'border-navy/20', gold: 'border-gold/40', green: 'border-green-200' }
   return (
     <div className={`card border-l-4 ${colors[color]}`}>
-      <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{label}</p>
+      <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide">{label}</p>
       <div className="flex items-baseline gap-1 mt-1">
         <span className="text-2xl font-bold text-navy">{value ?? '—'}</span>
-        {unit && <span className="text-sm text-gray-500 font-medium">{unit}</span>}
+        {unit && <span className="text-sm text-gray-600 font-medium">{unit}</span>}
       </div>
     </div>
   )
@@ -37,8 +37,10 @@ export default function Dashboard() {
   const { user } = useAuth()
   const today = format(new Date(), 'yyyy-MM-dd')
   const [si91Confirmed, setSi91Confirmed] = useState(false)
+  const [si91Row, setSi91Row] = useState(null)
+  const [lastCleanup, setLastCleanup] = useState(undefined)
   const [confirming, setConfirming] = useState(false)
-  const [kpis, setKpis] = useState({ tonnes: null, goldG: null, runtime: null })
+  const [kpis, setKpis] = useState({ tonnes: null, runtime: null })
   const [alerts, setAlerts] = useState([])
 
   const goldAccess = can(user, 'goldroom')
@@ -50,16 +52,19 @@ export default function Dashboard() {
     async function load() {
       // Load SI 91 confirmation for today
       const { data: si91 } = await dbSelect('si91_log', { date: today })
-      if (si91?.length > 0) setSi91Confirmed(true)
+      if (si91?.length > 0) { setSi91Confirmed(true); setSi91Row(si91[0]) }
 
-      // Tonnes comes from handovers; gold + runtime come from production logs
-      const { data: todayHandovers } = await dbSelect('shift_handovers', { date: today })
-      const { data: prod } = await dbSelect('production_logs', { date: today })
-      const totTonnes = (todayHandovers || []).reduce((s, r) => s + (parseFloat(r.ore_processed) || 0), 0)
-      const totGold   = (prod || []).reduce((s, r) => s + (parseFloat(r.total_gold_g) || 0), 0)
-      const totRuntime= (prod || []).reduce((s, r) => s + (parseFloat(r.plant_runtime_hrs) || 0), 0)
-      if (totTonnes > 0 || totGold > 0 || totRuntime > 0) {
-        setKpis({ tonnes: totTonnes.toFixed(1), goldG: totGold.toFixed(2), runtime: totRuntime.toFixed(1) })
+      // Production figures come from the Production Log only, so they match that list.
+      if (can(user, 'shift')) {
+        const { data: prod } = await dbSelect('production_logs', { date: today })
+        const totTonnes  = (prod || []).reduce((s, r) => s + (parseFloat(r.ore_processed) || 0), 0)
+        const totRuntime = (prod || []).reduce((s, r) => s + (parseFloat(r.plant_runtime_hrs) || 0), 0)
+        if (prod?.length) setKpis({ tonnes: totTonnes.toFixed(1), runtime: totRuntime.toFixed(1) })
+      }
+      // Gold card: only Manager, Finance and Goldroom (the server returns nothing to anyone else).
+      if (goldAccess) {
+        const { data: cl } = await dbSelect('goldroom_cleanups')
+        setLastCleanup((cl || []).map(c => c.date).sort().pop() || null)
       }
 
       // Build alerts
@@ -103,6 +108,7 @@ export default function Dashboard() {
       shift: activeShift
     })
     setSi91Confirmed(true)
+    setSi91Row({ confirmed_by: user?.name, timestamp: new Date().toISOString() })
     setConfirming(false)
   }
 
@@ -117,9 +123,8 @@ export default function Dashboard() {
             <p className="text-gold font-semibold mt-0.5">{activeShift}</p>
           </div>
           <div className="text-right">
-            <p className="text-white/60 text-xs">Logged in as</p>
-            <p className="font-semibold text-sm">{user?.name}</p>
-            <p className="text-white/60 text-xs">{user?.role}</p>
+            <p className="text-white/70 text-xs">Your role</p>
+            <p className="font-semibold text-sm">{user?.role}</p>
           </div>
         </div>
       </div>
@@ -141,7 +146,7 @@ export default function Dashboard() {
               </p>
               {si91Confirmed && (
                 <p className="text-xs text-green-700 font-medium mt-1">
-                  ✓ Confirmed by {user?.name} · {format(new Date(), 'd MMM yyyy, HH:mm')}
+                  ✓ Confirmed by {si91Row?.confirmed_by || user?.name}{si91Row?.timestamp ? ` · ${format(new Date(si91Row.timestamp), 'd MMM yyyy, HH:mm')}` : ''}
                 </p>
               )}
             </div>
@@ -167,17 +172,19 @@ export default function Dashboard() {
       )}
 
       {/* KPI Cards */}
+      {(can(user, 'shift') || goldAccess) && (
       <div>
-        <h2 className="text-sm font-bold text-gray-600 uppercase tracking-wide mb-3">Today's Production</h2>
-        <div className="grid grid-cols-3 gap-3">
-          <KPICard label="Tonnes Processed" value={kpis.tonnes} unit="t" color="navy" />
-          <KPICard label="Gold Recovered" value={kpis.goldG} unit="g" color="gold" />
-          <KPICard label="Plant Run-Time" value={kpis.runtime} unit="hrs" color="green" />
+        <h2 className="text-sm font-bold text-gray-700 uppercase tracking-wide mb-3">Today</h2>
+        <div className={`grid gap-3 ${can(user, 'shift') && goldAccess ? 'grid-cols-3' : 'grid-cols-2'}`}>
+          {can(user, 'shift') && <KPICard label="Ore processed" value={kpis.tonnes} unit="t" color="navy" />}
+          {can(user, 'shift') && <KPICard label="Plant run time" value={kpis.runtime} unit="h" color="green" />}
+          {goldAccess && <KPICard label="Last clean-up" value={lastCleanup === undefined ? '…' : lastCleanup ? format(new Date(lastCleanup), 'd MMM') : 'None yet'} color="gold" />}
         </div>
-        {kpis.tonnes === null && kpis.goldG === null && kpis.runtime === null && (
-          <p className="text-xs text-gray-400 text-center mt-2">No production data logged yet today — submit a shift handover or production log to update.</p>
+        {can(user, 'shift') && kpis.tonnes === null && (
+          <p className="text-xs text-gray-600 text-center mt-2">No production log for today yet. <Link to="/shift/production" className="underline font-semibold">Open Production Log</Link></p>
         )}
       </div>
+      )}
 
       {/* Quick Actions */}
       <div>
@@ -189,7 +196,7 @@ export default function Dashboard() {
             </div>
             <div>
               <p className="font-semibold text-sm text-navy">New Handover</p>
-              <p className="text-xs text-gray-500">Log shift changeover</p>
+              <p className="text-xs text-gray-600">Log shift changeover</p>
             </div>
           </Link>}
 
@@ -199,7 +206,7 @@ export default function Dashboard() {
             </div>
             <div>
               <p className="font-semibold text-sm text-navy">Log Incident</p>
-              <p className="text-xs text-gray-500">HSE report</p>
+              <p className="text-xs text-gray-600">HSE report</p>
             </div>
           </Link>}
 
@@ -209,7 +216,7 @@ export default function Dashboard() {
             </div>
             <div>
               <p className="font-semibold text-sm text-navy">Procurement</p>
-              <p className="text-xs text-gray-500">Purchase request</p>
+              <p className="text-xs text-gray-600">Purchase request</p>
             </div>
           </Link>}
 
@@ -219,7 +226,7 @@ export default function Dashboard() {
             </div>
             <div>
               <p className="font-semibold text-sm text-navy">Start-up plan</p>
-              <p className="text-xs text-gray-500">Gantt · tasks & deadlines</p>
+              <p className="text-xs text-gray-600">Gantt · tasks & deadlines</p>
             </div>
           </Link>}
 
@@ -230,20 +237,20 @@ export default function Dashboard() {
               </div>
               <div>
                 <p className="font-semibold text-sm text-navy">Gold Room</p>
-                <p className="text-xs text-gray-500">Restricted access</p>
+                <p className="text-xs text-gray-600">Restricted access</p>
               </div>
             </Link>
           )}
 
-          <Link to="/compliance/reports" className="card flex items-center gap-3 hover:border-navy hover:shadow-md transition-all border-2 border-transparent">
+          {can(user, 'reports') && <Link to="/compliance/reports" className="card flex items-center gap-3 hover:border-navy hover:shadow-md transition-all border-2 border-transparent">
             <div className="w-10 h-10 rounded-xl bg-navy/10 flex items-center justify-center">
               <ClipboardList size={20} className="text-navy" />
             </div>
             <div>
               <p className="font-semibold text-sm text-navy">Reports</p>
-              <p className="text-xs text-gray-500">Generate PDFs</p>
+              <p className="text-xs text-gray-600">Generate PDFs</p>
             </div>
-          </Link>
+          </Link>}
         </div>
       </div>
     </div>

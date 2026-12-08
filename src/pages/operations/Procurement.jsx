@@ -3,6 +3,7 @@ import { format } from 'date-fns'
 import { Plus, ChevronRight, Package } from 'lucide-react'
 import { useLocalData } from '../../hooks/useLocalData'
 import { Select, Input, NumberInput, VoiceTextarea } from '../../components/ui/FormField'
+import { rules, assertValid, friendlyError } from '../../lib/validate'
 import { StatusBadge, Badge } from '../../components/ui/Badge'
 import { Modal } from '../../components/ui/Modal'
 import { EmptyState } from '../../components/ui/EmptyState'
@@ -32,27 +33,38 @@ export default function Procurement() {
   const [form, setForm] = useState({ ...PR_EMPTY, requested_by: user?.name || '' })
   const [spendForm, setSpendForm] = useState({ category: 'Spares', amount: '', date: format(new Date(), 'yyyy-MM-dd'), po_ref: '', notes: '' })
   const [saving, setSaving] = useState(false)
+  const [err, setErr] = useState('')
 
   function set(f) { return e => setForm(p => ({ ...p, [f]: e.target.value })) }
   function setS(f) { return e => setSpendForm(p => ({ ...p, [f]: e.target.value })) }
 
   async function savePR(status) {
+    setErr('')
+    try {
+      assertValid(form, { item: [rules.required('Item')], qty: [rules.required('Quantity'), rules.positive('Quantity')] })
+      if (status === 'Approved' && form.created_by && form.created_by === user?.name) throw new Error('You cannot approve your own request.')
+    } catch (e) { setErr(e.message); return }
     setSaving(true)
-    await upsertPR({
+    try { await upsertPR({
       id: form.id || crypto.randomUUID(),
       ...form,
       status,
       po_number: form.po_number || (status !== 'Draft' ? autoPoNumber() : ''),
+      created_by: form.created_by || user?.name,
       created_at: form.created_at || new Date().toISOString()
-    })
+    }) } catch (e) { setSaving(false); setErr(friendlyError(e)); return }
     setSaving(false)
     setModal(false)
     setForm({ ...PR_EMPTY, requested_by: user?.name || '' })
   }
 
   async function saveSpend() {
+    setErr('')
+    try { assertValid(spendForm, { amount: [rules.required('Amount'), rules.nonNegative('Amount')], date: [rules.required('Date'), rules.notFuture('Date')] }) }
+    catch (e) { setErr(e.message); return }
     setSaving(true)
-    await upsertSpend({ ...spendForm, id: spendForm.id || crypto.randomUUID() })
+    try { await upsertSpend({ ...spendForm, id: spendForm.id || crypto.randomUUID() }) }
+    catch (e) { setSaving(false); setErr(friendlyError(e)); return }
     setSaving(false)
     setSpendModal(false)
   }
@@ -147,10 +159,11 @@ export default function Procurement() {
           <Select label="Supplier" value={form.supplier_id || ''} onChange={set('supplier_id')}
             options={SUPPLIERS.map(s => ({ value: s.id, label: s.name }))} placeholder="Select supplier…" />
           <VoiceTextarea label="Notes" name="pr_notes" value={form.notes} onChange={set('notes')} rows={2} placeholder="Additional details…" />
+          {err && <p role="alert" className="text-sm text-red-700 bg-red-50 rounded-xl px-3 py-2">{err}</p>}
           <div className="flex gap-3 pt-2">
             <button onClick={() => setModal(false)} className="btn-outline flex-1">Cancel</button>
             <button onClick={() => savePR('Draft')} disabled={saving} className="btn-outline flex-1">Save Draft</button>
-            <button onClick={() => savePR('Approved')} disabled={saving} className="btn-primary flex-1">{saving ? '…' : 'Submit'}</button>
+            <button onClick={() => savePR(['Draft', 'Submitted'].includes(form.status) || !form.status ? 'Submitted' : form.status)} disabled={saving} className="btn-primary flex-1">{saving ? '…' : 'Submit'}</button>
           </div>
         </div>
       </Modal>
@@ -165,6 +178,7 @@ export default function Procurement() {
             <Input label="PO Reference" value={spendForm.po_ref} onChange={setS('po_ref')} placeholder="PO-xxxxxx" />
           </div>
           <Input label="Notes" value={spendForm.notes} onChange={setS('notes')} placeholder="Details…" />
+          {err && <p role="alert" className="text-sm text-red-700 bg-red-50 rounded-xl px-3 py-2">{err}</p>}
           <div className="flex gap-3 pt-2">
             <button onClick={() => setSpendModal(false)} className="btn-outline flex-1">Cancel</button>
             <button onClick={saveSpend} disabled={saving} className="btn-primary flex-1">{saving ? '…' : 'Save'}</button>

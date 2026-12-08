@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, Link } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { AppShell } from './components/layout/AppShell'
 import Login from './pages/auth/Login'
@@ -9,39 +9,55 @@ import OperationsPage from './pages/operations/OperationsPage'
 import CompliancePage from './pages/compliance/CompliancePage'
 import GoldRoom from './pages/goldroom/GoldRoom'
 import UserManagement from './pages/admin/UserManagement'
+import AuditHistory from './pages/admin/AuditHistory'
 import PlanningPage from './pages/planning/PlanningPage'
+import SetPassword from './pages/account/SetPassword'
+import { NotFound, NoAccess } from './pages/system/SystemPages'
+import { LockScreen } from './components/layout/LockScreen'
+import { LoadingRecords } from './components/ui/States'
+import { can } from './lib/roles'
 
-function RequireAuth({ children }) {
-  const { user, loading } = useAuth()
-  if (loading) return (
+function FullScreenLoading() {
+  return (
     <div className="min-h-screen flex items-center justify-center bg-navy">
-      <div className="text-center">
-        <div className="w-8 h-8 border-3 border-gold border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-        <p className="text-white/60 text-sm">Loading…</p>
-      </div>
+      <LoadingRecords dark text="Loading…" />
     </div>
   )
+}
+
+function RequireAuth({ children }) {
+  const { user, loading, locked, recovery } = useAuth()
+  if (loading) return <FullScreenLoading />
+  if (recovery) return <Navigate to="/reset-password" replace />
   if (!user) return <Navigate to="/login" replace />
-  return children
+  if (user.active === false) return <NoAccess inactive />
+  return <>{children}{locked && <LockScreen />}</>
+}
+
+// A direct link to a module the role may not use shows "No access" (the server refuses the data too).
+function RequireAccess({ perm, children }) {
+  const { user } = useAuth()
+  const perms = Array.isArray(perm) ? perm : [perm]
+  return perms.some(p => can(user, p)) ? children : <NoAccess />
 }
 
 function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
-      <Route path="/*" element={
-        <RequireAuth>
-          <AppShell />
-        </RequireAuth>
-      }>
+      <Route path="/reset-password" element={<SetPassword standalone />} />
+      <Route path="/" element={<RequireAuth><AppShell /></RequireAuth>}>
         <Route index element={<Dashboard />} />
-        <Route path="shift/*" element={<ShiftPage />} />
-        <Route path="hr/*" element={<HRPage />} />
-        <Route path="operations/*" element={<OperationsPage />} />
-        <Route path="compliance/*" element={<CompliancePage />} />
-        <Route path="goldroom" element={<GoldRoom />} />
-        <Route path="plan" element={<PlanningPage />} />
-        <Route path="admin/users" element={<UserManagement />} />
+        <Route path="shift/*" element={<RequireAccess perm="shift"><ShiftPage /></RequireAccess>} />
+        <Route path="hr/*" element={<RequireAccess perm={['hr_full', 'hr_self', 'onboard']}><HRPage /></RequireAccess>} />
+        <Route path="operations/*" element={<RequireAccess perm="operations"><OperationsPage /></RequireAccess>} />
+        <Route path="compliance/*" element={<RequireAccess perm={['hse', 'regulatory', 'reports']}><CompliancePage /></RequireAccess>} />
+        <Route path="goldroom" element={<RequireAccess perm="goldroom"><GoldRoom /></RequireAccess>} />
+        <Route path="plan" element={<RequireAccess perm="planning"><PlanningPage /></RequireAccess>} />
+        <Route path="admin/users" element={<RequireAccess perm="users"><UserManagement /></RequireAccess>} />
+        <Route path="admin/audit" element={<RequireAccess perm="audit"><AuditHistory /></RequireAccess>} />
+        <Route path="account/password" element={<SetPassword />} />
+        <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
   )

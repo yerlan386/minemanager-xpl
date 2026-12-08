@@ -1,89 +1,128 @@
-import { useState, useEffect } from 'react'
-import { Link, Routes, Route, Navigate } from 'react-router-dom'
-import { format, parseISO } from 'date-fns'
-import { Plus, Download, ChevronRight } from 'lucide-react'
+import { useState, useEffect, useCallback } from 'react'
+import { Link, NavLink, Routes, Route } from 'react-router-dom'
+import { format, parseISO, subDays } from 'date-fns'
+import { Plus, ChevronRight, Pickaxe, Download } from 'lucide-react'
 import { dbSelect } from '../../lib/supabase'
-import { StatusBadge } from '../../components/ui/Badge'
+import { StatusBadge, Badge } from '../../components/ui/Badge'
 import { EmptyState } from '../../components/ui/EmptyState'
+import { LoadingRecords, LoadError } from '../../components/ui/States'
 import ShiftHandover from './ShiftHandover'
 import ProductionLog from './ProductionLog'
-import { Pickaxe } from 'lucide-react'
 import { useStaff } from '../../hooks/useStaff'
 import { useAuth } from '../../context/AuthContext'
 import { can } from '../../lib/roles'
+import { today, friendlyError } from '../../lib/validate'
+import { exportCsv } from '../../lib/exportCsv'
+import { NotFound } from '../system/SystemPages'
 
-
-function HandoverCard({ h, staff = [] }) {
-  const empName = id => staff.find(e => e.id === id)?.name || id
-  const outEmp = empName(h.outgoing_supervisor_id)
-  const inEmp  = empName(h.incoming_supervisor_id)
+function Tabs() {
+  const cls = ({ isActive }) => `flex-1 py-2.5 text-sm font-semibold rounded-xl text-center transition-colors ${
+    isActive ? 'bg-white text-navy shadow-sm' : 'text-gray-600'}`
   return (
-    <Link to={`/shift/handover/${h.id}`}
-      className="card flex items-center justify-between gap-4 hover:shadow-md transition-shadow border border-gray-100">
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 mb-1">
-          <span className="text-xs font-bold text-white bg-navy px-2 py-0.5 rounded-full">{h.shift}</span>
-          <span className="text-sm font-semibold text-navy">{h.date ? format(parseISO(h.date), 'd MMM') : '—'}</span>
-          <StatusBadge status={h.overall_status || 'Normal'} />
-        </div>
-        <p className="text-xs text-gray-500 truncate">{outEmp} → {inEmp}</p>
-        <div className="flex gap-3 mt-1.5 text-xs text-gray-600">
-          <span><strong>{h.ore_processed || 0}t</strong> ore</span>
-          <span><strong>{h.gold_recovered_g || 0}g</strong> gold</span>
-          <span><strong>{h.workers_on_site || 0}</strong> workers</span>
-        </div>
-      </div>
-      <ChevronRight size={18} className="text-gray-400 shrink-0" />
-    </Link>
+    <div className="flex gap-1 bg-gray-100 rounded-xl p-1">
+      <NavLink to="/shift" end className={cls}>Handovers</NavLink>
+      <NavLink to="/shift/production" className={cls}>Production Log</NavLink>
+    </div>
   )
 }
 
-function ShiftIndex() {
+function HandoverList() {
   const { user } = useAuth()
   const canWrite = can(user, 'shift_write')
-  const [tab, setTab] = useState('handovers')
-  const [handovers, setHandovers] = useState([])
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    dbSelect('shift_handovers').then(({ data }) => {
-      setHandovers((data || []).sort((a, b) => new Date(b.date) - new Date(a.date)))
-      setLoading(false)
-    })
-  }, [])
-
   const staff = useStaff({ activeOnly: false })
+  const [rows, setRows] = useState(null)
+  const [err, setErr] = useState('')
+  const [from, setFrom] = useState(format(subDays(new Date(), 30), 'yyyy-MM-dd'))
+  const [to, setTo] = useState(today())
+  const [status, setStatus] = useState('')
+  const [person, setPerson] = useState('')
+  const [q, setQ] = useState('')
+
+  const load = useCallback(async () => {
+    setErr('')
+    const { data, error } = await dbSelect('shift_handovers')
+    if (error) { setErr(friendlyError(error)); setRows([]); return }
+    setRows(data || [])
+  }, [])
+  useEffect(() => { load() }, [load])
+
+  const name = id => staff.find(e => e.id === id)?.name || '—'
+  const needle = q.trim().toLowerCase()
+  const shown = (rows || [])
+    .filter(h => (!from || h.date >= from) && (!to || h.date <= to))
+    .filter(h => !status || (status === 'Submitted' ? h.submitted : !h.submitted))
+    .filter(h => !person || h.outgoing_supervisor_id === person || h.incoming_supervisor_id === person)
+    .filter(h => !needle || [h.incidents_summary, h.equipment_status, h.outstanding_tasks, h.safety_notes, name(h.outgoing_supervisor_id), name(h.incoming_supervisor_id)]
+      .some(v => String(v || '').toLowerCase().includes(needle)))
+    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.created_at || '').localeCompare(a.created_at || ''))
+
+  function doExport() {
+    exportCsv(`handovers-${from}-to-${to}`, [
+      { key: 'date', label: 'Date' }, { key: 'shift', label: 'Shift' },
+      { key: 'out', label: 'Outgoing', value: h => name(h.outgoing_supervisor_id) },
+      { key: 'in', label: 'Incoming', value: h => name(h.incoming_supervisor_id) },
+      { key: 'ore_processed', label: 'Ore processed (t)' }, { key: 'workers_on_site', label: 'Workers on site' },
+      { key: 'overall_status', label: 'Plant status' }, { key: 'equipment_status', label: 'Machines down / equipment' },
+      { key: 'outstanding_tasks', label: 'Actions for next shift' }, { key: 'safety_notes', label: 'Safety issues' },
+      { key: 'submitted', label: 'Status', value: h => h.submitted ? 'Submitted' : 'Draft' },
+    ], shown)
+  }
+
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-navy">Shift</h1>
-        {canWrite && (
-          <Link to="/shift/handover/new" className="btn-primary text-sm px-4 py-2.5 gap-1.5">
-            <Plus size={16} /> New Handover
-          </Link>
-        )}
+      <div className="flex gap-2">
+        {canWrite && <Link to="/shift/handover/new" className="btn-primary flex-1 gap-1.5"><Plus size={16} /> New handover</Link>}
+        <button onClick={doExport} disabled={!shown.length} className="btn-outline gap-1.5 px-3"><Download size={16} /> Export</button>
       </div>
-
-      <div className="flex gap-1 bg-gray-100 rounded-xl p-1">
-        {['handovers', 'production'].map(t => (
-          <button key={t} onClick={() => setTab(t)}
-            className={`flex-1 py-2 text-sm font-semibold rounded-xl capitalize transition-colors ${
-              tab === t ? 'bg-white text-navy shadow-sm' : 'text-gray-500'
-            }`}>{t === 'handovers' ? 'Handovers' : 'Production Log'}</button>
-        ))}
+      <div className="card grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div><label htmlFor="h-from" className="form-label">From</label>
+          <input id="h-from" type="date" className="form-input" value={from} max={to} onChange={e => setFrom(e.target.value)} /></div>
+        <div><label htmlFor="h-to" className="form-label">To</label>
+          <input id="h-to" type="date" className="form-input" value={to} min={from} onChange={e => setTo(e.target.value)} /></div>
+        <div><label htmlFor="h-st" className="form-label">Status</label>
+          <select id="h-st" className="form-select" value={status} onChange={e => setStatus(e.target.value)}>
+            <option value="">All</option><option>Draft</option><option>Submitted</option></select></div>
+        <div><label htmlFor="h-p" className="form-label">Person</label>
+          <select id="h-p" className="form-select" value={person} onChange={e => setPerson(e.target.value)}>
+            <option value="">Anyone</option>{staff.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
+        <div className="col-span-2 sm:col-span-1"><label htmlFor="h-q" className="form-label">Search</label>
+          <input id="h-q" className="form-input" placeholder="Notes, names…" value={q} onChange={e => setQ(e.target.value)} /></div>
       </div>
-
-      {tab === 'handovers' ? (
-        loading ? <div className="text-center py-8 text-gray-400">Loading…</div> :
-        handovers.length === 0 ? (
-          <EmptyState icon={Pickaxe} title="No handovers yet" description="Submit the first shift handover to start tracking."
-            action={canWrite && <Link to="/shift/handover/new" className="btn-primary">New Handover</Link>} />
-        ) : (
-          <div className="space-y-3">{handovers.map(h => <HandoverCard key={h.id} h={h} staff={staff} />)}</div>
-        )
+      {err && <LoadError message={err} onRetry={load} />}
+      {rows === null ? <LoadingRecords /> : shown.length === 0 ? (
+        <EmptyState icon={Pickaxe} title={rows.length === 0 ? 'No handovers yet' : 'No handovers match these filters'}
+          description={rows.length === 0 ? 'Submit the first shift handover to start the record.' : 'Change the dates or clear the filters.'}
+          action={canWrite && rows.length === 0 && <Link to="/shift/handover/new" className="btn-primary">New handover</Link>} />
       ) : (
-        <ProductionLog inline />
+        <div className="space-y-2">
+          {shown.map(h => (
+            <Link key={h.id} to={`/shift/handover/${h.id}`}
+              className="card flex items-center justify-between gap-4 hover:shadow-md transition-shadow">
+              <div className="flex-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-2 mb-1">
+                  <span className="text-xs font-bold text-white bg-navy px-2 py-0.5 rounded-full">{h.shift}</span>
+                  <span className="text-sm font-semibold text-navy">{h.date ? format(parseISO(h.date), 'EEE d MMM yyyy') : '—'}</span>
+                  <StatusBadge status={h.overall_status || 'Normal'} />
+                  <Badge color={h.submitted ? 'green' : 'amber'}>{h.submitted ? 'Submitted' : 'Draft'}</Badge>
+                </div>
+                <p className="text-xs text-gray-700 truncate">{name(h.outgoing_supervisor_id)} → {name(h.incoming_supervisor_id)}</p>
+                <p className="text-xs text-gray-600 mt-1"><strong>{h.ore_processed || 0} t</strong> ore · <strong>{h.workers_on_site || 0}</strong> workers</p>
+              </div>
+              <ChevronRight size={18} className="text-gray-500 shrink-0" />
+            </Link>
+          ))}
+        </div>
       )}
+    </div>
+  )
+}
+
+function WithTabs({ children }) {
+  return (
+    <div className="space-y-4">
+      <h1 className="text-xl font-bold text-navy">Shift</h1>
+      <Tabs />
+      {children}
     </div>
   )
 }
@@ -91,9 +130,10 @@ function ShiftIndex() {
 export default function ShiftPage() {
   return (
     <Routes>
-      <Route index element={<ShiftIndex />} />
+      <Route index element={<WithTabs><HandoverList /></WithTabs>} />
+      <Route path="production/*" element={<WithTabs><ProductionLog /></WithTabs>} />
       <Route path="handover/:id" element={<ShiftHandover />} />
-      <Route path="production" element={<Navigate to="/shift" replace />} />
+      <Route path="*" element={<NotFound />} />
     </Routes>
   )
 }

@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { format, startOfMonth, getDaysInMonth, addMonths, subMonths } from 'date-fns'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { EMPLOYEES } from '../../data/employees'
 import { CREW_COLORS } from '../../data/constants'
 
 const CREW_SCHEDULE = {

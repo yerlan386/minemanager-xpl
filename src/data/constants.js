@@ -11,7 +11,7 @@ export const DOWNTIME_REASONS = [
 
 export const INCIDENT_TYPES = ['Incident', 'Near-Miss', 'Property Damage', 'Environmental']
 export const SEVERITY_LEVELS = ['Low', 'Medium', 'High', 'Critical']
-export const INCIDENT_STATUSES = ['Open', 'Closed']
+export const INCIDENT_STATUSES = ['Open', 'Investigating', 'Actions in progress', 'Closed']
 
 export const PPE_ITEMS = [
   'Hard Hat', 'Safety Boots', 'High-Vis Vest', 'Gloves', 'Safety Glasses',
@@ -26,7 +26,7 @@ export const PERMIT_TYPES = [
 
 export const PROCUREMENT_URGENCY = ['Routine', 'Urgent', 'Critical']
 
-export const PO_STATUSES = ['Draft', 'Approved', 'Ordered', 'In Transit', 'Received', 'Invoiced']
+export const PO_STATUSES = ['Draft', 'Submitted', 'Approved', 'Rejected', 'Ordered', 'In Transit', 'Received', 'Invoiced']
 
 export const SPEND_CATEGORIES = ['Fuel', 'Spares', 'Consumables', 'Services', 'Labour']
 
@@ -79,15 +79,7 @@ export const EQUIPMENT_REGISTER = [
 export const EMERGENCY_CONTACTS = [
   { label: 'MEDEVAC',        number: '+263 4 123 456' },
   { label: 'Nearest Hospital (Kanyemba)', number: '+263 58 234 567' },
-  { label: 'Mine Manager (Piyo)', number: '+263 77 xxx xxxx' },
-  { label: 'HSE Officer (Thomas)', number: '+263 77 xxx xxxx' }
+  { label: 'Manager on site', number: 'Not added yet' },
+  { label: 'HSE', number: 'Not added yet' }
 ]
 
-export const ROLE_PERMISSIONS = {
-  Owner:            ['dashboard', 'shift', 'production', 'hr', 'operations', 'compliance', 'goldroom'],
-  'Mine Manager':   ['dashboard', 'shift', 'production', 'hr', 'operations', 'compliance', 'goldroom'],
-  'Shift Supervisor': ['dashboard', 'shift', 'production', 'hr_attendance', 'maintenance_faults', 'hse', 'si91'],
-  Metallurgist:     ['dashboard', 'shift_view', 'production_view', 'goldroom'],
-  'HSE Officer':    ['dashboard', 'shift_view', 'hse', 'regulatory', 'reports_hse'],
-  'HR/Admin':       ['dashboard', 'hr']
-}

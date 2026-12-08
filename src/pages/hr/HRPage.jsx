@@ -1,3 +1,4 @@
+import { NotFound } from '../system/SystemPages'
 import { Routes, Route, Link, useLocation, Navigate } from 'react-router-dom'
 import EmployeeRegister from './EmployeeRegister'
 import PayrollRegister from './PayrollRegister'
@@ -61,6 +62,7 @@ export default function HRPage() {
         <Route path="roster" element={<CrewRoster />} />
         <Route path="attendance" element={<AttendanceLog />} />
         <Route path="disciplinary" element={can(user, 'hr_full') ? <DisciplinaryLog /> : <Navigate to="/hr" replace />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </div>
   )

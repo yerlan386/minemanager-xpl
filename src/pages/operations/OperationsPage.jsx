@@ -1,3 +1,4 @@
+import { NotFound } from '../system/SystemPages'
 import { Routes, Route, Link, useLocation, Navigate } from 'react-router-dom'
 import Maintenance from './Maintenance'
 import Equipment from './Equipment'
@@ -46,6 +47,7 @@ export default function OperationsPage() {
         <Route path="equipment" element={<Equipment />} />
         <Route path="procurement/*" element={<Procurement />} />
         <Route path="security" element={can(user, 'security') ? <Security /> : <Navigate to="/operations" replace />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </div>
   )

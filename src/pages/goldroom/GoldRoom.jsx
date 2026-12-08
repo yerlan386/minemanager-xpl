@@ -47,7 +47,7 @@ function GoldRecordCard({ title, items, fields }) {
             <div key={item.id} className="border-b border-gray-100 pb-3 last:border-0 last:pb-0">
               {fields.map(f => (
                 <div key={f.key} className="flex justify-between text-sm mb-0.5">
-                  <span className="text-gray-500">{f.label}</span>
+                  <span className="text-gray-600">{f.label}</span>
                   <span className={`font-semibold text-navy ${f.highlight ? 'text-gold text-base' : ''}`}>
                     {item[f.key] ?? '—'}{f.suffix ? ` ${f.suffix}` : ''}
                   </span>
@@ -80,14 +80,16 @@ export default function GoldRoom() {
           <ShieldAlert size={36} className="text-red-600" />
         </div>
         <h2 className="text-xl font-bold text-navy">Access Restricted</h2>
-        <p className="text-gray-500 text-sm max-w-xs">
-          Gold Room access is restricted to Owner, Mine Manager, and Metallurgist roles only.
+        <p className="text-gray-600 text-sm max-w-xs">
+          Gold Room is open only to Manager, Finance (view) and Goldroom.
         </p>
       </div>
     )
   }
 
   const supervisors = staff.map(e => ({ value: e.name, label: e.name }))
+  const canWrite = can(user, 'goldroom_write')
+  const [errors, setErrors] = [form._errors || {}, errs => setForm(p => ({ ...p, _errors: errs }))]
 
   function set(f) { return e => setForm(p => ({ ...p, [f]: e.target.value })) }
 
@@ -99,47 +101,45 @@ export default function GoldRoom() {
   }
 
   async function handleSubmit() {
-    // Full mandatory field validation per tab
+    // Every field is required; weights cannot be negative; people must differ.
+    const errs = {}
+    const req = (k, label) => { if (form[k] === '' || form[k] == null) errs[k] = `${label} is required.` }
+    const nonNeg = (k, label) => { if (form[k] !== '' && form[k] != null && Number(form[k]) < 0) errs[k] = `${label} cannot be negative.` }
     if (tab === 'cleanup') {
-      if (!form.sluice_cleaned_by || !form.witness_1 || !form.witness_2 || !form.concentrate_weight_kg || !form.date) {
-        alert('All fields are mandatory. Please fill in every field.')
-        return
-      }
-      if (form.witness_1 === form.witness_2) {
-        alert('Witness 1 and Witness 2 must be different people.')
-        return
-      }
-      if (form.sluice_cleaned_by === form.witness_1 || form.sluice_cleaned_by === form.witness_2) {
-        alert('The person who cleaned the sluice cannot also be a witness.')
-        return
-      }
+      req('date', 'Date'); req('sluice_cleaned_by', 'Goldroom person'); req('witness_1', 'Witness 1'); req('witness_2', 'Witness 2')
+      req('concentrate_weight_kg', 'Concentrate weight'); nonNeg('concentrate_weight_kg', 'Concentrate weight')
+      if (form.witness_1 && form.witness_1 === form.witness_2) errs.witness_2 = 'Witness 2 must be a different person from Witness 1.'
+      if (form.sluice_cleaned_by && [form.witness_1, form.witness_2].includes(form.sluice_cleaned_by)) errs.sluice_cleaned_by = 'The Goldroom person cannot also be a witness.'
     }
     if (tab === 'pour') {
-      if (!form.date || !form.gross_weight_g || !form.fine_gold_estimate_g || !form.pour_date || !form.supervisor_present || !form.witness_present) {
-        alert('All fields are mandatory for a Pour Record.')
-        return
-      }
-      if (form.supervisor_present === form.witness_present) {
-        alert('Supervisor and Witness must be different people.')
-        return
-      }
+      req('pour_date', 'Date of pour'); req('gross_weight_g', 'Gross weight'); req('fine_gold_estimate_g', 'Fine gold estimate')
+      req('supervisor_present', 'Supervisor present'); req('witness_present', 'Witness present')
+      nonNeg('gross_weight_g', 'Gross weight'); nonNeg('fine_gold_estimate_g', 'Fine gold estimate')
+      if (!errs.fine_gold_estimate_g && Number(form.fine_gold_estimate_g) > Number(form.gross_weight_g)) errs.fine_gold_estimate_g = 'Fine gold cannot be more than the gross weight.'
+      if (form.supervisor_present && form.supervisor_present === form.witness_present) errs.witness_present = 'Witness must be a different person from the supervisor.'
     }
     if (tab === 'custody') {
-      if (!form.date || !form.transfer_type || !form.weight_g || !form.recipient_name || !form.receipt_reference || !form.handed_over_by || !form.received_by) {
-        alert('All fields are mandatory for Chain of Custody.')
-        return
-      }
+      req('date', 'Date'); req('transfer_type', 'Transfer type'); req('weight_g', 'Weight'); req('recipient_name', 'Recipient')
+      req('receipt_reference', 'Receipt reference'); req('handed_over_by', 'Handed over by'); req('received_by', 'Received by')
+      nonNeg('weight_g', 'Weight')
+      if (form.handed_over_by && form.handed_over_by === form.received_by) errs.received_by = 'From and to cannot be the same person.'
     }
+    const dateKey = tab === 'pour' ? 'pour_date' : 'date'
+    if (form[dateKey] && form[dateKey] > format(new Date(), 'yyyy-MM-dd')) errs[dateKey] = 'Date cannot be in the future.'
+    setErrors(errs)
+    if (Object.keys(errs).length) return
     setSaving(true)
+    const { _errors, ...clean } = form
     const record = {
-      ...form,
+      ...clean,
+      ...(tab === 'pour' ? { date: form.pour_date } : {}),   // one date only: Date of Pour
       id: crypto.randomUUID(),
       submitted_by: user?.name,
       submitted_at: new Date().toISOString(),
       locked: true
     }
     const upsert = tab === 'cleanup' ? upsertCleanup : tab === 'pour' ? upsertPour : upsertCustody
-    await upsert(record)
+    try { await upsert(record) } catch (e) { setSaving(false); setErrors({ form: e.message }); return }
     setSaving(false)
     setModal(false)
     setConfirmed(true)
@@ -163,7 +163,7 @@ export default function GoldRoom() {
         </div>
         <div>
           <h1 className="text-xl font-bold text-white">Gold Room</h1>
-          <p className="text-gold text-xs font-semibold">Owner · Mine Manager · Metallurgist only</p>
+          <p className="text-gold text-xs font-semibold">Manager · Finance · Goldroom only</p>
         </div>
       </div>
 
@@ -177,15 +177,15 @@ export default function GoldRoom() {
       {/* KPI */}
       <div className="grid grid-cols-3 gap-3">
         <div className="card text-center">
-          <p className="text-xs text-gray-500">Clean-Ups</p>
+          <p className="text-xs text-gray-600">Clean-Ups</p>
           <p className="text-2xl font-bold text-navy">{cleanups.length}</p>
         </div>
         <div className="card text-center">
-          <p className="text-xs text-gray-500">Pours</p>
+          <p className="text-xs text-gray-600">Pours</p>
           <p className="text-2xl font-bold text-navy">{pours.length}</p>
         </div>
         <div className="card text-center">
-          <p className="text-xs text-gray-500">Total Fine Gold</p>
+          <p className="text-xs text-gray-600">Total Fine Gold</p>
           <p className="text-xl font-bold text-gold">{totalFineGold.toFixed(1)}g</p>
         </div>
       </div>
@@ -195,14 +195,14 @@ export default function GoldRoom() {
         {tabs.map(t => (
           <button key={t.key} onClick={() => setTab(t.key)}
             className={`flex-1 py-2 text-sm font-semibold rounded-xl transition-colors ${
-              tab === t.key ? 'bg-navy text-white' : 'text-gray-500'
+              tab === t.key ? 'bg-navy text-white' : 'text-gray-600'
             }`}>{t.label}</button>
         ))}
       </div>
 
-      <button onClick={openNew} className="btn-gold w-full gap-2">
+      {canWrite && <button onClick={openNew} className="btn-gold w-full gap-2">
         <Plus size={18} /> New {tab === 'cleanup' ? 'Clean-Up Log' : tab === 'pour' ? 'Pour Record' : 'Chain of Custody'}
-      </button>
+      </button>}
 
       {/* Records */}
       {tab === 'cleanup' && (
@@ -248,48 +248,48 @@ export default function GoldRoom() {
         <div className="space-y-4">
           {tab === 'cleanup' && <>
             <div className="grid grid-cols-2 gap-3">
-              <Input label="Date" type="date" value={form.date || ''} onChange={set('date')} required />
+              <Input label="Date" type="date" value={form.date ?? ''} error={errors.date} onChange={set('date')} required />
               <Select label="Shift" value={form.shift || 'Day'} onChange={set('shift')} options={SHIFT_TYPES} required />
             </div>
-            <Select label="Sluice Cleaned By" value={form.sluice_cleaned_by || ''} onChange={set('sluice_cleaned_by')}
+            <Select label="Goldroom person" value={form.sluice_cleaned_by ?? ''} error={errors.sluice_cleaned_by} onChange={set('sluice_cleaned_by')}
               options={supervisors} placeholder="Select…" required />
-            <Select label="Witness 1 *Required*" value={form.witness_1 || ''} onChange={set('witness_1')}
+            <Select label="Witness 1" value={form.witness_1 ?? ''} error={errors.witness_1} onChange={set('witness_1')}
               options={supervisors} placeholder="Select…" required />
-            <Select label="Witness 2 *Required*" value={form.witness_2 || ''} onChange={set('witness_2')}
+            <Select label="Witness 2" value={form.witness_2 ?? ''} error={errors.witness_2} onChange={set('witness_2')}
               options={supervisors} placeholder="Select…" required />
-            <NumberInput label="Concentrate Weight" suffix="kg" value={form.concentrate_weight_kg || ''}
+            <NumberInput label="Concentrate Weight" suffix="kg" value={form.concentrate_weight_kg ?? ''} error={errors.concentrate_weight_kg}
               onChange={set('concentrate_weight_kg')} step="0.01" required />
-            <Input label="Notes" value={form.notes || ''} onChange={set('notes')} placeholder="Any observations" />
+            <Input label="Notes" value={form.notes ?? ''} error={errors.notes} onChange={set('notes')} placeholder="Any observations" />
           </>}
 
           {tab === 'pour' && <>
-            <Input label="Date" type="date" value={form.date || ''} onChange={set('date')} required />
             <div className="grid grid-cols-2 gap-3">
-              <NumberInput label="Gross Weight" suffix="g" value={form.gross_weight_g || ''} onChange={set('gross_weight_g')} step="0.01" required />
-              <NumberInput label="Fine Gold Est." suffix="g" value={form.fine_gold_estimate_g || ''} onChange={set('fine_gold_estimate_g')} step="0.01" required />
+              <NumberInput label="Gross Weight" suffix="g" value={form.gross_weight_g ?? ''} error={errors.gross_weight_g} onChange={set('gross_weight_g')} step="0.01" required />
+              <NumberInput label="Fine Gold Est." suffix="g" value={form.fine_gold_estimate_g ?? ''} error={errors.fine_gold_estimate_g} onChange={set('fine_gold_estimate_g')} step="0.01" required />
             </div>
-            <Input label="Date of Pour" type="date" value={form.pour_date || ''} onChange={set('pour_date')} required />
-            <Select label="Supervisor Present" value={form.supervisor_present || ''} onChange={set('supervisor_present')}
+            <Input label="Date of Pour" type="date" value={form.pour_date ?? ''} error={errors.pour_date} onChange={set('pour_date')} required />
+            <Select label="Supervisor Present" value={form.supervisor_present ?? ''} error={errors.supervisor_present} onChange={set('supervisor_present')}
               options={supervisors} placeholder="Select…" required />
-            <Select label="Witness Present" value={form.witness_present || ''} onChange={set('witness_present')}
+            <Select label="Witness Present" value={form.witness_present ?? ''} error={errors.witness_present} onChange={set('witness_present')}
               options={supervisors} placeholder="Select…" required />
-            <Input label="Notes" value={form.notes || ''} onChange={set('notes')} placeholder="Any observations" />
+            <Input label="Notes" value={form.notes ?? ''} error={errors.notes} onChange={set('notes')} placeholder="Any observations" />
           </>}
 
           {tab === 'custody' && <>
-            <Input label="Date" type="date" value={form.date || ''} onChange={set('date')} required />
-            <Select label="Transfer Type" value={form.transfer_type || ''} onChange={set('transfer_type')}
+            <Input label="Date" type="date" value={form.date ?? ''} error={errors.date} onChange={set('date')} required />
+            <Select label="Transfer Type" value={form.transfer_type ?? ''} error={errors.transfer_type} onChange={set('transfer_type')}
               options={TRANSFER_TYPES} required />
-            <NumberInput label="Weight" suffix="g" value={form.weight_g || ''} onChange={set('weight_g')} step="0.01" required />
-            <Input label="Recipient Name" value={form.recipient_name || ''} onChange={set('recipient_name')} required />
-            <Input label="Receipt Reference" value={form.receipt_reference || ''} onChange={set('receipt_reference')} required />
+            <NumberInput label="Weight" suffix="g" value={form.weight_g ?? ''} error={errors.weight_g} onChange={set('weight_g')} step="0.01" required />
+            <Input label="Recipient Name" value={form.recipient_name ?? ''} error={errors.recipient_name} onChange={set('recipient_name')} required />
+            <Input label="Receipt Reference" value={form.receipt_reference ?? ''} error={errors.receipt_reference} onChange={set('receipt_reference')} required />
             <div className="grid grid-cols-2 gap-3">
-              <Select label="Handed Over By" value={form.handed_over_by || ''} onChange={set('handed_over_by')}
+              <Select label="Handed Over By" value={form.handed_over_by ?? ''} error={errors.handed_over_by} onChange={set('handed_over_by')}
                 options={supervisors} placeholder="Select…" required />
-              <Input label="Received By (signature)" value={form.received_by || ''} onChange={set('received_by')} required />
+              <Input label="Received By (signature)" value={form.received_by ?? ''} error={errors.received_by} onChange={set('received_by')} required />
             </div>
           </>}
 
+          {errors.form && <p role="alert" className="text-sm text-red-700 bg-red-50 rounded-xl px-3 py-2">{errors.form}</p>}
           <div className="bg-red-50 border border-red-200 rounded-xl px-3 py-2">
             <p className="text-xs text-red-700 font-medium">
               ⚠ This record will be permanently locked upon submission and cannot be edited.

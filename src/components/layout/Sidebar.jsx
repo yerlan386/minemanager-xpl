@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { Home, Pickaxe, Users, Wrench, ClipboardList, Lock, LogOut, UserCog, GanttChart } from 'lucide-react'
+import { Home, Pickaxe, Users, Wrench, ClipboardList, Lock, LogOut, UserCog, GanttChart, History } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { can } from '../../lib/roles'
 
@@ -19,14 +19,14 @@ export function Sidebar() {
   return (
     <aside className="hidden lg:flex flex-col w-64 bg-navy text-white h-screen sticky top-0 shrink-0">
       <div className="px-5 py-5 border-b border-white/10">
-        <img src="/logo.svg" alt="MineManager XPL" className="h-10 w-auto mb-1" />
-        <div className="text-white/50 text-xs font-medium mt-1">Celestium Corporate Ltd</div>
+        <img src="/logo-light.svg" alt="MineManager XPL" className="h-12 w-auto" />
+        <div className="text-white/60 text-xs font-medium mt-2">Celestium Corporate Ltd · Njeni</div>
       </div>
 
       <div className="px-3 py-3 border-b border-white/10">
         <div className="bg-white/10 rounded-xl px-3 py-2.5">
           <p className="font-semibold text-sm">{user?.name}</p>
-          <p className="text-white/60 text-xs">{user?.role}</p>
+          <p className="text-white/70 text-xs">{user?.role}</p>
         </div>
       </div>
 
@@ -72,6 +72,17 @@ export function Sidebar() {
             }>
             <UserCog size={20} />
             User Management
+          </NavLink>
+        )}
+        {can(user, 'audit') && (
+          <NavLink to="/admin/audit"
+            className={({ isActive }) =>
+              `flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium transition-colors ${
+                isActive ? 'bg-gold text-navy' : 'text-white/70 hover:bg-white/10 hover:text-white'
+              }`
+            }>
+            <History size={20} />
+            Audit history
           </NavLink>
         )}
         <button

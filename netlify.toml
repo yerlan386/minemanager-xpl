@@ -4,8 +4,9 @@
 
 [build.environment]
   NODE_VERSION = "20"
-  # Secrets are NOT stored here. Set SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY
-  # in Netlify → Site configuration → Environment variables (used only by netlify/functions).
+  # Secrets are NOT stored here. The app needs only VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (public).
+  # No server function uses the service role key any more: user management runs through
+  # Manager-only database functions. Remove SUPABASE_SERVICE_ROLE_KEY from Netlify if it is set.
   # Never create a VITE_-prefixed service role variable: Vite bundles VITE_* values into the browser.
 
 [[redirects]]

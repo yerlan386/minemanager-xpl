@@ -1,3 +1,4 @@
+import { NotFound } from '../system/SystemPages'
 import { Routes, Route, Link, useLocation, Navigate } from 'react-router-dom'
 import HSEPage from './HSEPage'
 import RegulatoryPage from './RegulatoryPage'
@@ -43,6 +44,7 @@ export default function CompliancePage() {
         <Route path="regulatory/*" element={<RegulatoryPage />} />
         <Route path="reports" element={<ReportsPage />} />
         <Route path="hse/*" element={<HSEPage />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </div>
   )

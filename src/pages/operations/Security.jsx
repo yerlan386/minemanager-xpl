@@ -3,6 +3,7 @@ import { format, getDaysInMonth, parseISO } from 'date-fns'
 import { Plus, Shield } from 'lucide-react'
 import { useLocalData } from '../../hooks/useLocalData'
 import { Input, Select, NumberInput } from '../../components/ui/FormField'
+import { rules, assertValid, friendlyError } from '../../lib/validate'
 import { Modal } from '../../components/ui/Modal'
 import { useAuth } from '../../context/AuthContext'
 import { can } from '../../lib/roles'
@@ -68,14 +69,18 @@ export default function Security() {
     setSaving(true); setErr('')
     try {
       if (modal === 'daily') {
+        assertValid(form, { date: [rules.required('Date'), rules.notFuture('Date')],
+          day_guards: [rules.nonNegative('Day guards'), rules.wholeNumber('Day guards')], night_guards: [rules.nonNegative('Night guards'), rules.wholeNumber('Night guards')],
+          dogs: [rules.nonNegative('Dogs'), rules.wholeNumber('Dogs')], weapons: [rules.nonNegative('Weapons'), rules.wholeNumber('Weapons')] })
         const existing = daily.find(r => r.date === form.date && r.id !== form.id)
         await upsertDaily({ ...form, id: form.id || existing?.id || crypto.randomUUID(),
           day_guards: +form.day_guards || 0, night_guards: +form.night_guards || 0, dogs: +form.dogs || 0, weapons: +form.weapons || 0 })
       } else {
+        assertValid(form, { amount: [rules.required('Amount'), rules.nonNegative('Amount')], date: [rules.notFuture('Date')] })
         await upsertPay({ ...form, id: form.id || crypto.randomUUID(), amount: +form.amount || 0 })
       }
       setModal(null)
-    } catch (e) { setErr(e.message) }
+    } catch (e) { setErr(friendlyError(e)) }
     setSaving(false)
   }
 

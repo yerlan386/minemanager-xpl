@@ -3,6 +3,7 @@ import { format, parseISO } from 'date-fns'
 import { Plus } from 'lucide-react'
 import { useLocalData } from '../../hooks/useLocalData'
 import { Input, Select, NumberInput } from '../../components/ui/FormField'
+import { rules, assertValid, friendlyError } from '../../lib/validate'
 import { Badge } from '../../components/ui/Badge'
 import { Modal } from '../../components/ui/Modal'
 import { useAuth } from '../../context/AuthContext'
@@ -75,20 +76,30 @@ export default function EquipmentTracker({ tab }) {
     try {
       if (modal === 'register') {
         if (!form.id?.trim()) throw new Error('Equipment ID is required (e.g. EX-01)')
+        assertValid(form, { day_rate: [rules.nonNegative('Day rate')], night_rate: [rules.nonNegative('Night rate')], shift_rate: [rules.nonNegative('Shift rate')] })
         const { _existing, created_at, ...rec } = form
         await upsertReg({ ...rec, id: rec.id.trim(), day_rate: num(rec.day_rate), night_rate: num(rec.night_rate), shift_rate: num(rec.shift_rate) })
       } else if (modal === 'log') {
         if (!form.equipment_id) throw new Error('Pick a machine')
+        assertValid(form, {
+          date: [rules.required('Date'), rules.notFuture('Date')],
+          day_hours: [rules.hoursInDay('Day hours')], night_hours: [rules.hoursInDay('Night hours')],
+          shifts: [rules.nonNegative('Shifts')], downtime_hours: [rules.hoursInDay('Downtime hours')],
+        })
+        const worked = (+form.day_hours || 0) + (+form.night_hours || 0)
+        if (worked > 24) throw new Error(`Day hours plus night hours cannot be more than 24 (now ${worked}).`)
+        if (worked + (+form.downtime_hours || 0) > 24) throw new Error('Hours worked plus downtime cannot be more than 24 in one day.')
         const { cost, created_at, ...rec } = form
         const dup = log.find(r => r.date === rec.date && r.equipment_id === rec.equipment_id && r.id !== rec.id)
         await upsertLog({ ...rec, id: rec.id || dup?.id || crypto.randomUUID(), day_hours: num(rec.day_hours), night_hours: num(rec.night_hours), shifts: num(rec.shifts),
           downtime_hours: num(rec.downtime_hours), day_rate: num(rec.day_rate), night_rate: num(rec.night_rate), shift_rate: num(rec.shift_rate) })
       } else {
+        assertValid(form, { amount_invoiced: [rules.nonNegative('Amount invoiced')], amount_paid: [rules.nonNegative('Amount paid')], date: [rules.notFuture('Date')] })
         const { balance, created_at, ...rec } = form
         await upsertPay({ ...rec, id: rec.id || crypto.randomUUID(), amount_invoiced: num(rec.amount_invoiced), amount_paid: num(rec.amount_paid) })
       }
       setModal(null)
-    } catch (e) { setErr(e.message) }
+    } catch (e) { setErr(friendlyError(e)) }
     setSaving(false)
   }
 
@@ -215,10 +226,10 @@ export default function EquipmentTracker({ tab }) {
               <Input label="Date" type="date" value={form.date || ''} onChange={set('date')} />
               <Select label="Machine" value={form.equipment_id || ''} onChange={pickEquipment} placeholder="Select…"
                 options={eqs.map(e => ({ value: e.id, label: `${e.id} ${e.description || e.type}` }))} required />
-              <NumberInput label="Day hours" value={form.day_hours ?? ''} onChange={set('day_hours')} step="0.5" />
-              <NumberInput label="Night hours" value={form.night_hours ?? ''} onChange={set('night_hours')} step="0.5" />
+              <NumberInput label="Day hours" value={form.day_hours ?? ''} onChange={set('day_hours')} step="0.5" min="0" max="24" />
+              <NumberInput label="Night hours" value={form.night_hours ?? ''} onChange={set('night_hours')} step="0.5" min="0" max="24" />
               <NumberInput label="Shifts (tippers)" value={form.shifts ?? ''} onChange={set('shifts')} step="0.5" />
-              <NumberInput label="Downtime hours" value={form.downtime_hours ?? ''} onChange={set('downtime_hours')} step="0.5" />
+              <NumberInput label="Downtime hours" value={form.downtime_hours ?? ''} onChange={set('downtime_hours')} step="0.5" min="0" max="24" />
             </div>
             <Input label="Work done / area" value={form.work_done || ''} onChange={set('work_done')} />
             {form.equipment_id && <p className="text-sm text-gray-600">Rates {money(form.day_rate)} day · {money(form.night_rate)} night · {money(form.shift_rate)} shift → cost <strong>{money(logCost(form))}</strong></p>}

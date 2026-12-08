@@ -2,95 +2,77 @@ import { useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { useNavigate } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
-import { DEMO_USERS } from '../../data/employees'
+import { supabase, DEMO_MODE } from '../../lib/supabase'
 
 export default function Login() {
-  const { login, isDemo } = useAuth()
+  const { login } = useAuth()
   const navigate = useNavigate()
   const [form, setForm] = useState({ email: '', password: '' })
   const [showPw, setShowPw] = useState(false)
   const [error, setError] = useState('')
+  const [info, setInfo] = useState('')
   const [loading, setLoading] = useState(false)
 
   async function handleSubmit(e) {
     e.preventDefault()
-    setError('')
+    setError(''); setInfo('')
     setLoading(true)
-    const { error: err } = await login(form.email, form.password)
+    const { error: err } = await login(form.email.trim(), form.password)
     setLoading(false)
     if (err) setError(err.message)
     else navigate('/')
   }
 
-  function quickLogin(u) {
-    setForm({ email: u.email, password: u.password })
+  // A person resets only their own password, through a link sent to their own email.
+  async function forgot() {
+    setError(''); setInfo('')
+    if (!form.email.trim()) { setError('Enter your email first, then tap "Forgot password".'); return }
+    if (DEMO_MODE) return
+    const { error: err } = await supabase.auth.resetPasswordForEmail(form.email.trim(), {
+      redirectTo: `${window.location.origin}/reset-password`
+    })
+    if (err) setError('Could not send the link. Check the email and try again.')
+    else setInfo('If this email has an account, a link to set a new password is on its way.')
   }
 
   return (
     <div className="min-h-screen bg-navy flex flex-col items-center justify-center p-6">
       <div className="w-full max-w-sm">
-        {/* Logo */}
         <div className="text-center mb-8">
-          <div className="inline-block bg-white/10 rounded-3xl p-5 mb-4 backdrop-blur-sm">
-            <img src="/logo.svg" alt="MineManager XPL" className="h-16 w-auto" />
-          </div>
-          <p className="text-white/50 text-sm mt-3">Celestium Corporate Ltd · Njeni, Zimbabwe</p>
+          <img src="/logo-light.svg" alt="MineManager XPL" className="h-20 w-auto mx-auto" />
+          <p className="text-white/60 text-sm mt-4">Celestium Corporate Ltd · Njeni, Zimbabwe</p>
         </div>
 
-        {/* Form */}
         <div className="bg-white rounded-2xl p-6 shadow-2xl">
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             <div>
-              <label className="form-label">Email</label>
-              <input
-                type="email"
-                className="form-input"
-                placeholder="you@celestium.zw"
-                value={form.email}
-                onChange={e => setForm(p => ({ ...p, email: e.target.value }))}
-                required
-                autoComplete="email"
-              />
+              <label htmlFor="email" className="form-label">Email</label>
+              <input id="email" type="email" className="form-input" placeholder="you@celestium.zw"
+                value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))}
+                autoComplete="email" />
             </div>
             <div>
-              <label className="form-label">Password</label>
+              <label htmlFor="password" className="form-label">Password</label>
               <div className="relative">
-                <input
-                  type={showPw ? 'text' : 'password'}
-                  className="form-input pr-12"
-                  placeholder="••••••••"
-                  value={form.password}
+                <input id="password" type={showPw ? 'text' : 'password'} className="form-input pr-12"
+                  placeholder="••••••••" value={form.password}
                   onChange={e => setForm(p => ({ ...p, password: e.target.value }))}
-                  required
-                  autoComplete="current-password"
-                />
-                <button type="button" onClick={() => setShowPw(p => !p)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1">
+                  autoComplete="current-password" />
+                <button type="button" onClick={() => setShowPw(p => !p)} aria-label={showPw ? 'Hide password' : 'Show password'}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 p-2">
                   {showPw ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
             </div>
-            {error && <p className="text-red-600 text-sm font-medium bg-red-50 px-3 py-2 rounded-xl">{error}</p>}
-            <button type="submit" disabled={loading} className="btn-primary w-full text-base py-4">
-              {loading ? 'Signing in…' : 'Sign In'}
+            {error && <p role="alert" className="text-red-700 text-sm font-medium bg-red-50 px-3 py-2 rounded-xl">{error}</p>}
+            {info && <p className="text-green-800 text-sm font-medium bg-green-50 px-3 py-2 rounded-xl">{info}</p>}
+            <button type="submit" disabled={loading || !form.email || !form.password} className="btn-primary w-full text-base py-4">
+              {loading ? 'Signing in…' : 'Sign in'}
+            </button>
+            <button type="button" onClick={forgot} className="w-full text-sm font-semibold text-navy underline py-2">
+              Forgot password
             </button>
           </form>
-
-          {isDemo && (
-            <div className="mt-6 pt-5 border-t border-gray-100">
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Demo — quick login</p>
-              <div className="grid grid-cols-2 gap-2">
-                {DEMO_USERS.map(u => (
-                  <button key={u.id} type="button" onClick={() => quickLogin(u)}
-                    className="text-left p-2.5 rounded-xl border border-gray-200 hover:border-navy hover:bg-navy/5 transition-colors">
-                    <p className="text-xs font-semibold text-navy truncate">{u.name}</p>
-                    <p className="text-[10px] text-gray-400 truncate">{u.role}</p>
-                  </button>
-                ))}
-              </div>
-              <p className="text-[10px] text-gray-400 text-center mt-3">Password: demo1234</p>
-            </div>
-          )}
         </div>
       </div>
     </div>

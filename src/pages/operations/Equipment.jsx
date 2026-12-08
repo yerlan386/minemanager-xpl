@@ -3,6 +3,7 @@ import { format } from 'date-fns'
 import { Plus, Fuel, Clock } from 'lucide-react'
 import { useLocalData } from '../../hooks/useLocalData'
 import { Select, Input, NumberInput, VoiceTextarea } from '../../components/ui/FormField'
+import { rules, assertValid, friendlyError } from '../../lib/validate'
 import { Badge } from '../../components/ui/Badge'
 import { Modal } from '../../components/ui/Modal'
 import { EQUIPMENT_REGISTER as STATIC_REGISTER } from '../../data/constants'
@@ -29,6 +30,7 @@ export default function Equipment() {
   const [modal, setModal] = useState(false)
   const [form, setForm] = useState({})
   const [saving, setSaving] = useState(false)
+  const [err, setErr] = useState('')
 
   const tabs = ['daily', 'register', 'payments', 'fuel', 'hours', 'hire', 'breakdowns']
   const eqName = id => EQUIPMENT_REGISTER.find(e => e.id === id)?.name || id
@@ -37,17 +39,32 @@ export default function Equipment() {
 
   function openModal(empty, current) {
     setForm({ ...empty, ...(current || {}) })
+    setErr('')
     setModal(true)
   }
 
   async function handleSave() {
+    setErr('')
+    try {
+      if (tab === 'hours') assertValid(form, { date: [rules.required('Date'), rules.notFuture('Date')], hours_run: [rules.required('Hours run'), rules.hoursInDay('Hours run')] })
+      if (tab === 'fuel') assertValid(form, { date: [rules.required('Date'), rules.notFuture('Date')], litres: [rules.required('Litres'), rules.positive('Litres')],
+        price_per_litre: [rules.nonNegative('Price per litre')], cost: [rules.nonNegative('Cost')], meter_reading: [rules.nonNegative('Hour meter')] })
+      if (tab === 'fuel' && form.meter_reading !== '' && form.meter_reading != null && form.equipment_id) {
+        const last = fuel.filter(f => f.equipment_id === form.equipment_id && f.id !== form.id && f.date <= form.date && f.meter_reading != null)
+          .reduce((m, f) => Math.max(m, Number(f.meter_reading)), -Infinity)
+        if (Number(form.meter_reading) < last) throw new Error(`Hour meter ${form.meter_reading} is lower than the last reading ${last} for this machine.`)
+      }
+      if (tab === 'hire') assertValid(form, { date: [rules.required('Date'), rules.notFuture('Date')], hours: [rules.required('Hours'), rules.hoursInDay('Hours')], rate: [rules.nonNegative('Rate')] })
+      if (tab === 'breakdowns') assertValid(form, { date: [rules.required('Date'), rules.notFuture('Date')], downtime_hrs: [rules.nonNegative('Downtime')] })
+    } catch (e) { setErr(e.message); return }
     setSaving(true)
     const save = tab === 'hours' ? upsertHours : tab === 'fuel' ? upsertFuel : tab === 'hire' ? upsertHire : upsertBreakdown
     // empty inputs -> null so numeric columns don't reject ''
     const clean = Object.fromEntries(Object.entries(form).map(([k, v]) => [k, v === '' ? null : v]))
     delete clean.amount            // generated column on hire_billing
     delete clean.created_at
-    await save({ ...clean, id: form.id || crypto.randomUUID() })
+    try { await save({ ...clean, id: form.id || crypto.randomUUID() }) }
+    catch (e) { setSaving(false); setErr(friendlyError(e)); return }
     setSaving(false)
     setModal(false)
   }
@@ -159,6 +176,7 @@ export default function Equipment() {
               <Input label="Resolution" value={form.resolution || ''} onChange={set('resolution')} placeholder="How was it fixed?" />
             </div>
           </>}
+          {err && <p role="alert" className="text-sm text-red-700 bg-red-50 rounded-xl px-3 py-2">{err}</p>}
           <div className="flex gap-3 pt-2">
             <button onClick={() => setModal(false)} className="btn-outline flex-1">Cancel</button>
             <button onClick={handleSave} disabled={saving} className="btn-primary flex-1">{saving ? '…' : 'Save'}</button>

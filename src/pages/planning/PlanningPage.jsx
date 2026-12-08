@@ -33,7 +33,7 @@ const EMPTY = kind => ({
 export default function PlanningPage() {
   const { user } = useAuth()
   const canEdit = can(user, 'planning_edit')
-  const canDelete = can(user, 'users') || user?.role === 'Mine Manager'
+  const canDelete = can(user, 'users')
   const { rows: tasks, upsert, remove } = useLocalData('plan_tasks')
   const staff = useStaff()
   const [zoom, setZoom] = useState('Week')
