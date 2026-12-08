@@ -52,7 +52,7 @@ function AppRoutes() {
         <Route path="hr/*" element={<RequireAccess perm={['hr_full', 'hr_self', 'onboard']}><HRPage /></RequireAccess>} />
         <Route path="operations/*" element={<RequireAccess perm="operations"><OperationsPage /></RequireAccess>} />
         <Route path="compliance/*" element={<RequireAccess perm={['hse', 'regulatory', 'reports']}><CompliancePage /></RequireAccess>} />
-        <Route path="goldroom" element={<RequireAccess perm="goldroom"><GoldRoom /></RequireAccess>} />
+        <Route path="goldroom/*" element={<RequireAccess perm="goldroom"><GoldRoom /></RequireAccess>} />
         <Route path="plan" element={<RequireAccess perm="planning"><PlanningPage /></RequireAccess>} />
         <Route path="admin/users" element={<RequireAccess perm="users"><UserManagement /></RequireAccess>} />
         <Route path="admin/audit" element={<RequireAccess perm="audit"><AuditHistory /></RequireAccess>} />

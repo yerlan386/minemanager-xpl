@@ -1,4 +1,4 @@
--- Permission and number-check tests for v1_step1_roles_audit.sql.
+-- Permission and number-check tests for v1_step1_roles_audit.sql (gold rows use the step 3 tables).
 -- Runs inside a transaction and rolls back: nothing is kept.
 -- Paste after the script (or alone once it is applied), wrapped in begin; ... rollback;
 create temp table t_results (n serial, test text, outcome text);
@@ -6,8 +6,8 @@ grant all on t_results to authenticated;
 grant usage on sequence t_results_n_seq to authenticated;
 
 -- one gold record and one production log to look at
-insert into goldroom_cleanups (id, date, shift, concentrate_weight_kg, submitted_by)
-values ('00000000-0000-0000-0000-00000000aaaa', current_date - 1, 'Day', 1.5, 'test');
+insert into goldroom_cleanups (id, date, goldroom_person, witness, cleaned_gold_g)
+values ('00000000-0000-0000-0000-00000000aaaa', current_date - 1, 'test person', 'test witness', 1.5);
 
 create temp table t_ids as select role, (array_agg(id))[1] as id from user_profiles where active group by role;
 grant select on t_ids to authenticated;
@@ -35,7 +35,7 @@ reset role;
 select set_config('request.jwt.claims', (select json_build_object('sub', id, 'role', 'authenticated')::text from t_ids where role = 'Engineer'), true);
 set local role authenticated;
 do $$ begin
-  insert into goldroom_cleanups (date, shift, concentrate_weight_kg) values (current_date, 'Day', 1);
+  insert into goldroom_cleanups (date, cleaned_gold_g) values (current_date, 1);
   insert into t_results (test, outcome) values ('Engineer creates gold record', 'ALLOWED (bad)');
 exception when others then
   insert into t_results (test, outcome) values ('Engineer creates gold record', 'rejected: ' || sqlerrm);
@@ -44,7 +44,7 @@ reset role;
 select set_config('request.jwt.claims', (select json_build_object('sub', id, 'role', 'authenticated')::text from t_ids where role = 'Finance'), true);
 set local role authenticated;
 do $$ begin
-  insert into goldroom_cleanups (date, shift, concentrate_weight_kg) values (current_date, 'Day', 1);
+  insert into goldroom_cleanups (date, cleaned_gold_g) values (current_date, 1);
   insert into t_results (test, outcome) values ('Finance creates gold record', 'ALLOWED (bad)');
 exception when others then
   insert into t_results (test, outcome) values ('Finance creates gold record', 'rejected: ' || sqlerrm);
@@ -53,7 +53,7 @@ reset role;
 select set_config('request.jwt.claims', (select json_build_object('sub', id, 'role', 'authenticated')::text from t_ids where role = 'Goldroom'), true);
 set local role authenticated;
 do $$ begin
-  insert into goldroom_cleanups (date, shift, concentrate_weight_kg) values (current_date, 'Day', -2);
+  insert into goldroom_cleanups (date, cleaned_gold_g) values (current_date, -2);
   insert into t_results (test, outcome) values ('Goldroom negative weight', 'ALLOWED (bad)');
 exception when others then
   insert into t_results (test, outcome) values ('Goldroom negative weight', 'rejected: ' || sqlerrm);
@@ -139,7 +139,8 @@ exception when others then
   insert into t_results (test, outcome) values ('future date', 'rejected: ' || sqlerrm);
 end $$;
 do $$ begin
-  insert into equipment_daily_log (date, equipment_id, day_hours, night_hours) values (current_date - 1, null, 20, 20);
+  insert into equipment_daily_log (id, date, equipment_id, day_hours, night_hours)
+  values (gen_random_uuid(), current_date - 1, (select id from equipment limit 1), 20, 20);
   insert into t_results (test, outcome) values ('20 day + 20 night machine hours', 'ALLOWED (bad)');
 exception when others then
   insert into t_results (test, outcome) values ('20 day + 20 night machine hours', 'rejected: ' || sqlerrm);
