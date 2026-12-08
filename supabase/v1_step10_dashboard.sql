@@ -173,8 +173,9 @@ begin
   end if;
   if has_role('Manager', 'HR', 'Finance') then
     return query select 'wait-att-' || a.id, 'amber', 'Approvals',
-      'Attendance correction for ' || to_char(a.date, 'DD Mon') || ' waiting for Finance', 'Finance', a.created_at::date + 2, '/hr/attendance'
-      from attendance_changes a where a.status = 'Requested' and a.created_at < now() - interval '48 hours';
+      'Attendance correction for ' || coalesce(e.name, t.employee_id) || ' on ' || to_char(t.date, 'DD Mon') || ' waiting for Finance', 'Finance', a.created_at::date + 2, '/hr/attendance'
+      from attendance_changes a join attendance t on t.id = a.attendance_id left join employees e on e.id = t.employee_id
+      where a.status = 'Requested' and a.created_at < now() - interval '48 hours';
     return query select 'wait-pay-' || a.id, 'amber', 'Approvals',
       'Pay ' || lower(a.kind) || ' for ' || coalesce(e.name, a.employee_id) || ' waiting for Finance', 'Finance', a.created_at::date + 2, '/hr/pay-inputs'
       from pay_adjustments a left join employees e on e.id = a.employee_id
