@@ -88,6 +88,19 @@ export default function Dashboard() {
         if (open.length) newAlerts.push({ id: 'unclosed', severity: 'caution', message: `${open.length} shift log${open.length > 1 ? 's' : ''} from before today not closed (Shift → Reports)` })
       }
 
+      // Fleet and fuel: fuel gap over the Finance limit (Manager and Finance), machines down, services overdue
+      if (can(user, 'equipment')) {
+        const { data: dips } = await dbSelect('fuel_dips')
+        const gaps = (dips || []).filter(d => d.over_limit && !d.explanation)
+        if (gaps.length && ['Manager', 'Finance'].includes(user?.role)) newAlerts.push({ id: 'fuelgap', severity: 'critical', message: `Fuel gap over the limit on ${gaps.map(d => d.date).join(', ')} (Fleet → Fuel)` })
+        const { data: eq } = await dbSelect('equipment')
+        const down = (eq || []).filter(m => ['Down', 'In workshop'].includes(m.status))
+        if (down.length) newAlerts.push({ id: 'down', severity: 'caution', message: `Machines down: ${down.map(m => m.id).join(', ')}` })
+        const { data: svc } = await dbSelect('service_due')
+        const od = (svc || []).filter(x => x.service_status === 'Overdue')
+        if (od.length) newAlerts.push({ id: 'svc', severity: 'critical', message: `Service overdue: ${od.map(x => x.equipment_id).join(', ')}` })
+      }
+
       // Check permits
       const { data: permits } = await dbSelect('permits')
       permits?.forEach(p => {
