@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { format } from 'date-fns'
-import { CheckCircle2, Circle, AlertTriangle, AlertOctagon, Plus, ClipboardList, ShoppingCart, Lock } from 'lucide-react'
+import { CheckCircle2, Circle, AlertTriangle, AlertOctagon, Plus, ClipboardList, ShoppingCart, Lock, GanttChart } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { can } from '../lib/roles'
 import { dbUpsert, dbSelect } from '../lib/supabase'
@@ -210,6 +210,16 @@ export default function Dashboard() {
             <div>
               <p className="font-semibold text-sm text-navy">Procurement</p>
               <p className="text-xs text-gray-500">Purchase request</p>
+            </div>
+          </Link>}
+
+          {can(user, 'planning') && <Link to="/plan" className="card flex items-center gap-3 hover:border-navy hover:shadow-md transition-all border-2 border-transparent">
+            <div className="w-10 h-10 rounded-xl bg-navy/10 flex items-center justify-center">
+              <GanttChart size={20} className="text-navy" />
+            </div>
+            <div>
+              <p className="font-semibold text-sm text-navy">Start-up plan</p>
+              <p className="text-xs text-gray-500">Gantt · tasks & deadlines</p>
             </div>
           </Link>}
 

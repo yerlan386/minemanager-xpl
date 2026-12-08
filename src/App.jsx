@@ -9,6 +9,7 @@ import OperationsPage from './pages/operations/OperationsPage'
 import CompliancePage from './pages/compliance/CompliancePage'
 import GoldRoom from './pages/goldroom/GoldRoom'
 import UserManagement from './pages/admin/UserManagement'
+import PlanningPage from './pages/planning/PlanningPage'
 
 function RequireAuth({ children }) {
   const { user, loading } = useAuth()
@@ -39,6 +40,7 @@ function AppRoutes() {
         <Route path="operations/*" element={<OperationsPage />} />
         <Route path="compliance/*" element={<CompliancePage />} />
         <Route path="goldroom" element={<GoldRoom />} />
+        <Route path="plan" element={<PlanningPage />} />
         <Route path="admin/users" element={<UserManagement />} />
       </Route>
     </Routes>

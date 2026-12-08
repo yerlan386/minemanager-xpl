@@ -7,7 +7,7 @@ import { useLocalData } from '../../hooks/useLocalData'
 import { Select, Input, NumberInput } from '../../components/ui/FormField'
 import { Modal } from '../../components/ui/Modal'
 import { Badge } from '../../components/ui/Badge'
-import { EMPLOYEES } from '../../data/employees'
+import { useStaff } from '../../hooks/useStaff'
 import { SHIFT_TYPES } from '../../data/constants'
 
 // Hard-coded access — no exceptions per spec
@@ -63,6 +63,7 @@ function GoldRecordCard({ title, items, fields }) {
 
 export default function GoldRoom() {
   const { user } = useAuth()
+  const staff = useStaff()
   const { rows: cleanups, upsert: upsertCleanup } = useLocalData('goldroom_cleanups')
   const { rows: pours, upsert: upsertPour } = useLocalData('goldroom_pours')
   const { rows: custody, upsert: upsertCustody } = useLocalData('goldroom_custody')
@@ -86,8 +87,7 @@ export default function GoldRoom() {
     )
   }
 
-  const supervisors = EMPLOYEES.filter(e => ['Owner', 'Mine Manager', 'Manager', 'Shift Supervisor', 'Metallurgist', 'Goldroom'].includes(e.role))
-    .map(e => ({ value: e.name, label: e.name }))
+  const supervisors = staff.map(e => ({ value: e.name, label: e.name }))
 
   function set(f) { return e => setForm(p => ({ ...p, [f]: e.target.value })) }
 

@@ -7,7 +7,7 @@
 -- ======================== schema.sql ========================
 -- ============================================================
 -- MineManager XPL — Complete Supabase Schema v1.1
--- Celestium Corporate Ltd | Dande, Zimbabwe
+-- Celestium Corporate Ltd | Njeni, Zimbabwe
 -- Run this entire file in Supabase SQL Editor (Dashboard → SQL Editor → New query)
 -- ============================================================
 

@@ -5,12 +5,14 @@ import LeaveTracker from './LeaveTracker'
 import CrewRoster from './CrewRoster'
 import AttendanceLog from './AttendanceLog'
 import DisciplinaryLog from './DisciplinaryLog'
+import Timesheet from './Timesheet'
 import { useAuth } from '../../context/AuthContext'
 import { can } from '../../lib/roles'
 
 const ALL_TABS = [
   { to: '/hr',              label: 'Employees', exact: true,  perm: ['hr_full', 'onboard'] },
   { to: '/hr/payroll',      label: 'Payroll',                 perm: ['hr_full'] },
+  { to: '/hr/timesheet',    label: 'Timesheet',               perm: ['timesheet'] },
   { to: '/hr/leave',        label: 'Leave',                   perm: ['hr_full'] },
   { to: '/hr/roster',       label: 'Roster',                  perm: ['hr_full', 'hr_self'] },
   { to: '/hr/attendance',   label: 'Attendance',              perm: ['hr_full', 'hr_self'] },
@@ -54,6 +56,7 @@ export default function HRPage() {
       <Routes>
         <Route index element={canEmployees ? <EmployeeRegister /> : <Navigate to="attendance" replace />} />
         <Route path="payroll" element={can(user, 'hr_full') ? <PayrollRegister /> : <Navigate to="/hr" replace />} />
+        <Route path="timesheet" element={can(user, 'timesheet') ? <Timesheet /> : <Navigate to="/hr" replace />} />
         <Route path="leave" element={can(user, 'hr_full') ? <LeaveTracker /> : <Navigate to="/hr" replace />} />
         <Route path="roster" element={<CrewRoster />} />
         <Route path="attendance" element={<AttendanceLog />} />

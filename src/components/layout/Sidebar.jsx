@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { Home, Pickaxe, Users, Wrench, ClipboardList, Lock, LogOut, UserCog } from 'lucide-react'
+import { Home, Pickaxe, Users, Wrench, ClipboardList, Lock, LogOut, UserCog, GanttChart } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { can } from '../../lib/roles'
 
@@ -8,7 +8,8 @@ const NAV = [
   { to: '/shift',      icon: Pickaxe,       label: 'Shift',      perm: ['shift'] },
   { to: '/hr',         icon: Users,         label: 'HR',         perm: ['hr_full', 'hr_self', 'onboard'] },
   { to: '/operations', icon: Wrench,        label: 'Operations', perm: ['operations'] },
-  { to: '/compliance', icon: ClipboardList, label: 'Compliance', perm: ['hse', 'regulatory', 'reports'] }
+  { to: '/compliance', icon: ClipboardList, label: 'Compliance', perm: ['hse', 'regulatory', 'reports'] },
+  { to: '/plan',       icon: GanttChart,    label: 'Start-up plan', perm: ['planning'] }
 ]
 
 export function Sidebar() {

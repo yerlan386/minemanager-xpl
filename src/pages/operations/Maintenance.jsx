@@ -7,7 +7,7 @@ import { StatusBadge, Badge } from '../../components/ui/Badge'
 import { Modal } from '../../components/ui/Modal'
 import { EQUIPMENT_REGISTER } from '../../data/constants'
 import { FAULT_SEVERITY, FAULT_STATUSES } from '../../data/constants'
-import { EMPLOYEES } from '../../data/employees'
+import { useStaff } from '../../hooks/useStaff'
 
 const FAULT_EMPTY = {
   date: format(new Date(), 'yyyy-MM-dd'),
@@ -29,7 +29,7 @@ export default function Maintenance() {
   const [consForm, setConsForm] = useState(CONSUMABLE_EMPTY)
   const [saving, setSaving] = useState(false)
 
-  const engineers = EMPLOYEES.filter(e => ['Artisan', 'Mine Manager', 'Shift Supervisor'].includes(e.role))
+  const engineers = useStaff()
   const eqName = id => EQUIPMENT_REGISTER.find(e => e.id === id)?.name || id
 
   const lowStock = consumables.filter(c =>

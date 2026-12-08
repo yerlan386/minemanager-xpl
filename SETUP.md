@@ -1,5 +1,5 @@
 # MineManager XPL — Setup Guide
-**Celestium Corporate Ltd | Dande, Zimbabwe**
+**Celestium Corporate Ltd | Njeni, Zimbabwe**
 
 ---
 
