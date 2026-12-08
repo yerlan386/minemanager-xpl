@@ -53,6 +53,7 @@ insert into t_results (test, outcome) select 'container in safe register', kind 
 insert into t_results (test, outcome) select 'custody records for clean-up', count(*)::text from goldroom_custody c join gold_items i on i.id = c.item_id where i.number = 'TC-1';
 insert into t_ctx select 'i1', id from gold_items where number = 'TC-1';
 select public.t_try('edit a closed clean-up', $q$update goldroom_cleanups set cleaned_gold_g = 1 where container_no = 'TC-1'$q$);
+insert into t_results (test, outcome) select 'cleaned gold after the edit attempt (must stay 120)', cleaned_gold_g::text from goldroom_cleanups where container_no = 'TC-1';
 select public.t_try('delete a clean-up', $q$delete from goldroom_cleanups where container_no = 'TC-1'$q$);
 insert into t_results (test, outcome) select 'clean-up still there after delete', count(*)::text from goldroom_cleanups where container_no = 'TC-1';
 select public.t_try('same person and witness', $q$insert into goldroom_cleanups (goldroom_person, witness) values ('X', 'x')$q$);
