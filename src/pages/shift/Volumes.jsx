@@ -183,7 +183,7 @@ export function validateWashing(r, { trucks, shiftHours, dayHoursSoFar = 0, stoc
   if (h !== null && h > shiftHours) e.plant_stop = `Plant run hours (${h.toFixed(1)}) cannot be more than the ${shiftHours}-hour shift.`
   else if (h !== null && dayHoursSoFar + h > 24) e.plant_stop = 'Plant run hours cannot be more than 24 in one day.'
   for (const k of ['feed_rate_m3h', 'water_used_m3']) if (r[k] !== '' && Number(r[k]) < 0) e[k] = 'Cannot be negative.'
-  if (stockAfter !== null && stockAfter < 0) {
+  if (stockAfter !== null && stockAfter < 0 && !e.mined_loads && !e.washed_loads) {
     if (!isManager) e.washed_loads = `This would make the block stockpile negative (${stockAfter.toFixed(1)} m³). Only the Manager can record it, with a comment.`
     else if (!String(r.stockpile_comment).trim()) e.stockpile_comment = 'The stockpile would be negative: write a comment.'
   }
@@ -211,8 +211,9 @@ function Washing() {
   const trucks = (eq.rows || []).filter(isTruck)
   const truck = trucks.find(t => t.id === f.truck_id)
   const size = truck?.load_size_m3 || null
-  const minedM3 = size && f.mined_loads !== '' ? Number(f.mined_loads) * size : 0
-  const washedM3 = size && f.washed_loads !== '' ? Number(f.washed_loads) * size : 0
+  const loads = v => (v === '' || Number(v) < 0 ? 0 : Number(v))
+  const minedM3 = size ? loads(f.mined_loads) * size : 0
+  const washedM3 = size ? loads(f.washed_loads) * size : 0
   const hours = plantHours(f.plant_start, f.plant_stop)
   const stockBefore = useMemo(() => (list.rows || []).filter(r => r.block_id === f.block_id).reduce((s, r) => s + Number(r.mined_m3 || 0) - Number(r.washed_m3 || 0), 0), [list.rows, f.block_id])
   const stockAfter = f.block_id && size ? stockBefore + minedM3 - washedM3 : null
