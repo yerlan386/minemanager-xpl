@@ -381,5 +381,6 @@ begin
   return rep;
 end $$;
 revoke all on function period_summary(date, date) from public, anon;
+grant execute on function period_summary(date, date) to authenticated;
 
 select 'earthmoving and yellow fleet ready' as result;
