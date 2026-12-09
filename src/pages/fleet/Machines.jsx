@@ -11,9 +11,10 @@ import { Badge } from '../../components/ui/Badge'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { LoadingRecords, LoadError, SuccessBanner } from '../../components/ui/States'
 import { PhotoField } from '../../components/ui/PhotoField'
+import { MACHINE_TYPES, contractorOf } from './tracker'
 import { MACHINE_STATUSES, PRIORITIES, DOC_KINDS, useFleetRole, ErrorBox, statusColor, num, fmt, money, Table } from './common'
 
-const blankMachine = () => ({ id: '', type: '', make: '', model: '', year: '', serial_no: '', reg_no: '', ownership: 'Owned', contractor: '',
+const blankMachine = () => ({ id: '', type: '', description: '', fuel_by: 'Mine', make: '', model: '', year: '', serial_no: '', reg_no: '', ownership: 'Owned', contractor: '',
   paid_per: 'Hour', day_rate: '', night_rate: '', shift_rate: '', contract_start: '', contract_end: '', purchase_cost: '', current_meter: '',
   service_every_hours: '', service_every_days: '', load_size_m3: '', photos: [], notes: '' })
 
@@ -52,7 +53,9 @@ function MachineForm({ existingIds, onDone }) {
       <h3 className="font-bold text-navy">Add machine</h3>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <Input label="Fleet number" required value={m.id} onChange={set('id')} error={errs.id} placeholder="e.g. EX-02" />
-        <Input label="Type" required value={m.type} onChange={set('type')} error={errs.type} placeholder="Excavator, Dump truck…" />
+        <Input label="Type" required list="machine-types" value={m.type} onChange={set('type')} error={errs.type} placeholder="Excavator, Front End Loader, Tipper…" />
+        <datalist id="machine-types">{MACHINE_TYPES.map(t => <option key={t} value={t} />)}</datalist>
+        <Input label="Make / model / description" value={m.description} onChange={set('description')} placeholder="e.g. CAT 330" />
         <Input label="Make" value={m.make} onChange={set('make')} />
         <Input label="Model" value={m.model} onChange={set('model')} />
         <NumberInput label="Year" value={m.year} onChange={set('year')} error={errs.year} step="1" />
@@ -66,10 +69,11 @@ function MachineForm({ existingIds, onDone }) {
           <Select label="Rate unit" options={['Hour', 'Shift', 'Day', 'Month']} value={m.paid_per} onChange={set('paid_per')} />
           <NumberInput label={m.paid_per === 'Shift' ? 'Rate per shift' : 'Day rate'} prefix="$" value={m.paid_per === 'Shift' ? m.shift_rate : m.day_rate}
             onChange={set(m.paid_per === 'Shift' ? 'shift_rate' : 'day_rate')} error={errs.day_rate} />
-          {m.paid_per === 'Hour' && <NumberInput label="Night rate (if different)" prefix="$" value={m.night_rate} onChange={set('night_rate')} />}
+          {m.paid_per === 'Hour' && <NumberInput label="Night rate" prefix="$" value={m.night_rate} onChange={set('night_rate')} error={errs.night_rate} hint="Night hours are paid at this rate" />}
           <Input label="Contract start" type="date" required value={m.contract_start} onChange={set('contract_start')} error={errs.contract_start} />
           <Input label="Contract end" type="date" value={m.contract_end} onChange={set('contract_end')} error={errs.contract_end} />
         </>}
+        <Select label="Fuel provided by" options={['Mine', 'Contractor']} value={m.fuel_by} onChange={set('fuel_by')} />
         <NumberInput label="Service every" suffix="hours" value={m.service_every_hours} onChange={set('service_every_hours')} error={errs.service_every_hours} />
         <NumberInput label="Service every" suffix="days" value={m.service_every_days} onChange={set('service_every_days')} error={errs.service_every_days} />
         <NumberInput label="Load size (trucks)" suffix="m³" value={m.load_size_m3} onChange={set('load_size_m3')} error={errs.load_size_m3} />
@@ -100,7 +104,7 @@ export function MachineList() {
       {down.length > 0 && (
         <div className="card border-red-300 bg-red-50 space-y-1">
           <h3 className="font-bold text-red-800">Machines down now</h3>
-          {down.map(m => <Link key={m.id} to={`/operations/fleet/machine/${m.id}`} className="flex text-sm gap-2">
+          {down.map(m => <Link key={m.id} to={`/fleet/machine/${m.id}`} className="flex text-sm gap-2">
             <strong>{m.id}</strong><span className="flex-1">{m.type} · {m.status}</span>
             <span>{m.down_since ? `${differenceInHours(new Date(), parseISO(m.down_since))} h` : ''}{m.expected_back ? ` · back ${format(parseISO(m.expected_back), 'd MMM HH:mm')}` : ''}</span></Link>)}
         </div>
@@ -115,12 +119,17 @@ export function MachineList() {
         <div className="col-span-2 sm:col-span-1"><label htmlFor="m-q" className="form-label">Search</label><input id="m-q" className="form-input" value={q} onChange={e => setQ(e.target.value)} placeholder="Fleet no, type, supplier…" /></div>
       </div>
       {shown.length === 0 ? <EmptyState title={eq.rows.length ? 'No machines match' : 'No machines yet'} description="Add machines to the register to log hours, fuel and repairs." /> : (
-        <Table head={['Fleet no', 'Type', 'Ownership', { l: 'Meter', r: 1 }, 'Status', 'Service']}>
+        <Table exportName="fleet" head={['Equipment ID', 'Type', 'Make / model / description', 'Owned or hired', 'Contractor / owner', 'Paid per', { l: 'Day rate', r: 1 }, { l: 'Night rate', r: 1 },
+          { l: 'Shift rate', r: 1 }, 'Fuel provided by', { l: 'Hour meter', r: 1 }, 'Status', 'Service']}>
           {shown.map(m => { const s = sv(m.id); return (
             <tr key={m.id} className="border-t">
-              <td className="p-2"><Link to={`/operations/fleet/machine/${m.id}`} className="font-semibold text-navy underline">{m.id}</Link></td>
-              <td className="p-2">{m.type}{m.make ? ` · ${m.make} ${m.model || ''}` : ''}</td>
-              <td className="p-2">{m.ownership}{m.ownership === 'Hired' ? ` · ${m.contractor || ''}` : ''}</td>
+              <td className="p-2"><Link to={`/fleet/machine/${m.id}`} className="font-semibold text-navy underline">{m.id}</Link></td>
+              <td className="p-2">{m.type}</td>
+              <td className="p-2">{[m.description, m.make, m.model].filter(Boolean).join(' · ') || '—'}</td>
+              <td className="p-2">{m.ownership}</td><td className="p-2">{contractorOf(m)}</td>
+              <td className="p-2">{m.ownership === 'Hired' ? m.paid_per : '—'}</td>
+              <td className="p-2 text-right">{money(m.day_rate)}</td><td className="p-2 text-right">{money(m.night_rate)}</td><td className="p-2 text-right">{money(m.shift_rate)}</td>
+              <td className="p-2">{m.fuel_by || 'Mine'}</td>
               <td className="p-2 text-right">{fmt(m.current_meter)}</td>
               <td className="p-2"><Badge color={statusColor(m.status)}>{m.status}</Badge></td>
               <td className="p-2">{s ? <Badge color={statusColor(s.service_status)}>{s.service_status}</Badge> : '—'}</td>
@@ -175,7 +184,7 @@ export function MachineDetail() {
 
   if (eq.rows === null) return <LoadingRecords />
   const m = eq.rows[0]
-  if (!m) return <EmptyState title="Machine not found" action={<Link to="/operations/fleet" className="btn-primary">Back to machines</Link>} />
+  if (!m) return <EmptyState title="Machine not found" action={<Link to="/fleet" className="btn-primary">Back to machines</Link>} />
   const s = (svc.rows || [])[0]
 
   async function addDoc() {
@@ -187,14 +196,20 @@ export function MachineDetail() {
   async function saveEdit() {
     setErr('')
     for (const k of ['service_every_hours', 'service_every_days', 'load_size_m3']) if (edit[k] !== '' && Number(edit[k]) <= 0) { setErr('Service intervals and load size must be more than zero.'); return }
-    try { await opsUpdate('equipment', { id: m.id }, { service_every_hours: num(edit.service_every_hours), service_every_days: num(edit.service_every_days), load_size_m3: num(edit.load_size_m3), notes: edit.notes || null }); setEdit(null); setOk('Saved.'); eq.reload() }
+    for (const k of ['day_rate', 'night_rate', 'shift_rate']) if (edit[k] !== '' && Number(edit[k]) < 0) { setErr('Rates cannot be negative.'); return }
+    if (!String(edit.type).trim()) { setErr('Type is required.'); return }
+    if (m.ownership === 'Hired' && !String(edit.contractor).trim()) { setErr('A hired machine needs its contractor.'); return }
+    try { await opsUpdate('equipment', { id: m.id }, { service_every_hours: num(edit.service_every_hours), service_every_days: num(edit.service_every_days), load_size_m3: num(edit.load_size_m3), notes: edit.notes || null,
+      type: edit.type.trim(), description: edit.description.trim() || null, fuel_by: edit.fuel_by, paid_per: edit.paid_per,
+      day_rate: num(edit.day_rate) ?? 0, night_rate: num(edit.night_rate) ?? 0, shift_rate: num(edit.shift_rate) ?? 0,
+      ...(m.ownership === 'Hired' ? { contractor: edit.contractor.trim() } : {}) }); setEdit(null); setOk('Saved.'); eq.reload() }
     catch (x) { setErr(x.message) }
   }
 
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
-        <Link to="/operations/fleet" className="p-2 hover:bg-gray-100 rounded-xl" aria-label="Back"><ArrowLeft size={20} className="text-navy" /></Link>
+        <Link to="/fleet" className="p-2 hover:bg-gray-100 rounded-xl" aria-label="Back"><ArrowLeft size={20} className="text-navy" /></Link>
         <h2 className="text-lg font-bold text-navy flex-1">{m.id} · {m.type}</h2>
         <Badge color={statusColor(m.status)}>{m.status}</Badge>
         {canWrite && !changing && <button onClick={() => setChanging(true)} className="btn-outline text-sm py-1.5">{m.status === 'Working' ? 'Mark down' : 'Change status'}</button>}
@@ -213,12 +228,23 @@ export function MachineDetail() {
       </div>
       {canWrite && (edit ? (
         <div className="card grid grid-cols-2 sm:grid-cols-4 gap-3 items-end">
+          <Input label="Type" list="machine-types" value={edit.type} onChange={e => setEdit(p => ({ ...p, type: e.target.value }))} />
+          <datalist id="machine-types">{MACHINE_TYPES.map(t => <option key={t} value={t} />)}</datalist>
+          <Input label="Make / model / description" value={edit.description} onChange={e => setEdit(p => ({ ...p, description: e.target.value }))} />
+          {m.ownership === 'Hired' && <Input label="Contractor / owner" value={edit.contractor} onChange={e => setEdit(p => ({ ...p, contractor: e.target.value }))} />}
+          {m.ownership === 'Hired' && <Select label="Paid per" options={['Hour', 'Shift', 'Day', 'Month']} value={edit.paid_per} onChange={e => setEdit(p => ({ ...p, paid_per: e.target.value }))} />}
+          {m.ownership === 'Hired' && <NumberInput label="Day rate" prefix="$" value={edit.day_rate} onChange={e => setEdit(p => ({ ...p, day_rate: e.target.value }))} />}
+          {m.ownership === 'Hired' && <NumberInput label="Night rate" prefix="$" value={edit.night_rate} onChange={e => setEdit(p => ({ ...p, night_rate: e.target.value }))} />}
+          {m.ownership === 'Hired' && <NumberInput label="Shift rate" prefix="$" value={edit.shift_rate} onChange={e => setEdit(p => ({ ...p, shift_rate: e.target.value }))} />}
+          <Select label="Fuel provided by" options={['Mine', 'Contractor']} value={edit.fuel_by} onChange={e => setEdit(p => ({ ...p, fuel_by: e.target.value }))} />
           <NumberInput label="Service every" suffix="hours" value={edit.service_every_hours} onChange={e => setEdit(p => ({ ...p, service_every_hours: e.target.value }))} />
           <NumberInput label="Service every" suffix="days" value={edit.service_every_days} onChange={e => setEdit(p => ({ ...p, service_every_days: e.target.value }))} />
           <NumberInput label="Load size" suffix="m³" value={edit.load_size_m3} onChange={e => setEdit(p => ({ ...p, load_size_m3: e.target.value }))} />
           <div className="flex gap-2"><button onClick={saveEdit} className="btn-primary">Save</button><button onClick={() => setEdit(null)} className="btn-outline">Cancel</button></div>
         </div>
-      ) : <button onClick={() => setEdit({ service_every_hours: m.service_every_hours ?? '', service_every_days: m.service_every_days ?? '', load_size_m3: m.load_size_m3 ?? '', notes: m.notes || '' })} className="btn-outline text-sm">Edit service rule and load size</button>)}
+      ) : <button onClick={() => setEdit({ service_every_hours: m.service_every_hours ?? '', service_every_days: m.service_every_days ?? '', load_size_m3: m.load_size_m3 ?? '', notes: m.notes || '',
+        type: m.type || '', description: m.description || '', contractor: m.contractor || '', paid_per: m.paid_per || 'Hour', fuel_by: m.fuel_by || 'Mine',
+        day_rate: m.day_rate ?? '', night_rate: m.night_rate ?? '', shift_rate: m.shift_rate ?? '' })} className="btn-outline text-sm">Edit details, rates and service</button>)}
 
       <div className="card space-y-2">
         <h3 className="font-bold text-navy">Documents</h3>
@@ -239,7 +265,7 @@ export function MachineDetail() {
         <h3 className="font-bold text-navy">Job cards</h3>
         {(jobs.rows || []).length === 0 ? <p className="text-sm text-gray-600">No job cards.</p> :
           <ul className="divide-y">{jobs.rows.map(j => <li key={j.id} className="py-1.5 text-sm flex gap-2">
-            <Link to={`/operations/fleet/jobs/${j.id}`} className="text-navy underline">#{j.number}</Link><span className="flex-1">{j.fault}</span>
+            <Link to={`/fleet/condition/jobs/${j.id}`} className="text-navy underline">#{j.number}</Link><span className="flex-1">{j.fault}</span>
             <Badge color={statusColor(j.status)}>{j.status}</Badge></li>)}</ul>}
       </div>
 

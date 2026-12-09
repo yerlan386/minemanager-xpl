@@ -47,116 +47,9 @@ function SubTabs() {
   const cls = ({ isActive }) => `px-3 py-1.5 text-sm font-semibold rounded-lg ${isActive ? 'bg-navy text-white' : 'bg-white text-gray-700 border'}`
   return (
     <div className="flex flex-wrap gap-2">
-      <NavLink to="/shift/volumes/stripping" className={cls}>Stripping</NavLink>
       <NavLink to="/shift/volumes/washing" className={cls}>Mining and washing</NavLink>
       <NavLink to="/shift/volumes/water" className={cls}>Water and power</NavLink>
-      <NavLink to="/shift/volumes/blocks" className={cls}>Blocks</NavLink>
       <NavLink to="/shift/volumes/settings" className={cls}>Settings</NavLink>
-    </div>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// Stripping
-// ---------------------------------------------------------------------------
-const blankStrip = () => ({ date: today(), shift: 'Day', block_id: '', area: '', machine_ids: [], truck_id: '', truck_loads: '', dump_place: '', topsoil: false, before: [], after: [], notes: '' })
-
-export function validateStripping(r, trucks) {
-  const e = {}
-  if (!r.date) e.date = 'Date is required.'; else if (r.date > today()) e.date = 'Date cannot be in the future.'
-  if (!r.block_id) e.block_id = 'Pick the block.'
-  if (!String(r.area).trim()) e.area = 'Say which area of the block.'
-  if (!r.truck_id) e.truck_id = 'Pick the truck.'
-  else if (!trucks.find(t => t.id === r.truck_id)?.load_size_m3) e.truck_id = 'The Engineer has not set a load size for this truck (Settings).'
-  if (r.truck_loads === '') e.truck_loads = 'Truck loads are required.'
-  else if (Number(r.truck_loads) < 0) e.truck_loads = 'Truck loads cannot be negative.'
-  else if (!Number.isInteger(Number(r.truck_loads))) e.truck_loads = 'Truck loads must be a whole number.'
-  if (!String(r.dump_place).trim()) e.dump_place = 'Dump place is required.'
-  return e
-}
-
-function Stripping() {
-  const { user } = useAuth()
-  const canWrite = can(user, 'production_write')
-  const blocks = useRows('mine_blocks', { order: 'name', ascending: true })
-  const eq = useRows('equipment', { order: 'id', ascending: true })
-  const list = useRows('stripping_entries', { order: 'date' })
-  const [f, setF] = useState(blankStrip())
-  const [errs, setErrs] = useState({}); const [err, setErr] = useState(''); const [ok, setOk] = useState(''); const [open, setOpen] = useState(false)
-  const set = (k, v) => setF(p => ({ ...p, [k]: v }))
-  const trucks = (eq.rows || []).filter(isTruck)
-  const truck = trucks.find(t => t.id === f.truck_id)
-  const block = (blocks.rows || []).find(b => b.id === f.block_id)
-  const volume = truck?.load_size_m3 && f.truck_loads !== '' && Number(f.truck_loads) >= 0 ? Number(f.truck_loads) * truck.load_size_m3 : null
-  const bname = id => (blocks.rows || []).find(b => b.id === id)?.name || '—'
-
-  async function save() {
-    const e = validateStripping(f, trucks); setErrs(e); setErr(''); setOk('')
-    if (Object.keys(e).length) return
-    try {
-      await opsInsert('stripping_entries', {
-        date: f.date, shift: f.shift, block_id: f.block_id, area: f.area.trim(), machine_ids: f.machine_ids, truck_id: f.truck_id,
-        truck_loads: Number(f.truck_loads), dump_place: f.dump_place.trim(), topsoil: f.topsoil,
-        photos: { before: f.before, after: f.after }, notes: f.notes || null,
-      })
-      setOk('Stripping entry saved.'); setF(blankStrip()); setOpen(false); list.reload()
-    } catch (x) { setErr(x.message) }
-  }
-
-  if (blocks.rows === null || eq.rows === null || list.rows === null) return <LoadingRecords />
-  return (
-    <div className="space-y-4">
-      <SuccessBanner>{ok}</SuccessBanner>
-      {list.err && <LoadError message={list.err} onRetry={list.reload} />}
-      {canWrite && !open && <button onClick={() => setOpen(true)} className="btn-primary gap-1.5"><Plus size={16} /> New stripping entry</button>}
-      {open && (
-        <div className="card space-y-3">
-          <h3 className="font-bold text-navy">Stripping entry</h3>
-          <div className="grid grid-cols-2 gap-3">
-            <Input label="Date" type="date" required max={today()} value={f.date} onChange={e => set('date', e.target.value)} error={errs.date} />
-            <Select label="Shift" required options={SHIFT_TYPES} value={f.shift} onChange={e => set('shift', e.target.value)} />
-            <Select label="Block" required placeholder="Pick block" options={blocks.rows.map(b => ({ value: b.id, label: b.name }))}
-              value={f.block_id} onChange={e => set('block_id', e.target.value)} error={errs.block_id} />
-            <Input label="Area" required value={f.area} onChange={e => set('area', e.target.value)} error={errs.area} placeholder="e.g. north strip" />
-          </div>
-          {block && !block.plan_approved && <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">Warning: the plan for block {block.name} is not approved yet.</p>}
-          <fieldset>
-            <legend className="form-label">Machines working</legend>
-            <div className="flex flex-wrap gap-2">{eq.rows.filter(e => !isTruck(e)).map(e => {
-              const on = f.machine_ids.includes(e.id)
-              return <button type="button" key={e.id} aria-pressed={on} onClick={() => set('machine_ids', on ? f.machine_ids.filter(x => x !== e.id) : [...f.machine_ids, e.id])}
-                className={`px-2.5 py-1 rounded-lg text-sm border ${on ? 'bg-navy text-white border-navy' : 'bg-white text-gray-700'}`}>{e.id}</button>
-            })}</div>
-          </fieldset>
-          <div className="grid grid-cols-2 gap-3">
-            <Select label="Truck" required placeholder="Pick truck" options={trucks.map(t => ({ value: t.id, label: eqLabel(t) }))}
-              value={f.truck_id} onChange={e => set('truck_id', e.target.value)} error={errs.truck_id} />
-            <Input label="Load size (from Engineer settings)" value={truck?.load_size_m3 ? `${truck.load_size_m3} m³` : 'Not set'} readOnly disabled />
-            <NumberInput label="Truck loads" required min="0" step="1" value={f.truck_loads} onChange={e => set('truck_loads', e.target.value)} error={errs.truck_loads} />
-            <div><p className="form-label">Volume stripped</p><p className="text-2xl font-bold text-navy" aria-live="polite">{m3(volume)}</p></div>
-            <Input label="Dump place" required value={f.dump_place} onChange={e => set('dump_place', e.target.value)} error={errs.dump_place} />
-            <label className="flex items-center gap-2 text-sm font-semibold mt-6"><input type="checkbox" checked={f.topsoil} onChange={e => set('topsoil', e.target.checked)} /> Topsoil stockpile (for rehabilitation)</label>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <PhotoField label="Before photos" folder="stripping" bucket="ops-photos" paths={f.before} onChange={p => set('before', p)} />
-            <PhotoField label="After photos" folder="stripping" bucket="ops-photos" paths={f.after} onChange={p => set('after', p)} />
-          </div>
-          <Input label="Notes" value={f.notes} onChange={e => set('notes', e.target.value)} />
-          <ErrorBox>{err}</ErrorBox>
-          <div className="flex gap-2"><button onClick={save} className="btn-primary flex-1">Save entry</button><button onClick={() => setOpen(false)} className="btn-outline">Cancel</button></div>
-        </div>
-      )}
-      {list.rows.length === 0 ? <EmptyState title="No stripping entries yet" description="Record truck loads stripped per block." /> : (
-        <div className="card overflow-x-auto p-0">
-          <table className="w-full text-sm"><thead className="bg-slate text-left"><tr>
-            <th className="p-2">Date</th><th className="p-2">Shift</th><th className="p-2">Block / area</th><th className="p-2">Truck</th><th className="p-2 text-right">Loads</th><th className="p-2 text-right">Volume</th><th className="p-2">Dump</th></tr></thead>
-            <tbody>{list.rows.map(r => <tr key={r.id} className="border-t">
-              <td className="p-2">{r.date}</td><td className="p-2">{r.shift}</td><td className="p-2">{bname(r.block_id)} · {r.area}</td><td className="p-2">{r.truck_id}</td>
-              <td className="p-2 text-right">{r.truck_loads}</td><td className="p-2 text-right font-semibold">{m3(r.volume_m3)}</td>
-              <td className="p-2">{r.dump_place}{r.topsoil && <Badge color="green" className="ml-1">Topsoil</Badge>}</td></tr>)}</tbody>
-          </table>
-        </div>
-      )}
     </div>
   )
 }
@@ -399,7 +292,7 @@ function WaterPower() {
 // ---------------------------------------------------------------------------
 // Blocks: stripped against planned overburden; mined, washed, stockpile
 // ---------------------------------------------------------------------------
-function Blocks() {
+export function Blocks() {
   const { user } = useAuth()
   const isManager = user?.role === 'Manager'
   const canEdit = can(user, 'production_write')
@@ -410,7 +303,7 @@ function Blocks() {
 
   if (vols.rows === null || blocks.rows === null) return <LoadingRecords />
   if (vols.err) return <LoadError message={vols.err} onRetry={vols.reload} />
-  if (!vols.rows.length) return <EmptyState title="No blocks yet" description="The Manager adds blocks in Gold room → Settings (and later Geology)." />
+  if (!vols.rows.length) return <EmptyState title="No blocks yet" description="The Manager adds blocks in Gold room → Settings. Earthmoving sections can also be typed freely." />
   return (
     <div className="space-y-3">
       <SuccessBanner>{ok}</SuccessBanner><ErrorBox>{err}</ErrorBox>
@@ -431,7 +324,7 @@ function Blocks() {
               <div className="h-2 bg-gray-100 rounded-full mt-1" role="progressbar" aria-valuenow={pctDone ?? 0} aria-valuemin={0} aria-valuemax={100} aria-label={`Stripping progress ${v.name}`}>
                 <div className="h-2 bg-navy rounded-full" style={{ width: `${pctDone ?? 0}%` }} /></div>
             </div>
-            <p className="text-sm text-gray-700">Mined {m3(v.mined_m3)} · Washed {m3(v.washed_m3)} · Stockpile <strong className={v.mined_m3 - v.washed_m3 < 0 ? 'text-red-700' : ''}>{m3(v.mined_m3 - v.washed_m3)}</strong></p>
+            <p className="text-sm text-gray-700">Gravel removed {m3(v.gravel_removed_m3)} · Mined {m3(v.mined_m3)} · Washed {m3(v.washed_m3)} · Stockpile <strong className={v.mined_m3 - v.washed_m3 < 0 ? 'text-red-700' : ''}>{m3(v.mined_m3 - v.washed_m3)}</strong></p>
             {canEdit && <form className="flex gap-2 items-center" onSubmit={e => {
               e.preventDefault(); const val = e.target.ob.value
               if (val === '' || Number(val) < 0) { setErr('Planned overburden must be zero or more.'); return }
@@ -510,10 +403,11 @@ export default function Volumes() {
       <SubTabs />
       <Routes>
         <Route index element={<Navigate to="washing" replace />} />
-        <Route path="stripping" element={<Stripping />} />
+        {/* stripping and block progress moved to the Earthmoving section */}
+        <Route path="stripping" element={<Navigate to="/earthmoving" replace />} />
         <Route path="washing" element={<Washing />} />
         <Route path="water" element={<WaterPower />} />
-        <Route path="blocks" element={<Blocks />} />
+        <Route path="blocks" element={<Navigate to="/earthmoving/blocks" replace />} />
         <Route path="settings" element={<Settings />} />
       </Routes>
     </div>

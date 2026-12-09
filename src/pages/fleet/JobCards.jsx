@@ -77,7 +77,7 @@ export function JobCardList() {
       {shown.length === 0 ? <EmptyState title={jobs.rows.length ? 'No job cards match' : 'No job cards yet'} description="Job cards come from breakdowns, failed pre-start checks and machines marked down." /> : (
         <Table head={['No', 'Machine', 'Fault', 'Priority', 'Status', 'Opened', { l: 'Cost', r: 1 }]}>
           {shown.map(j => <tr key={j.id} className="border-t">
-            <td className="p-2"><Link to={`/operations/fleet/jobs/${j.id}`} className="underline text-navy font-semibold">#{j.number}</Link></td>
+            <td className="p-2"><Link to={`/fleet/condition/jobs/${j.id}`} className="underline text-navy font-semibold">#{j.number}</Link></td>
             <td className="p-2">{j.equipment_id}</td><td className="p-2">{j.fault}</td>
             <td className="p-2"><Badge color={j.priority === 'Machine down' ? 'red' : j.priority === 'High' ? 'amber' : 'gray'}>{j.priority}</Badge></td>
             <td className="p-2"><Badge color={statusColor(j.status)}>{j.status}</Badge>{isOverdue(j) && <Badge color="red" className="ml-1">Overdue</Badge>}</td>
@@ -96,7 +96,7 @@ export function JobCardDetail() {
   const [f, setF] = useState(null); const [errs, setErrs] = useState({}); const [err, setErr] = useState(''); const [ok, setOk] = useState('')
   if (row.rows === null) return <LoadingRecords />
   const j = row.rows[0]
-  if (!j) return <EmptyState title="Job card not found" action={<Link to="/operations/fleet/jobs" className="btn-primary">Back to job cards</Link>} />
+  if (!j) return <EmptyState title="Job card not found" action={<Link to="/fleet/condition/jobs" className="btn-primary">Back to job cards</Link>} />
   const form = f || { ...j, stopped_at: local(j.stopped_at), back_at: local(j.back_at), parts: j.parts || [], labour_cost: j.labour_cost ?? 0, cause: j.cause || '', cause_comment: j.cause_comment || '', work_done: j.work_done || '', done_by: j.done_by || '', assigned_to: j.assigned_to || '', contractor_id: j.contractor_id || '' }
   const set = (k, v) => setF({ ...form, [k]: v })
   const locked = j.status === 'Closed' || !canWrite
@@ -120,8 +120,8 @@ export function JobCardDetail() {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
-        <Link to="/operations/fleet/jobs" className="p-2 hover:bg-gray-100 rounded-xl" aria-label="Back"><ArrowLeft size={20} className="text-navy" /></Link>
-        <h2 className="text-lg font-bold text-navy flex-1">Job card #{j.number} · <Link to={`/operations/fleet/machine/${j.equipment_id}`} className="underline">{j.equipment_id}</Link></h2>
+        <Link to="/fleet/condition/jobs" className="p-2 hover:bg-gray-100 rounded-xl" aria-label="Back"><ArrowLeft size={20} className="text-navy" /></Link>
+        <h2 className="text-lg font-bold text-navy flex-1">Job card #{j.number} · <Link to={`/fleet/machine/${j.equipment_id}`} className="underline">{j.equipment_id}</Link></h2>
         <Badge color={statusColor(j.status)}>{j.status}</Badge>
       </div>
       <SuccessBanner>{ok}</SuccessBanner>
@@ -217,7 +217,7 @@ export function Services() {
       )}
       <Table head={['Machine', { l: 'Meter now', r: 1 }, 'Last service', 'Next due', 'Status']}>
         {[...due.rows].sort((a, b) => order[a.service_status] - order[b.service_status]).map(s => <tr key={s.equipment_id} className="border-t">
-          <td className="p-2"><Link to={`/operations/fleet/machine/${s.equipment_id}`} className="underline text-navy">{s.equipment_id}</Link> · {s.type}</td>
+          <td className="p-2"><Link to={`/fleet/machine/${s.equipment_id}`} className="underline text-navy">{s.equipment_id}</Link> · {s.type}</td>
           <td className="p-2 text-right">{fmt(s.current_meter)}</td>
           <td className="p-2">{s.last_service_date ? `${s.last_service_date} at ${fmt(s.last_service_meter)} h` : 'none recorded'}</td>
           <td className="p-2">{[s.due_meter != null && `${fmt(s.due_meter)} h`, s.due_date].filter(Boolean).join(' or ') || '—'}</td>

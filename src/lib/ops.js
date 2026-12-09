@@ -41,3 +41,8 @@ export function plantHours(start, stop) {
   if (h < 0) h += 24
   return Math.round(h * 100) / 100
 }
+export async function opsDelete(table, match) {
+  onlineGuard()
+  const { error } = await supabase.from(table).delete().match(match)
+  if (error) throw new Error(friendlyError(error))
+}

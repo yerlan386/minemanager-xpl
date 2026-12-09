@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom'
-import { Banknote, Home, Pickaxe, Users, Wrench, ClipboardList, Lock, LogOut, UserCog, GanttChart, History, FileBarChart } from 'lucide-react'
+import { Banknote, Home, Pickaxe, Users, Wrench, ClipboardList, Lock, LogOut, UserCog, GanttChart, History, FileBarChart, Mountain, Truck } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { can } from '../../lib/roles'
 import { Logo } from '../brand/Brand'
@@ -8,6 +8,8 @@ const NAV = [
   { to: '/',           icon: Home,          label: 'Dashboard' },
   { to: '/shift',      icon: Pickaxe,       label: 'Shift',      perm: ['shift'] },
   { to: '/hr',         icon: Users,         label: 'HR',         perm: ['hr_full', 'onboard', 'training'] },
+  { to: '/earthmoving', icon: Mountain,     label: 'Earthmoving', perm: ['earthmoving'] },
+  { to: '/fleet',      icon: Truck,         label: 'Yellow fleet', perm: ['equipment'] },
   { to: '/operations', icon: Wrench,        label: 'Operations', perm: ['operations', 'procurement_request'] },
   { to: '/finance',    icon: Banknote,      label: 'Finance',    perm: ['finance'] },
   { to: '/compliance', icon: ClipboardList, label: 'Compliance', perm: ['hse', 'regulatory'] },

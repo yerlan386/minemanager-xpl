@@ -1,6 +1,5 @@
 import { NotFound } from '../system/SystemPages'
-import { Routes, Route, Link, useLocation, Navigate } from 'react-router-dom'
-import Fleet from '../fleet/Fleet'
+import { Routes, Route, Link, useLocation, Navigate, useParams } from 'react-router-dom'
 import Purchasing from './Purchasing'
 import Stores from './Stores'
 import Security from './Security'
@@ -8,7 +7,6 @@ import { useAuth } from '../../context/AuthContext'
 import { can } from '../../lib/roles'
 
 const TABS = [
-  { to: '/operations/fleet',      label: 'Fleet and fuel',          perm: 'equipment' },
   { to: '/operations/stores',     label: 'Stores',                  perm: 'stores' },
   { to: '/operations/purchasing', label: 'Purchasing',              perm: ['procurement', 'procurement_request'] },
   { to: '/operations/security',   label: 'Security',                perm: 'security' }
@@ -33,6 +31,14 @@ function OpsNav() {
   )
 }
 
+function FleetRedirect() {
+  const rest = useParams()['*'] || ''
+  const map = { logs: 'hours', 'hire-hours': 'contractors', hire: 'payments', prestart: 'condition/prestart', jobs: 'condition/jobs', services: 'condition/services' }
+  const [head, ...tail] = rest.split('/')
+  const to = map[head] ? [map[head], ...tail].join('/') : rest
+  return <Navigate to={`/fleet${to ? '/' + to : ''}`} replace />
+}
+
 export default function OperationsPage() {
   const { user } = useAuth()
   if (!can(user, 'operations') && !can(user, 'procurement_request')) {
@@ -43,11 +49,12 @@ export default function OperationsPage() {
       <h1 className="text-xl font-bold text-navy">Operations</h1>
       <OpsNav />
       <Routes>
-        <Route index element={<Navigate to={can(user, 'equipment') ? 'fleet' : 'purchasing'} replace />} />
-        <Route path="fleet/*" element={can(user, 'equipment') ? <Fleet /> : <Navigate to="/operations/purchasing" replace />} />
+        <Route index element={<Navigate to={can(user, 'stores') ? 'stores' : 'purchasing'} replace />} />
+        {/* the fleet moved to its own section (/fleet) */}
+        <Route path="fleet/*" element={<FleetRedirect />} />
         <Route path="stores/*" element={can(user, 'stores') ? <Stores /> : <Navigate to="/operations/purchasing" replace />} />
         <Route path="procurement/*" element={<Navigate to="/operations/purchasing" replace />} />
-        <Route path="equipment" element={<Navigate to="/operations/fleet" replace />} />
+        <Route path="equipment" element={<Navigate to="/fleet" replace />} />
         <Route path="purchasing/*" element={<Purchasing />} />
         <Route path="security" element={can(user, 'security') ? <Security /> : <Navigate to="/operations" replace />} />
         <Route path="*" element={<NotFound />} />

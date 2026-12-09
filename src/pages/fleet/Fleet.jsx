@@ -1,31 +1,32 @@
-// Yellow fleet module: register, daily logs, pre-start, job cards, services, hire, fuel, reports.
+// Yellow fleet section: fleet register, hour log, condition (pre-start, job cards, services), fuel,
+// payments, contractor pivots and summary (Njeni Equipment Tracker V3), reports.
 import { useMemo, useState } from 'react'
-import { NavLink, Routes, Route, Link } from 'react-router-dom'
+import { NavLink, Routes, Route, Link, Navigate } from 'react-router-dom'
 import { differenceInDays, differenceInHours, format, parseISO } from 'date-fns'
 import { useRows } from '../../hooks/useRows'
 import { Badge } from '../../components/ui/Badge'
 import { LoadingRecords } from '../../components/ui/States'
 import { NotFound } from '../system/SystemPages'
 import { MachineList, MachineDetail } from './Machines'
-import { MachineLogs, HireHours, Prestart } from './MachineLogs'
-import { JobCardList, JobCardDetail, Services, isOverdue } from './JobCards'
-import { Hire, Fuel } from './HireFuel'
-import { useFleetRole, statusColor, fmt, money, Table, PRIORITIES } from './common'
+import { HourLog } from './HourLog'
+import Condition from './Condition'
+import { isOverdue } from './JobCards'
+import { Fuel } from './HireFuel'
+import { Payments, ContractorPivots, Summary } from './Money'
+import { statusColor, fmt, money, Table, PRIORITIES } from './common'
 
 function SubTabs() {
-  const { canWrite } = useFleetRole()
   const cls = ({ isActive }) => `px-3 py-1.5 text-sm font-semibold rounded-lg ${isActive ? 'bg-navy text-white' : 'bg-white text-gray-700 border'}`
   return (
     <div className="flex flex-wrap gap-2">
-      <NavLink to="/operations/fleet" end className={cls}>Machines</NavLink>
-      <NavLink to="/operations/fleet/logs" className={cls}>Daily logs</NavLink>
-      {canWrite && <NavLink to="/operations/fleet/prestart" className={cls}>Pre-start</NavLink>}
-      <NavLink to="/operations/fleet/jobs" className={cls}>Job cards</NavLink>
-      <NavLink to="/operations/fleet/services" className={cls}>Services</NavLink>
-      <NavLink to="/operations/fleet/hire-hours" className={cls}>Hire hours</NavLink>
-      <NavLink to="/operations/fleet/hire" className={cls}>Hire and contractors</NavLink>
-      <NavLink to="/operations/fleet/fuel" className={cls}>Fuel</NavLink>
-      <NavLink to="/operations/fleet/reports" className={cls}>Reports</NavLink>
+      <NavLink to="/fleet" end className={cls}>Fleet</NavLink>
+      <NavLink to="/fleet/hours" className={cls}>Hour log</NavLink>
+      <NavLink to="/fleet/condition" className={cls}>Condition</NavLink>
+      <NavLink to="/fleet/fuel" className={cls}>Fuel</NavLink>
+      <NavLink to="/fleet/payments" className={cls}>Payments</NavLink>
+      <NavLink to="/fleet/contractors" className={cls}>Contractors</NavLink>
+      <NavLink to="/fleet/summary" className={cls}>Summary</NavLink>
+      <NavLink to="/fleet/reports" className={cls}>Reports</NavLink>
     </div>
   )
 }
@@ -79,7 +80,7 @@ function FleetReports() {
       </section>
       <section className="card space-y-1">
         <h3 className="font-bold text-navy">Machines down now</h3>
-        {down.length === 0 ? <p className="text-sm text-green-700">All machines available.</p> : down.map(x => <p key={x.id} className="text-sm"><Link className="underline text-navy" to={`/operations/fleet/machine/${x.id}`}>{x.id}</Link> · {x.status}
+        {down.length === 0 ? <p className="text-sm text-green-700">All machines available.</p> : down.map(x => <p key={x.id} className="text-sm"><Link className="underline text-navy" to={`/fleet/machine/${x.id}`}>{x.id}</Link> · {x.status}
           {x.down_since ? ` for ${differenceInHours(new Date(), parseISO(x.down_since))} h` : ''}{x.expected_back ? ` · expected back ${format(parseISO(x.expected_back), 'd MMM HH:mm')}` : ''}</p>)}
       </section>
       <section className="card space-y-1">
@@ -90,7 +91,7 @@ function FleetReports() {
         <h3 className="font-bold text-navy">Overdue job cards by priority</h3>
         {overdue.length === 0 ? <p className="text-sm text-green-700">None.</p> : PRIORITIES.slice().reverse().map(p => {
           const list = overdue.filter(j => j.priority === p); if (!list.length) return null
-          return <div key={p}><p className="text-sm font-semibold">{p} ({list.length})</p>{list.map(j => <p key={j.id} className="text-sm ml-3"><Link className="underline text-navy" to={`/operations/fleet/jobs/${j.id}`}>#{j.number}</Link> {j.equipment_id} · {j.fault} · open {differenceInDays(new Date(), parseISO(j.created_at))} days</p>)}</div>
+          return <div key={p}><p className="text-sm font-semibold">{p} ({list.length})</p>{list.map(j => <p key={j.id} className="text-sm ml-3"><Link className="underline text-navy" to={`/fleet/condition/jobs/${j.id}`}>#{j.number}</Link> {j.equipment_id} · {j.fault} · open {differenceInDays(new Date(), parseISO(j.created_at))} days</p>)}</div>
         })}
       </section>
       <section className="card space-y-1">
@@ -99,7 +100,7 @@ function FleetReports() {
       </section>
       <section className="card space-y-1">
         <h3 className="font-bold text-navy">Waiting for parts</h3>
-        {waiting.length === 0 ? <p className="text-sm text-gray-600">None.</p> : waiting.map(j => <p key={j.id} className="text-sm"><Link className="underline text-navy" to={`/operations/fleet/jobs/${j.id}`}>#{j.number}</Link> {j.equipment_id} · {j.fault}</p>)}
+        {waiting.length === 0 ? <p className="text-sm text-gray-600">None.</p> : waiting.map(j => <p key={j.id} className="text-sm"><Link className="underline text-navy" to={`/fleet/condition/jobs/${j.id}`}>#{j.number}</Link> {j.equipment_id} · {j.fault}</p>)}
         <p className="text-xs text-gray-600">Linked purchase requests arrive with step 6 (stores and purchasing).</p>
       </section>
       <section className="card space-y-1">
@@ -117,19 +118,19 @@ function FleetReports() {
 export default function Fleet() {
   return (
     <div className="space-y-4">
+      <h1 className="text-xl font-bold text-navy">Yellow fleet</h1>
       <SubTabs />
       <Routes>
         <Route index element={<MachineList />} />
         <Route path="machine/:id" element={<MachineDetail />} />
-        <Route path="logs" element={<MachineLogs />} />
-        <Route path="prestart" element={<Prestart />} />
-        <Route path="jobs" element={<JobCardList />} />
-        <Route path="jobs/:id" element={<JobCardDetail />} />
-        <Route path="services" element={<Services />} />
-        <Route path="hire-hours" element={<HireHours />} />
-        <Route path="hire" element={<Hire />} />
+        <Route path="hours" element={<HourLog />} />
+        <Route path="condition/*" element={<Condition />} />
         <Route path="fuel" element={<Fuel />} />
+        <Route path="payments" element={<Payments />} />
+        <Route path="contractors" element={<ContractorPivots />} />
+        <Route path="summary" element={<Summary />} />
         <Route path="reports" element={<FleetReports />} />
+        <Route path="logs" element={<Navigate to="/fleet/hours" replace />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </div>

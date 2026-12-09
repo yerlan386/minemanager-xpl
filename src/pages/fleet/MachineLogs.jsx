@@ -116,7 +116,7 @@ export function MachineLogs() {
             <div><p className="text-gray-600">Fuel per hour</p><p className="text-lg font-bold text-navy">{fph === null ? '—' : `${fph.toFixed(1)} L/h`}</p></div>
           </div>
           <PhotoField label="Meter photo" folder="meters" bucket="ops-photos" paths={f.meter_photo} onChange={p => setF(x => ({ ...x, meter_photo: p.slice(-1) }))} />
-          {errs.duplicate && <p className="text-sm text-red-700">There is already a log for {f.equipment_id} on this date and shift. <Link className="underline font-semibold" to={`/operations/fleet/machine/${f.equipment_id}`}>Open the machine</Link></p>}
+          {errs.duplicate && <p className="text-sm text-red-700">There is already a log for {f.equipment_id} on this date and shift. <Link className="underline font-semibold" to={`/fleet/machine/${f.equipment_id}`}>Open the machine</Link></p>}
           <ErrorBox>{err}</ErrorBox>
           <div className="flex gap-2"><button onClick={save} className="btn-primary flex-1">Save log</button><button onClick={() => setOpen(false)} className="btn-outline">Cancel</button></div>
         </div>
@@ -134,7 +134,7 @@ export function MachineLogs() {
       {shown.length === 0 ? <EmptyState title={logs.rows.length ? 'No logs in these dates' : 'No machine logs yet'} description="Each machine gets one log per shift." /> : (
         <Table head={['Date', 'Shift', 'Machine', 'Operator', { l: 'Meter', r: 1 }, { l: 'Hours', r: 1 }, { l: 'Fuel', r: 1 }, { l: 'Hire cost', r: 1 }, '']}>
           {shown.map(l => <tr key={l.id} className="border-t">
-            <td className="p-2">{l.date}</td><td className="p-2">{l.shift}</td><td className="p-2"><Link to={`/operations/fleet/machine/${l.equipment_id}`} className="underline text-navy">{name(l.equipment_id)}</Link></td>
+            <td className="p-2">{l.date}</td><td className="p-2">{l.shift}</td><td className="p-2"><Link to={`/fleet/machine/${l.equipment_id}`} className="underline text-navy">{name(l.equipment_id)}</Link></td>
             <td className="p-2">{l.operator}</td><td className="p-2 text-right">{fmt(l.start_meter)}→{fmt(l.end_meter)}</td><td className="p-2 text-right font-semibold">{fmt(l.hours_worked)}</td>
             <td className="p-2 text-right">{l.fuel_added_l ? `${fmt(l.fuel_added_l)} L · ${fmt(l.fuel_per_hour)} L/h` : '—'}</td>
             <td className="p-2 text-right">{l.expected_cost != null ? money(l.expected_cost) : '—'}</td>
@@ -233,7 +233,7 @@ export function Prestart() {
           {list.rows.map(p => <tr key={p.id} className="border-t"><td className="p-2">{p.date}</td><td className="p-2">{p.shift}</td><td className="p-2">{p.equipment_id}</td><td className="p-2">{p.operator}</td>
             <td className="p-2">{!p.failed_items?.length ? <Badge color="green">Passed</Badge> : <>
               <Badge color={p.critical_fail ? 'red' : 'amber'}>Failed: {p.failed_items.join(', ')}</Badge>
-              {p.job_card_id && <Link to={`/operations/fleet/jobs/${p.job_card_id}`} className="ml-2 underline text-navy text-xs">job card</Link>}</>}</td></tr>)}
+              {p.job_card_id && <Link to={`/fleet/condition/jobs/${p.job_card_id}`} className="ml-2 underline text-navy text-xs">job card</Link>}</>}</td></tr>)}
         </Table>
       )}
     </div>

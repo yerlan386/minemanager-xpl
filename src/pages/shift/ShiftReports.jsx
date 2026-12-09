@@ -42,7 +42,7 @@ export function TodayShift() {
   const canWrite = can(user, 'production_write')
   const logs = useTable('production_logs')
   const wash = useTable('washing_entries')
-  const strip = useTable('stripping_entries')
+  const strip = useTable('stripping_all')
   const actions = useTable('handover_actions')
   const settings = useTable('site_settings')
   const day = today()
@@ -89,7 +89,7 @@ export function TodayShift() {
       </div>
       <div className="flex flex-wrap gap-2">
         {canWrite && <Link to="/shift/volumes/washing" className="btn-outline text-sm">Add washing entry</Link>}
-        {canWrite && <Link to="/shift/volumes/stripping" className="btn-outline text-sm">Add stripping entry</Link>}
+        {canWrite && <Link to="/earthmoving" className="btn-outline text-sm">Add earthmoving entry</Link>}
         {can(user, 'shift_write') && <Link to="/shift/handover/new" className="btn-outline text-sm">New handover</Link>}
       </div>
       {open.length > 0 && (
@@ -151,7 +151,7 @@ export function ShiftReports() {
   const canDone = ['Manager', 'Engineer', 'HSE'].includes(user?.role)
   const logs = useTable('production_logs')
   const wash = useTable('washing_entries')
-  const strip = useTable('stripping_entries')
+  const strip = useTable('stripping_all')
   const actions = useTable('handover_actions')
   const [from, setFrom] = useState(format(subDays(new Date(), 14), 'yyyy-MM-dd'))
   const [to, setTo] = useState(today())

@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { Banknote, Home, Pickaxe, Users, Wrench, ClipboardList, Lock, GanttChart } from 'lucide-react'
+import { Banknote, Home, Pickaxe, Users, Wrench, ClipboardList, Lock, GanttChart, Mountain, Truck } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { can } from '../../lib/roles'
 
@@ -9,6 +9,8 @@ const NAV = [
   { to: '/hr',          icon: Users,         label: 'HR',         perm: ['hr_full', 'onboard', 'training'] },
   { to: '/operations',  icon: Wrench,        label: 'Operations', perm: ['operations', 'procurement_request'] },
   { to: '/compliance',  icon: ClipboardList, label: 'Compliance', perm: ['hse', 'regulatory', 'reports'] },
+  { to: '/fleet',       icon: Truck,         label: 'Fleet',      perm: ['equipment'], fill: true },
+  { to: '/earthmoving', icon: Mountain,      label: 'Earthmoving', perm: ['earthmoving'], fill: true },
   { to: '/finance',     icon: Banknote,      label: 'Finance',    perm: ['finance'], fill: true },
   // Gold Room only appears for roles that have it and lack one of the others (keeps 5 icons max).
   { to: '/goldroom',    icon: Lock,          label: 'Gold Room',  perm: ['goldroom'], fill: true },

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { LogOut, User, CloudUpload, KeyRound, UserCog, History } from 'lucide-react'
+import { LogOut, User, CloudUpload, KeyRound, UserCog, History, Mountain, Truck } from 'lucide-react'
 import { can } from '../../lib/roles'
 import { Logo, StatusBadge } from '../brand/Brand'
 import { LanguageSwitch } from '../../i18n/LanguageContext'
@@ -46,6 +46,18 @@ export function Header() {
                 <p className="font-semibold text-navy text-sm">{user?.name}</p>
                 <p className="text-xs text-gray-600">{user?.role}</p>
               </div>
+              {can(user, 'earthmoving') && (
+                <Link to="/earthmoving" onClick={() => setMenuOpen(false)}
+                  className="w-full flex items-center gap-2 px-4 py-3 text-navy hover:bg-slate text-sm font-medium lg:hidden">
+                  <Mountain size={16} /> Earthmoving
+                </Link>
+              )}
+              {can(user, 'equipment') && (
+                <Link to="/fleet" onClick={() => setMenuOpen(false)}
+                  className="w-full flex items-center gap-2 px-4 py-3 text-navy hover:bg-slate text-sm font-medium lg:hidden">
+                  <Truck size={16} /> Yellow fleet
+                </Link>
+              )}
               {can(user, 'users') && (
                 <Link to="/admin/users" onClick={() => setMenuOpen(false)}
                   className="w-full flex items-center gap-2 px-4 py-3 text-navy hover:bg-slate text-sm font-medium lg:hidden">
