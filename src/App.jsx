@@ -54,7 +54,7 @@ function AppRoutes() {
         <Route path="shift/*" element={<RequireAccess perm="shift"><ShiftPage /></RequireAccess>} />
         <Route path="hr/*" element={<RequireAccess perm={['hr_full', 'onboard', 'training']}><HRPage /></RequireAccess>} />
         <Route path="operations/*" element={<RequireAccess perm={['operations', 'procurement_request']}><OperationsPage /></RequireAccess>} />
-        <Route path="compliance/*" element={<RequireAccess perm={['hse', 'regulatory', 'reports']}><CompliancePage /></RequireAccess>} />
+        <Route path="compliance/*" element={<RequireAccess perm={['hse', 'regulatory']}><CompliancePage /></RequireAccess>} />
         <Route path="goldroom/*" element={<RequireAccess perm="goldroom"><GoldRoom /></RequireAccess>} />
         <Route path="finance/*" element={<RequireAccess perm="finance"><FinancePage /></RequireAccess>} />
         <Route path="earthmoving/*" element={<RequireAccess perm="earthmoving"><Earthmoving /></RequireAccess>} />

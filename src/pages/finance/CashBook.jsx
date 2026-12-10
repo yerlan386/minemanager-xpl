@@ -14,6 +14,7 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { LoadingRecords, LoadError, SuccessBanner } from '../../components/ui/States'
 import { ErrorBox, Table, num } from '../fleet/common'
 import { usd } from './common'
+import { useClosedMonth } from './period'
 import { LEDGERS, ledgerOf, PROJECTS, buildTree, postable, loadTransactions, parsePaste, r2 } from './cashbook'
 
 function online() { if (!navigator.onLine) throw new Error('The cash book needs a connection. Nothing was saved; try again when online.') }
@@ -47,12 +48,9 @@ export default function CashBook() {
   const [del, setDel] = useState(null)
   const [err, setErr] = useState(''); const [ok, setOk] = useState('')
 
-  // open on the latest month that has lines
-  useEffect(() => {
-    if (month || holders.rows === null) return
-    const last = holders.rows.length ? String(holders.rows[holders.rows.length - 1].period).slice(0, 7) : today().slice(0, 7)
-    setMonth(last)
-  }, [holders.rows, month])
+  // open on the last closed period (see period.js)
+  const closedYm = useClosedMonth()
+  useEffect(() => { if (!month && closedYm) setMonth(closedYm) }, [closedYm, month])
 
   const load = useCallback(async () => {
     if (!month) return

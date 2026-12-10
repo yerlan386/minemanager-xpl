@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom'
-import { Banknote, Home, Pickaxe, Users, Wrench, ClipboardList, Lock, LogOut, UserCog, GanttChart, History, FileBarChart, Mountain, Truck } from 'lucide-react'
+import { Banknote, Home, Pickaxe, Users, Wrench, ClipboardList, Lock, LogOut, UserCog, GanttChart, History, ShieldCheck, Mountain, Truck } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { can } from '../../lib/roles'
 import { Logo } from '../brand/Brand'
@@ -13,7 +13,8 @@ const NAV = [
   { to: '/operations', icon: Wrench,        label: 'Operations', perm: ['operations', 'procurement_request'] },
   { to: '/finance',    icon: Banknote,      label: 'Finance',    perm: ['finance'] },
   { to: '/compliance', icon: ClipboardList, label: 'Compliance', perm: ['hse', 'regulatory'] },
-  { to: '/compliance/reports', icon: FileBarChart, label: 'Reports', perm: ['reports'] },
+  // Reports hidden for now (Earl, 2026-12-10); HSE takes its place.
+  { to: '/compliance/hse', icon: ShieldCheck, label: 'HSE', perm: ['hse'] },
   { to: '/plan',       icon: GanttChart,    label: 'Start-up plan', perm: ['planning'] }
 ]
 
@@ -44,7 +45,7 @@ export function Sidebar() {
             end={to === '/'}
             className={({ isActive }) =>
               `flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium transition-colors ${
-                isActive && !(to === '/compliance' && pathname.startsWith('/compliance/reports')) ? 'bg-teal text-navy' : 'text-white/70 hover:bg-white/10 hover:text-white'
+                isActive && !(to === '/compliance' && pathname.startsWith('/compliance/hse')) ? 'bg-teal text-navy' : 'text-white/70 hover:bg-white/10 hover:text-white'
               }`
             }
           >

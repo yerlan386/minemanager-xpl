@@ -1,7 +1,7 @@
 // Finance module: Manager and Finance only (the database enforces the same).
-import { NavLink, Routes, Route } from 'react-router-dom'
+import { NavLink, Routes, Route, Navigate } from 'react-router-dom'
 import { NotFound } from '../system/SystemPages'
-import FieldCash from './FieldCash'
+// Field cash (FieldCash.jsx) is hidden for now at Earl's ask; its data and code stay.
 import CashBook from './CashBook'
 import CashFlow from './CashFlow'
 import FinanceOverview from './FinanceOverview'
@@ -15,7 +15,6 @@ export default function FinancePage() {
       <p className="text-sm text-gray-600">Records and checks money in US dollars. It does not replace the accounting system.</p>
       <div className="flex flex-wrap gap-2">
         <NavLink to="/finance" end className={cls}>Summary</NavLink>
-        <NavLink to="/finance/field" className={cls}>Field cash</NavLink>
         <NavLink to="/finance/cashbook" className={cls}>Cash book</NavLink>
         <NavLink to="/finance/cf" className={cls}>Cash flow (CF Zimb)</NavLink>
         <NavLink to="/finance/budget" className={cls}>Budget and actual</NavLink>
@@ -24,7 +23,7 @@ export default function FinancePage() {
       </div>
       <Routes>
         <Route index element={<FinanceOverview />} />
-        <Route path="field" element={<FieldCash />} />
+        <Route path="field" element={<Navigate to="/finance" replace />} />
         <Route path="cashbook" element={<CashBook />} />
         <Route path="cf" element={<CashFlow />} />
         <Route path="budget" element={<BudgetActual />} />

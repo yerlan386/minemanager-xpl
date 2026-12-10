@@ -11,6 +11,7 @@ import { Input } from '../../components/ui/FormField'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { LoadingRecords, LoadError } from '../../components/ui/States'
 import { usd } from './common'
+import { useClosedMonth } from './period'
 import { buildTree, cashFlow, monthsBetween, monthLabel, loadTransactions, r2 } from './cashbook'
 
 const C = { navy: '#0A2E4F', teal: '#1FB5A0', amber: '#F5A003', slate: '#94A3B8', red: '#DC2626' }
@@ -62,8 +63,10 @@ export default function FinanceOverview() {
   const holders = useRows('fin_holder_month', { order: 'period', ascending: true })
   const tree = useMemo(() => buildTree(accounts.rows || [], lang), [accounts.rows, lang])
   const dataMonths = useMemo(() => [...new Set((totals.rows || []).map(t => String(t.period).slice(0, 7)))].sort(), [totals.rows])
+  const closedYm = useClosedMonth()
   const [ym, setYm] = useState('')
-  useEffect(() => { if (!ym && dataMonths.length) setYm(dataMonths[dataMonths.length - 1]) }, [dataMonths, ym])
+  // open on the last closed period (see period.js), not the month still being entered
+  useEffect(() => { if (!ym && closedYm && dataMonths.length) setYm(closedYm) }, [closedYm, dataMonths, ym])
   const [lines, setLines] = useState(null)
   useEffect(() => {
     if (!ym) return

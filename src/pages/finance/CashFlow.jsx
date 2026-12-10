@@ -9,6 +9,7 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { LoadingRecords, LoadError } from '../../components/ui/States'
 import { Table } from '../fleet/common'
 import { usd } from './common'
+import { useClosedMonth } from './period'
 import { buildTree, cashFlow, monthsBetween, monthLabel, loadTransactions, ledgerOf, r2 } from './cashbook'
 
 const amt = v => (v ? usd(v) : '–')
@@ -23,9 +24,11 @@ export default function CashFlow() {
   const [drill, setDrill] = useState(null)
 
   const dataMonths = useMemo(() => [...new Set((totals.rows || []).map(t => String(t.period).slice(0, 7)))].sort(), [totals.rows])
+  // first month with lines up to the last closed period (see period.js)
+  const closedYm = useClosedMonth()
   useEffect(() => {
-    if (!from && dataMonths.length) { setFrom(dataMonths[0]); setTo(dataMonths[dataMonths.length - 1]) }
-  }, [dataMonths, from])
+    if (!from && closedYm && dataMonths.length) { setFrom(dataMonths[0] < closedYm ? dataMonths[0] : closedYm); setTo(closedYm) }
+  }, [dataMonths, from, closedYm])
 
   if (accounts.rows === null || totals.rows === null) return <LoadingRecords />
   if (accounts.err || totals.err) return <LoadError message={accounts.err || totals.err} onRetry={() => { accounts.reload(); totals.reload() }} />

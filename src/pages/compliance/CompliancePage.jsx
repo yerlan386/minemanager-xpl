@@ -2,14 +2,13 @@ import { NotFound } from '../system/SystemPages'
 import { Routes, Route, Link, useLocation, Navigate } from 'react-router-dom'
 import HSEPage from './HSEPage'
 import RegulatoryPage from './RegulatoryPage'
-import ReportsPage from './ReportsPage'
+// Reports (ReportsPage.jsx) is hidden for now; /compliance/reports sends people to Compliance.
 import { useAuth } from '../../context/AuthContext'
 import { can } from '../../lib/roles'
 
 const TABS = [
-  { to: '/compliance',              label: 'HSE',        exact: true, perm: 'hse' },
-  { to: '/compliance/regulatory',   label: 'Regulatory',              perm: 'regulatory' },
-  { to: '/compliance/reports',      label: 'Reports',                 perm: 'reports' }
+  { to: '/compliance',              label: 'HSE',        exact: true, perm: 'hse', also: '/compliance/hse' },
+  { to: '/compliance/regulatory',   label: 'Regulatory',              perm: 'regulatory' }
 ]
 
 function ComplianceNav() {
@@ -18,7 +17,7 @@ function ComplianceNav() {
   return (
     <div className="flex gap-1 bg-gray-100 rounded-xl p-1">
       {TABS.filter(t => can(user, t.perm)).map(t => {
-        const active = t.exact ? loc.pathname === t.to : loc.pathname.startsWith(t.to)
+        const active = (t.exact ? loc.pathname === t.to : loc.pathname.startsWith(t.to)) || (t.also && loc.pathname.startsWith(t.also))
         return (
           <Link key={t.to} to={t.to}
             className={`flex-1 py-2 text-sm font-semibold rounded-xl text-center transition-colors ${
@@ -32,7 +31,7 @@ function ComplianceNav() {
 
 export default function CompliancePage() {
   const { user } = useAuth()
-  if (!['hse', 'regulatory', 'reports'].some(p => can(user, p))) {
+  if (!['hse', 'regulatory'].some(p => can(user, p))) {
     return <div className="text-center py-16 text-gray-500">Access restricted.</div>
   }
   return (
@@ -40,9 +39,9 @@ export default function CompliancePage() {
       <h1 className="text-xl font-bold text-navy">Compliance</h1>
       <ComplianceNav />
       <Routes>
-        <Route index element={can(user, 'hse') ? <HSEPage /> : <Navigate to="reports" replace />} />
+        <Route index element={can(user, 'hse') ? <HSEPage /> : <Navigate to="regulatory" replace />} />
         <Route path="regulatory/*" element={<RegulatoryPage />} />
-        <Route path="reports" element={<ReportsPage />} />
+        <Route path="reports" element={<Navigate to="/compliance" replace />} />
         <Route path="hse/*" element={<HSEPage />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
