@@ -81,10 +81,36 @@ The UI rules live in `src/lib/roles.js`; the database rules in `supabase/harden_
 npm run build
 ```
 
-The `dist/` folder contains the installable PWA. Deploy to:
-- **Netlify** (drag-and-drop the dist folder)
-- **Vercel** (`vercel --prod`)
-- Or any static web host
+The `dist/` folder contains the installable PWA.
+
+### Hosting: Cloudflare Pages (current)
+
+The live app is a Cloudflare Pages project (`minemanager-xpl`) connected to this
+GitHub repo. Every push to `main` deploys to production; other branches and PRs
+get preview URLs.
+
+| Setting | Value |
+|---|---|
+| Framework preset | None (Vite) |
+| Build command | `npm run build` |
+| Output directory | `dist` |
+| Env `NODE_VERSION` | `20` |
+| Env `VITE_SUPABASE_URL` | the Supabase project URL |
+| Env `VITE_SUPABASE_ANON_KEY` | the Supabase publishable (anon) key |
+
+Only public values go in these env vars: Vite bundles every `VITE_*` value into
+the browser. Never add the service role key.
+
+Client routes (e.g. `/shift/production`) work without a redirect rule: Pages
+serves `index.html` for unknown paths when the build has no `404.html`.
+`public/_headers` keeps `sw.js` and `index.html` uncached so installed PWAs
+pick up new deploys.
+
+After moving hosts, add the new site URL in Supabase under
+Authentication > URL Configuration (Site URL / Redirect URLs) if password
+reset or magic links are used.
+
+`netlify.toml` is kept for the old Netlify site until it is shut down.
 
 Once deployed, users can install it to their home screen on Android/iOS.
 
