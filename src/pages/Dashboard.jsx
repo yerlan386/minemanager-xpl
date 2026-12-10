@@ -219,13 +219,13 @@ export default function Dashboard() {
             </Link>
           )}
 
-          {can(user, 'reports') && <Link to="/compliance/reports" className="card flex items-center gap-3 hover:border-navy hover:shadow-md transition-all border-2 border-transparent">
+          {can(user, 'hse') && <Link to="/compliance/hse" className="card flex items-center gap-3 hover:border-navy hover:shadow-md transition-all border-2 border-transparent">
             <div className="w-10 h-10 rounded-xl bg-navy/10 flex items-center justify-center">
               <ClipboardList size={20} className="text-navy" />
             </div>
             <div>
-              <p className="font-semibold text-sm text-navy">Reports</p>
-              <p className="text-xs text-gray-600">Generate PDFs</p>
+              <p className="font-semibold text-sm text-navy">HSE</p>
+              <p className="text-xs text-gray-600">Incidents and safety</p>
             </div>
           </Link>}
         </div>

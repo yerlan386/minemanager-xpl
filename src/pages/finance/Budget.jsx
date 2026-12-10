@@ -1,7 +1,7 @@
 // Budget against actual, costs with drill-down, commitments, unpaid invoices, income,
 // monthly result, month close and export. Totals come from the server views.
 import { useEffect, useMemo, useState } from 'react'
-import { differenceInDays, format, parseISO, subMonths } from 'date-fns'
+import { differenceInDays, format, parseISO } from 'date-fns'
 import { Download, Lock } from 'lucide-react'
 import { useRows } from '../../hooks/useRows'
 import { opsInsert, opsUpdate, opsRpc } from '../../lib/ops'
@@ -9,19 +9,22 @@ import { NumberInput, Input } from '../../components/ui/FormField'
 import { Badge } from '../../components/ui/Badge'
 import { LoadingRecords, SuccessBanner } from '../../components/ui/States'
 import { ErrorBox, Table, num, fmt } from '../fleet/common'
+import { useClosedMonth } from './period'
 import { useMoneyRole, useSettings, usd, moneyColor, downloadCsv } from './common'
 
 const monthEnd = m => format(new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0), 'yyyy-MM-dd')
 
 function useMonthCosts(month) {
   const costs = useRows('cost_entries', { order: 'date' })
-  const rows = (costs.rows || []).filter(c => c.date && c.date >= `${month}-01` && c.date <= monthEnd(month))
+  const rows = month ? (costs.rows || []).filter(c => c.date && c.date >= `${month}-01` && c.date <= monthEnd(month)) : []
   return { ...costs, month: rows }
 }
 
 export function BudgetActual() {
   const { isManager, isFinance } = useMoneyRole()
-  const [month, setMonth] = useState(format(new Date(), 'yyyy-MM'))
+  const closedYm = useClosedMonth()
+  const [month, setMonth] = useState('')
+  useEffect(() => { if (!month && closedYm) setMonth(closedYm) }, [closedYm, month])
   const cats = useRows('cost_categories', { order: 'sort', ascending: true })
   const budgets = useRows('budgets', { order: 'month' })
   const costs = useMonthCosts(month)
@@ -49,7 +52,7 @@ export function BudgetActual() {
   }
   return (
     <div className="space-y-3">
-      <div className="flex items-end gap-3"><Input label="Month" type="month" value={month} onChange={e => setMonth(e.target.value)} />
+      <div className="flex items-end gap-3"><Input label="Month" type="month" value={month} onChange={e => e.target.value && setMonth(e.target.value)} />
         <p className="text-sm text-gray-600 pb-3">Operating costs only. Set-up costs show in the monthly result.</p></div>
       <SuccessBanner>{ok}</SuccessBanner><ErrorBox>{err}</ErrorBox>
       <Table head={['Category', { l: 'Budget', r: 1 }, { l: 'Actual', r: 1 }, { l: 'Variance', r: 1 }, { l: '%', r: 1 }, 'Finance comment', '']}
@@ -85,7 +88,9 @@ function EntryList({ rows }) {
 
 export function MonthResult() {
   const { isManager, isFinance } = useMoneyRole()
-  const [month, setMonth] = useState(format(subMonths(new Date(), 0), 'yyyy-MM'))
+  const closedYm = useClosedMonth()
+  const [month, setMonth] = useState('')
+  useEffect(() => { if (!month && closedYm) setMonth(closedYm) }, [closedYm, month])
   const [sum, setSum] = useState(null); const [err, setErr] = useState(''); const [ok, setOk] = useState(''); const [note, setNote] = useState('')
   const closed = useRows('finance_month_close', { order: 'month' })
   const costs = useMonthCosts(month)
@@ -96,6 +101,7 @@ export function MonthResult() {
   const cats = useRows('cost_categories', { order: 'sort', ascending: true })
   useEffect(() => {
     setSum(null); setErr('')
+    if (!month) return
     opsRpc('finance_month_summary', { p_month: `${month}-01` }).then(r => setSum(r?.[0] || null)).catch(e => setErr(e.message))
   }, [month])
   const isClosed = (closed.rows || []).some(c => c.month === `${month}-01`)
@@ -114,7 +120,7 @@ export function MonthResult() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
-        <Input label="Month" type="month" value={month} onChange={e => setMonth(e.target.value)} />
+        <Input label="Month" type="month" value={month} onChange={e => e.target.value && setMonth(e.target.value)} />
         {isClosed ? <Badge color="gray" className="mb-3"><Lock size={12} className="inline" /> Closed: only correcting entries</Badge> : null}
         <button onClick={exportMonth} className="btn-outline gap-1.5 text-sm mb-1" disabled={!costs.month.length}><Download size={16} /> Export costs (CSV)</button>
       </div>

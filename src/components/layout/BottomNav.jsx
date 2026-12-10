@@ -8,7 +8,7 @@ const NAV = [
   { to: '/shift',       icon: Pickaxe,       label: 'Shift',      perm: ['shift'] },
   { to: '/hr',          icon: Users,         label: 'HR',         perm: ['hr_full', 'onboard', 'training'] },
   { to: '/operations',  icon: Wrench,        label: 'Operations', perm: ['operations', 'procurement_request'] },
-  { to: '/compliance',  icon: ClipboardList, label: 'Compliance', perm: ['hse', 'regulatory', 'reports'] },
+  { to: '/compliance',  icon: ClipboardList, label: 'Compliance', perm: ['hse', 'regulatory'] },
   { to: '/fleet',       icon: Truck,         label: 'Fleet',      perm: ['equipment'], fill: true },
   { to: '/earthmoving', icon: Mountain,      label: 'Earthmoving', perm: ['earthmoving'], fill: true },
   { to: '/finance',     icon: Banknote,      label: 'Finance',    perm: ['finance'], fill: true },
