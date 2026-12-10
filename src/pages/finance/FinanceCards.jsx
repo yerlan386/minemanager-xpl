@@ -25,7 +25,7 @@ export default function FinanceCards() {
     <div>
       <h2 className="text-sm font-bold text-gray-700 uppercase tracking-wide mb-3">Finance</h2>
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        {card('/finance', 'Field cash balance', floats.rows ? usd(cash) : '…', `${(floats.rows || []).length} float(s)`)}
+        {card('/finance/field', 'Field cash balance', floats.rows ? usd(cash) : '…', `${(floats.rows || []).length} float(s)`)}
         {card('/finance/budget', 'This month: actual / budget', sum ? usd(sum.operating_costs) : '…', budget ? `of ${usd(budget)} budget` : 'no budget set')}
         {card('/finance/month', 'Unpaid invoices', usd(unpaid.reduce((s, p) => s + Number(p.invoice_amount || 0), 0)), `${unpaid.length} purchase invoice(s)`)}
         {card('/operations/purchasing', 'Open purchase orders', usd(openPo.reduce((s, p) => s + Number(p.order_amount || 0), 0)), `${openPo.length} order(s)`)}
