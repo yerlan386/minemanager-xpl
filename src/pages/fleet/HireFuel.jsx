@@ -10,8 +10,9 @@ import { Badge } from '../../components/ui/Badge'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { LoadingRecords, LoadError, SuccessBanner } from '../../components/ui/States'
 import { useFleetRole, ErrorBox, statusColor, num, fmt, money, Table } from './common'
+import { contractorOf, fuelPaidBy, sumBy } from './tracker'
 
-export function Hire() {
+export function Hire({ part = 'all' } = {}) {
   const { isManager, isFinance, canWrite } = useFleetRole()
   const canInvoice = isManager || isFinance
   const eq = useRows('equipment', { order: 'id', ascending: true })
@@ -54,7 +55,7 @@ export function Hire() {
     <div className="space-y-4">
       <SuccessBanner>{ok}</SuccessBanner><ErrorBox>{err}</ErrorBox>
       {inv.err && <LoadError message={inv.err} onRetry={inv.reload} />}
-      <section className="space-y-3">
+      {part !== 'contractors' &&       <section className="space-y-3">
         <div className="flex items-center"><h3 className="font-bold text-navy flex-1">Hire invoices</h3>
           {canInvoice && !n && <button onClick={() => setN({ equipment_id: '', invoice_no: '', period_from: '', period_to: '', invoice_amount: '', explanation: '' })} className="btn-primary gap-1.5 text-sm"><Plus size={16} /> Record invoice</button>}</div>
         {n && (
@@ -99,9 +100,9 @@ export function Hire() {
               </tr>) })}
           </Table>
         )}
-      </section>
+      </section>}
 
-      <section className="space-y-3">
+      {part !== 'invoices' && <section className="space-y-3">
         <div className="flex items-center"><h3 className="font-bold text-navy flex-1">Contractors</h3>
           {canWrite && !c && <button onClick={() => setC({ company: '', contact: '', phone: '', work_type: '', rate: '', rate_unit: 'Hour', contract_start: '', contract_end: '', notes: '' })} className="btn-outline gap-1.5 text-sm"><Plus size={16} /> Add contractor</button>}</div>
         {c && <div className="card space-y-3"><div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -122,7 +123,7 @@ export function Hire() {
               <td className="p-2 text-xs">{eq.rows.filter(m => m.contractor === k.company).map(m => m.id).join(', ') || '—'}</td></tr>)}
           </Table>
         )}
-      </section>
+      </section>}
     </div>
   )
 }
@@ -170,11 +171,13 @@ export function Fuel() {
     if (!d.equipment_id) e.equipment_id = 'Pick the machine, generator or pump.'
     if (!d.date) e.date = 'Date is required.'; else if (d.date > today()) e.date = 'Date cannot be in the future.'
     if (!(Number(d.litres) > 0)) e.litres = 'Litres must be above zero.'
-    else if (Number(d.litres) > balance) e.litres = `Only ${fmt(balance)} L in the tank.`
+    else if (d.paid_by !== 'Contractor' && Number(d.litres) > balance) e.litres = `Only ${fmt(balance)} L in the tank. Fuel the contractor paid for does not come from the tank: set Fuel paid by to Contractor.`
+    if (d.price !== '' && d.price != null && !(Number(d.price) > 0)) e.price = 'Price per litre must be more than zero.'
     if (d.meter_reading !== '' && d.meter_reading != null && Number(d.meter_reading) < 0) e.meter_reading = 'Cannot be negative.'
     setErrs(e); if (Object.keys(e).length) return
     run(() => opsInsert('fuel_log', { equipment_id: d.equipment_id, date: d.date, litres: Number(d.litres), meter_reading: num(d.meter_reading), fuelled_by: d.fuelled_by || null,
-      issued_at: d.time ? new Date(`${d.date}T${d.time}`).toISOString() : null, paid_by: 'Mine' }), 'Fuel issue recorded.')
+      issued_at: d.time ? new Date(`${d.date}T${d.time}`).toISOString() : null, paid_by: d.paid_by || 'Mine',
+      price_per_litre: d.price === '' || d.price == null ? null : Number(d.price), notes: (d.notes || '').trim() || null }), 'Fuel issue recorded.')
   }
   function saveDip() {
     const e = {}
@@ -183,7 +186,9 @@ export function Fuel() {
     setErrs(e); if (Object.keys(e).length) return
     run(() => opsInsert('fuel_dips', { date: d.date, measured_l: Number(d.measured_l), explanation: d.explanation || null }), 'Dip recorded and reconciled.')
   }
-  const issueQty = Number(d.litres) > 0 && lastPrice ? Number(d.litres) * lastPrice : null
+  const usePrice = d.price !== '' && d.price != null ? Number(d.price) : lastPrice
+  const issueQty = Number(d.litres) > 0 && usePrice ? Number(d.litres) * usePrice : null
+  const byId = Object.fromEntries(eq.rows.map(m => [m.id, m]))
 
   return (
     <div className="space-y-4">
@@ -205,18 +210,23 @@ export function Fuel() {
       {dips.rows.some(x => x.over_limit && !x.explanation) && <div className="rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
         Fuel gap over the limit on {dips.rows.filter(x => x.over_limit && !x.explanation).map(x => `${x.date} (${fmt(x.gap_l)} L)`).join(', ')}. Manager and Finance must explain it.</div>}
       <div className="flex flex-wrap gap-2">
-        {canWrite && <button onClick={() => { setMode('issue'); setD({ date: today(), equipment_id: '', litres: '', meter_reading: '', fuelled_by: '', time: '' }); setErrs({}) }} className="btn-primary gap-1.5"><Plus size={16} /> Fuel issue</button>}
+        {canWrite && <button onClick={() => { setMode('issue'); setD({ date: today(), equipment_id: '', litres: '', meter_reading: '', fuelled_by: '', time: '', paid_by: 'Mine', price: '', notes: '' }); setErrs({}) }} className="btn-primary gap-1.5"><Plus size={16} /> Fuelling</button>}
         {(canWrite || isFinance) && <button onClick={() => { setMode('delivery'); setD({ date: today(), supplier: '', litres: '', price_per_litre: '', dip_before_l: '', dip_after_l: '', note_no: '', photo: [] }); setErrs({}) }} className="btn-outline gap-1.5"><Plus size={16} /> Delivery</button>}
         {canWrite && <button onClick={() => { setMode('dip'); setD({ date: today(), measured_l: '', explanation: '' }); setErrs({}) }} className="btn-outline gap-1.5"><Plus size={16} /> Daily dip</button>}
       </div>
-      {mode === 'issue' && <div className="card space-y-3"><h3 className="font-bold text-navy">Fuel issue</h3>
+      {mode === 'issue' && <div className="card space-y-3"><h3 className="font-bold text-navy">Fuelling</h3>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          <Select label="Machine, generator or pump" required placeholder="Pick" options={eq.rows.map(m => ({ value: m.id, label: `${m.id} · ${m.type}` }))} value={d.equipment_id} onChange={e => setD(p => ({ ...p, equipment_id: e.target.value }))} error={errs.equipment_id} />
+          <Select label="Machine, generator or pump" required placeholder="Pick" options={eq.rows.map(m => ({ value: m.id, label: `${m.id} · ${m.type}` }))} value={d.equipment_id} onChange={e => setD(p => ({ ...p, equipment_id: e.target.value, paid_by: byId[e.target.value]?.fuel_by === 'Contractor' ? 'Contractor' : 'Mine' }))} error={errs.equipment_id} />
           <Input label="Date" type="date" required max={today()} value={d.date} onChange={e => setD(p => ({ ...p, date: e.target.value }))} error={errs.date} />
           <Input label="Time" type="time" value={d.time} onChange={e => setD(p => ({ ...p, time: e.target.value }))} />
-          <NumberInput label="Litres" suffix="L" required value={d.litres} onChange={e => setD(p => ({ ...p, litres: e.target.value }))} error={errs.litres} hint={issueQty ? `Cost ${money(issueQty)} at ${money(lastPrice)}/L` : undefined} />
+          <NumberInput label="Litres" suffix="L" required value={d.litres} onChange={e => setD(p => ({ ...p, litres: e.target.value }))} error={errs.litres} hint={issueQty ? `Fuel cost ${money(issueQty)} at ${money(usePrice)}/L` : undefined} />
+          <Select label="Fuel paid by" options={['Mine', 'Contractor']} value={d.paid_by} onChange={e => setD(p => ({ ...p, paid_by: e.target.value }))}
+            hint={d.paid_by === 'Contractor' ? 'Not taken from the mine tank; shown for the record.' : "Counts towards the contractor's account."} />
+          <NumberInput label="Price per litre" prefix="$" step="0.001" value={d.price} onChange={e => setD(p => ({ ...p, price: e.target.value }))} error={errs.price}
+            hint={lastPrice ? `Leave blank to use the last delivery price ${money(lastPrice)}` : 'No delivery price yet: type the price'} />
           <NumberInput label="Hour-meter" value={d.meter_reading} onChange={e => setD(p => ({ ...p, meter_reading: e.target.value }))} error={errs.meter_reading} />
-          <Input label="Operator" value={d.fuelled_by} onChange={e => setD(p => ({ ...p, fuelled_by: e.target.value }))} />
+          <Input label="Fuelled by (name)" value={d.fuelled_by} onChange={e => setD(p => ({ ...p, fuelled_by: e.target.value }))} />
+          <Input label="Notes" value={d.notes} onChange={e => setD(p => ({ ...p, notes: e.target.value }))} />
         </div><div className="flex gap-2"><button onClick={saveIssue} className="btn-primary flex-1">Save issue</button><button onClick={() => setMode(null)} className="btn-outline">Cancel</button></div></div>}
       {mode === 'delivery' && <div className="card space-y-3"><h3 className="font-bold text-navy">Fuel delivery</h3>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -252,12 +262,17 @@ export function Fuel() {
           {del.rows.map(x => <tr key={x.id} className="border-t"><td className="p-2">{x.date}</td><td className="p-2">{x.supplier}</td><td className="p-2 text-right">{fmt(x.litres)}</td>
             <td className="p-2 text-right">{money(x.price_per_litre)}</td><td className="p-2 text-right font-semibold">{money(x.total)}</td><td className="p-2">{fmt(x.dip_before_l)} → {fmt(x.dip_after_l)}</td></tr>)}
         </Table>}
-      <h3 className="font-bold text-navy">Issues</h3>
-      {iss.rows.length === 0 ? <EmptyState title="No fuel issues yet" /> :
-        <Table head={['Date', 'Machine', 'Operator', { l: 'Litres', r: 1 }, { l: 'Meter', r: 1 }, { l: 'Cost', r: 1 }, 'Source']}>
-          {iss.rows.map(x => <tr key={x.id} className="border-t"><td className="p-2">{x.date}</td><td className="p-2">{x.equipment_id}</td><td className="p-2">{x.fuelled_by || '—'}</td>
-            <td className="p-2 text-right">{fmt(x.litres)}</td><td className="p-2 text-right">{fmt(x.meter_reading)}</td><td className="p-2 text-right">{money(x.cost)}</td>
-            <td className="p-2 text-xs">{x.source_log_id ? 'Machine log' : x.notes || 'Fuel screen'}</td></tr>)}
+      <h3 className="font-bold text-navy">Fuel log</h3>
+      {iss.rows.length === 0 ? <EmptyState title="No fuellings yet" description="Record every fuelling: litres, price per litre, and who paid for the fuel." /> :
+        <Table exportName="fuel-log" head={['Date', 'Equipment ID', 'Type', 'Contractor / owner', { l: 'Litres issued', r: 1 }, { l: 'Price per litre', r: 1 }, { l: 'Fuel cost', r: 1 }, 'Fuel paid by',
+          { l: 'Hour meter / odometer', r: 1 }, 'Fuelled by', 'Notes']}
+          foot={<tfoot><tr className="border-t font-semibold bg-slate"><td className="p-2" colSpan={4}>TOTALS</td><td className="p-2 text-right">{fmt(sumBy(iss.rows, 'litres'))}</td><td />
+            <td className="p-2 text-right">{money(sumBy(iss.rows, 'cost'))}</td><td colSpan={4} /></tr></tfoot>}>
+          {iss.rows.map(x => { const m = byId[x.equipment_id]; return <tr key={x.id} className="border-t"><td className="p-2 whitespace-nowrap">{x.date}</td><td className="p-2">{x.equipment_id}</td>
+            <td className="p-2">{m?.type || '—'}</td><td className="p-2">{contractorOf(m)}</td>
+            <td className="p-2 text-right">{fmt(x.litres)}</td><td className="p-2 text-right">{x.price_per_litre != null ? money(x.price_per_litre) : '—'}</td><td className="p-2 text-right font-semibold">{money(x.cost)}</td>
+            <td className="p-2">{fuelPaidBy(x)}</td><td className="p-2 text-right">{fmt(x.meter_reading)}</td><td className="p-2">{x.fuelled_by || '—'}</td>
+            <td className="p-2 text-xs">{x.source_log_id ? 'From hour log' : x.notes || ''}</td></tr> })}
         </Table>}
     </div>
   )
