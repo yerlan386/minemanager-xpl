@@ -1,21 +1,21 @@
 import { NavLink, useLocation } from 'react-router-dom'
-import { Banknote, Home, Pickaxe, Users, Wrench, ClipboardList, Lock, LogOut, UserCog, GanttChart, History, ShieldCheck, Mountain, Truck } from 'lucide-react'
+import { Banknote, Home, Pickaxe, Users, Wrench, Lock, LogOut, UserCog, GanttChart, History, ShieldCheck, Mountain, Truck } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { can } from '../../lib/roles'
 import { Logo } from '../brand/Brand'
 
 const NAV = [
   { to: '/',           icon: Home,          label: 'Dashboard' },
+  { to: '/plan',       icon: GanttChart,    label: 'Start-up plan', perm: ['planning'] },
   { to: '/shift',      icon: Pickaxe,       label: 'Shift',      perm: ['shift'] },
   { to: '/hr',         icon: Users,         label: 'HR',         perm: ['hr_full', 'onboard', 'training'] },
   { to: '/earthmoving', icon: Mountain,     label: 'Earthmoving', perm: ['earthmoving'] },
   { to: '/fleet',      icon: Truck,         label: 'Yellow fleet', perm: ['equipment'] },
   { to: '/operations', icon: Wrench,        label: 'Operations', perm: ['operations', 'procurement_request'] },
   { to: '/finance',    icon: Banknote,      label: 'Finance',    perm: ['finance'] },
-  { to: '/compliance', icon: ClipboardList, label: 'Compliance', perm: ['hse', 'regulatory'] },
+  // Compliance hidden for now (Earl, 2026-12-10); the /compliance routes still work.
   // Reports hidden for now (Earl, 2026-12-10); HSE takes its place.
-  { to: '/compliance/hse', icon: ShieldCheck, label: 'HSE', perm: ['hse'] },
-  { to: '/plan',       icon: GanttChart,    label: 'Start-up plan', perm: ['planning'] }
+  { to: '/compliance/hse', icon: ShieldCheck, label: 'HSE', perm: ['hse'] }
 ]
 
 export function Sidebar() {
