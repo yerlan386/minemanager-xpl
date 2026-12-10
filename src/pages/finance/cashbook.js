@@ -119,7 +119,10 @@ export function parsePaste(text, accounts, opts) {
     if (!v.item && !v.cash_in && !v.cash_out) return
     if (/^total/i.test(v.description || '') && !v.item) return
     const acc = byName[norm(v.item)]
-    const cin = parseAmount(v.cash_in), cout = parseAmount(v.cash_out)
+    let cin = parseAmount(v.cash_in), cout = parseAmount(v.cash_out), corr = false
+    // A minus amount in the sheet reverses a line: book it on the other side as a correction.
+    if (cout < 0) { cin = (cin || 0) - cout; cout = 0; corr = true }
+    if (cin < 0) { cout = (cout || 0) - cin; cin = 0; corr = true }
     const date = parseDate(v.date)
     const errs = []
     if (!date) errs.push(`date "${v.date || ''}" not understood`)
@@ -133,7 +136,7 @@ export function parsePaste(text, accounts, opts) {
     const t = {
       ledger: opts.ledger, channel: ledger.channel, txn_date: date, account_code: acc.code,
       description: v.description || acc.name_en, project: v.project || opts.project || 'Njeni',
-      cash_in: r2(cin), cash_out: r2(cout),
+      cash_in: r2(cin), cash_out: r2(cout), is_correction: corr,
       employee: opts.ledger === 'bank' ? null : (v.employee || opts.employee || null),
       receipt: /^y/i.test(v.receipt || '') ? 'Yes' : /^n/i.test(v.receipt || '') ? 'No' : null,
       notes: v.notes || null, purpose_ru: v.purpose_ru || null, category_ru: v.category_ru || null, question: v.question || null,

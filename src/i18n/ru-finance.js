@@ -1,5 +1,16 @@
 // Russian text for the Finance cash book and the CF Zimb cash-flow statement (Dec 2026).
 export const financeExact = {
+  // main page summary and graphs
+  Summary: 'Сводка', 'Field cash': 'Подотчётные средства', Month: 'Месяц',
+  'Cash on hand': 'Наличные на руках', 'Bank balance': 'Остаток в банке', Received: 'Поступило', Spent: 'Израсходовано',
+  'Net cash flow': 'Чистый денежный поток', 'First month': 'Первый месяц', 'Closing balance': 'Остаток на конец',
+  'Money in and out by month': 'Поступления и расходы по месяцам', 'Bars: received and spent. Line: cash and bank at month end.': 'Столбцы: поступило и израсходовано. Линия: наличные и банк на конец месяца.',
+  'Spending by group': 'Расходы по группам', 'CF Zimb groups, cash and bank together. Imprest is cash handed from one holder to another.': 'Группы CF Zimb, наличные и банк вместе. Подотчёт – наличные, переданные от одного держателя другому.',
+  'Cash held by each person': 'Наличные у каждого сотрудника', 'Summary report': 'Сводный отчёт', 'Short CF Zimb. Open Cash flow (CF Zimb) for every line.': 'Краткий CF Zimb. Все строки – в разделе «Движение денежных средств (CF Zimb)».',
+  Line: 'Строка', 'Share of spending': 'Доля расходов',
+  'Receipts for employee spending': 'Чеки по расходам сотрудников', 'Open the Cash book': 'Открыть кассовую книгу',
+  'Largest payments': 'Крупнейшие платежи', 'No spending yet.': 'Расходов пока нет.', 'No cash held.': 'Наличных на руках нет.',
+  'The summary and graphs fill in from the lines in the Cash book.': 'Сводка и графики заполняются из строк кассовой книги.',
   // tabs and titles
   'Cash book': 'Кассовая книга', 'Cash flow (CF Zimb)': 'Движение денежных средств (CF Zimb)',
   'New cash book line': 'Новая строка кассовой книги', 'Edit line': 'Изменить строку', 'Delete this line?': 'Удалить эту строку?',
@@ -49,6 +60,21 @@ export const financeExact = {
 }
 
 export const financeTemplates = [
+  ['Figures for {} come from the Cash book and add up the same way as the CF Zimb statement.', 'Данные за {} взяты из кассовой книги и сложены так же, как в отчёте CF Zimb.'],
+  ['End of {}', 'На конец {}'],
+  ['{} vs {}', '{} к {}'],
+  ['Opening {} → closing {}', 'Начало {} → конец {}'],
+  ['Where the money went in {}', 'На что ушли деньги: {}'],
+  ['Top budget items. Operating costs are {} of {} spent.', 'Крупнейшие статьи. Операционные расходы – {} из {} израсходованных.'],
+  ['Balance at the end of {}. Unassigned is cash received with no holder named.', 'Остаток на конец {}. «Не указан» – поступления без указанного получателя.'],
+  ['Summary report – {}', 'Сводный отчёт – {}'],
+  ['Check is {}: opening + received − spent does not equal closing.', 'Проверка {}: начало + поступило − израсходовано не равно остатку на конец.'],
+  ['Cash spent by employees in {} and how much of it has a receipt.', 'Наличные, потраченные сотрудниками за {}, и какая часть подтверждена чеками.'],
+  ['With receipt: {} ({}%)', 'С чеком: {} ({}%)'],
+  ['No receipt: {} on {} lines', 'Без чека: {} (строк: {})'],
+  ['No employee spending in {}.', 'Нет расходов сотрудников за {}.'],
+  ['The biggest single lines in {}.', 'Самые крупные отдельные строки за {}.'],
+  ['Nothing spent in {}.', 'Нет расходов за {}.'],
   ['Opening {} · in {} · out {}', 'Начало {} · приход {} · расход {}'],
   ['{} lines ready · cash in {} · cash out {} · months {}', 'Готово строк: {} · приход {} · расход {} · месяцы {}'],
   ['{} of them are already in the cash book and will be skipped.', 'Из них {} уже есть в кассовой книге и будут пропущены.'],
