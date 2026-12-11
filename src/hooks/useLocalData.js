@@ -4,11 +4,23 @@ import { dbSelect, dbUpsert, dbDelete } from '../lib/supabase'
 export function useLocalData(table, filters = {}) {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
 
+  // A failed read keeps the last rows and reports the error, so a load problem never looks like an empty table.
   const load = useCallback(async () => {
     setLoading(true)
-    const { data } = await dbSelect(table, filters)
-    setRows(data || [])
+    try {
+      const { data, error: e } = await dbSelect(table, filters)
+      if (e) {
+        console.error(`[useLocalData] select failed on "${table}":`, e.message)
+        setError(e.message || 'Could not load')
+      } else {
+        setRows(data || [])
+        setError(null)
+      }
+    } catch (e) {
+      setError(e.message || 'Could not load')
+    }
     setLoading(false)
   }, [table, JSON.stringify(filters)])
 
@@ -30,5 +42,5 @@ export function useLocalData(table, filters = {}) {
     setRows(r => r.filter(x => x.id !== id))
   }
 
-  return { rows, loading, upsert, remove, reload: load }
+  return { rows, loading, error, upsert, remove, reload: load }
 }
