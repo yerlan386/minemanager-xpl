@@ -418,7 +418,7 @@ function ProductionForm() {
         <div>
           <p className="form-label">Work areas (blocks)</p>
           <div className="flex flex-wrap gap-2">
-            {blocks.length === 0 && <p className="text-sm text-gray-600">No blocks yet. The Manager adds them in Gold Room → Blocks & scales, or Engineer under Volumes.</p>}
+            {blocks.length === 0 && <p className="text-sm text-gray-600">No blocks yet. The Manager or Engineer adds them in Earthmoving → Blocks.</p>}
             {blocks.map(b => {
               const on = (form.work_area_block_ids || []).includes(b.id)
               return <button key={b.id} type="button" aria-pressed={on} onClick={() => update({ work_area_block_ids: on ? form.work_area_block_ids.filter(x => x !== b.id) : [...(form.work_area_block_ids || []), b.id] })}

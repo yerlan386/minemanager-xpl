@@ -4,6 +4,7 @@ import { format } from 'date-fns'
 import { CheckCircle2, Circle, AlertTriangle, AlertOctagon, Plus, ClipboardList, ShoppingCart, Lock, GanttChart } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import FinanceCards from './finance/FinanceCards'
+import { EarthmovingDashboardCards } from './earthmoving/EarthmovingKpis'
 import { AlertsPanel } from '../components/dashboard/AlertsPanel'
 import { RoleCards } from '../components/dashboard/RoleCards'
 import { can } from '../lib/roles'
@@ -157,6 +158,8 @@ export default function Dashboard() {
       </div>
 
       <AlertsPanel key={alerts.length} extra={alerts} />
+
+      {can(user, 'earthmoving') && <EarthmovingDashboardCards />}
 
       {/* Role cards (server-computed, same numbers as the lists) */}
       {user?.role !== 'Finance' && <RoleCards />}
