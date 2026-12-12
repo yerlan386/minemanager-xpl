@@ -2,6 +2,7 @@
 // (dashboard cards, alerts, report lines). `phrases` are replaced inside longer text.
 
 export const extraExact = {
+  Weeks: 'Недели', Months: 'Месяцы', 'Loading the plan…': 'Загрузка плана…', 'Try again': 'Повторить',
   day: 'день', night: 'ночь', log: 'журнал', late: 'опаздывает', differs: 'отличается', out: 'выселить',
   milestone: 'веха', deadline: 'крайний срок', today: 'сегодня', 'person-nights': 'человеко-ночей',
   red: 'красный', amber: 'жёлтых', Fleet: 'Техника', Licences: 'Лицензии', Approvals: 'Одобрения',

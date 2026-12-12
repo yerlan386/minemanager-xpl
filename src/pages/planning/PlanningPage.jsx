@@ -34,7 +34,7 @@ export default function PlanningPage() {
   const { user } = useAuth()
   const canEdit = can(user, 'planning_edit')
   const canDelete = can(user, 'users')
-  const { rows: tasks, upsert, remove } = useLocalData('plan_tasks')
+  const { rows: tasks, loading, error: loadError, upsert, remove, reload } = useLocalData('plan_tasks')
   const staff = useStaff()
   const [zoom, setZoom] = useState('Week')
   const [who, setWho] = useState('')
@@ -186,7 +186,7 @@ export default function PlanningPage() {
       <div className="flex gap-2 flex-wrap items-center">
         <div className="flex gap-1 bg-gray-100 rounded-xl p-1">
           {Object.keys(ZOOM).map(z => (
-            <button key={z} onClick={() => setZoom(z)} className={`px-3 py-1 text-sm rounded-lg font-semibold ${zoom === z ? 'bg-white text-navy shadow-sm' : 'text-gray-500'}`}>{z}s</button>
+            <button key={z} onClick={() => setZoom(z)} className={`px-3 py-1 text-sm rounded-lg font-semibold ${zoom === z ? 'bg-white text-navy shadow-sm' : 'text-gray-500'}`}>{z === 'Week' ? 'Weeks' : 'Months'}</button>
           ))}
         </div>
         <select className="form-select w-auto text-sm" value={who} onChange={e => setWho(e.target.value)}>
@@ -200,7 +200,16 @@ export default function PlanningPage() {
           className="text-sm text-navy font-semibold flex items-center gap-1"><CalendarDays size={16} /> Today</button>
       </div>
 
-      {!tasks.length ? (
+      {loadError && (
+        <div className="card border border-red-200 bg-red-50 text-sm text-red-700 flex items-center justify-between gap-2">
+          <span>Could not load the plan from the server: {loadError}. Nothing has been deleted.</span>
+          <button onClick={reload} className="btn-outline text-sm shrink-0">Try again</button>
+        </div>
+      )}
+
+      {!tasks.length && (loading || loadError) ? (
+        loadError ? null : <div className="card text-center py-12 text-gray-500">Loading the plan…</div>
+      ) : !tasks.length ? (
         <div className="card text-center py-12 text-gray-500">
           <p className="font-semibold text-navy">No plan yet</p>
           <p className="text-sm mt-1">{canEdit ? 'Start with a phase (e.g. "Site establishment"), then add tasks and milestones under it.' : 'The Manager has not added the plan yet.'}</p>
