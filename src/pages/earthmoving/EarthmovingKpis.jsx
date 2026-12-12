@@ -1,11 +1,8 @@
 // Earthmoving KPIs: topsoil (stripping) and gravel moved today, this week,
 // this month and since the first entry, plus month pace and totals by block.
-// Used at the top of the Earthmoving page and (compact) on the Dashboard.
+// Used at the top of the Earthmoving page; the Dashboard panel reuses earthmovingKpis().
 import { useMemo } from 'react'
-import { Link } from 'react-router-dom'
 import { format, startOfWeek, startOfMonth, parseISO, differenceInCalendarDays } from 'date-fns'
-import { Mountain } from 'lucide-react'
-import { useRows } from '../../hooks/useRows'
 import { m3 } from '../../lib/ops'
 
 const n0 = v => Number(v || 0)
@@ -103,28 +100,6 @@ export function EarthmovingKpis({ rows }) {
           </ul>
           <p className="text-xs text-gray-600 mt-2"><span className="inline-block w-2 h-2 rounded-full bg-navy mr-1" />Topsoil <span className="inline-block w-2 h-2 rounded-full bg-alert ml-3 mr-1" />Gravel</p>
         </div>)}
-    </section>
-  )
-}
-
-/** Compact earthmoving card row for the Dashboard (loads its own rows). */
-export function EarthmovingDashboardCards() {
-  const list = useRows('earthmoving_entries', { order: 'date', select: 'date,section,stripping_m3,gravel_m3' })
-  const k = useMemo(() => earthmovingKpis(list.rows || []), [list.rows])
-  if (list.rows === null || list.err) return null
-  return (
-    <section aria-label="Earthmoving">
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="text-sm font-bold text-gray-600 uppercase tracking-wide flex items-center gap-1.5"><Mountain size={16} /> Earthmoving</h2>
-        <Link to="/earthmoving" className="text-sm font-semibold text-navy hover:underline">Open earthmoving</Link>
-      </div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <PeriodCard label="Today" s={k.today} accent />
-        <PeriodCard label="This week" s={k.week} />
-        <PeriodCard label="This month" s={k.month} />
-        <Stat label="Average per working day (this month)" value={m3(k.perWorkDay)}
-          sub={k.last ? `Last entry ${k.last.date} · ${k.last.section}` : 'No entries yet'} />
-      </div>
     </section>
   )
 }
