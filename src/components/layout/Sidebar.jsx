@@ -1,26 +1,28 @@
-import { NavLink, useLocation } from 'react-router-dom'
-import { Banknote, Home, Pickaxe, Users, Wrench, ClipboardList, Lock, LogOut, UserCog, GanttChart, History, ShieldCheck, Mountain, Truck } from 'lucide-react'
+import { NavLink } from 'react-router-dom'
+import { Banknote, Home, Users, Lock, LogOut, UserCog, GanttChart, History, ShieldCheck, Mountain, Truck, Waves } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { can } from '../../lib/roles'
 import { Logo } from '../brand/Brand'
 
 const NAV = [
   { to: '/',           icon: Home,          label: 'Dashboard' },
-  { to: '/shift',      icon: Pickaxe,       label: 'Shift',      perm: ['shift'] },
+  { to: '/plan',       icon: GanttChart,    label: 'Start-up plan', perm: ['planning'] },
+  // Shift, Operations and Compliance hidden from the menu (Earl, 12 Dec 2026). Their pages and
+  // routes still work (/shift, /operations, /compliance); restore the lines below to show them again:
+  // { to: '/shift',      icon: Pickaxe,       label: 'Shift',      perm: ['shift'] },
+  // { to: '/operations', icon: Wrench,        label: 'Operations', perm: ['operations', 'procurement_request'] },
+  // { to: '/compliance', icon: ClipboardList, label: 'Compliance', perm: ['hse', 'regulatory'] },
   { to: '/hr',         icon: Users,         label: 'HR',         perm: ['hr_full', 'onboard', 'training'] },
   { to: '/earthmoving', icon: Mountain,     label: 'Earthmoving', perm: ['earthmoving'] },
+  { to: '/washing',    icon: Waves,         label: 'Washing',    perm: ['earthmoving'] },
   { to: '/fleet',      icon: Truck,         label: 'Yellow fleet', perm: ['equipment'] },
-  { to: '/operations', icon: Wrench,        label: 'Operations', perm: ['operations', 'procurement_request'] },
   { to: '/finance',    icon: Banknote,      label: 'Finance',    perm: ['finance'] },
-  { to: '/compliance', icon: ClipboardList, label: 'Compliance', perm: ['hse', 'regulatory'] },
   // Reports hidden for now (Earl, 2026-12-10); HSE takes its place.
-  { to: '/compliance/hse', icon: ShieldCheck, label: 'HSE', perm: ['hse'] },
-  { to: '/plan',       icon: GanttChart,    label: 'Start-up plan', perm: ['planning'] }
+  { to: '/compliance/hse', icon: ShieldCheck, label: 'HSE', perm: ['hse'] }
 ]
 
 export function Sidebar() {
   const { user, logout } = useAuth()
-  const { pathname } = useLocation()
   const goldAccess = can(user, 'goldroom')
 
   return (
@@ -45,7 +47,7 @@ export function Sidebar() {
             end={to === '/'}
             className={({ isActive }) =>
               `flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium transition-colors ${
-                isActive && !(to === '/compliance' && pathname.startsWith('/compliance/hse')) ? 'bg-teal text-navy' : 'text-white/70 hover:bg-white/10 hover:text-white'
+                isActive ? 'bg-teal text-navy' : 'text-white/70 hover:bg-white/10 hover:text-white'
               }`
             }
           >

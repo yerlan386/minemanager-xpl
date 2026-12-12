@@ -13,6 +13,7 @@ import AuditHistory from './pages/admin/AuditHistory'
 import FinancePage from './pages/finance/FinancePage'
 import Fleet from './pages/fleet/Fleet'
 import Earthmoving from './pages/earthmoving/Earthmoving'
+import Washing from './pages/washing/Washing'
 import PlanningPage from './pages/planning/PlanningPage'
 import SetPassword from './pages/account/SetPassword'
 import { NotFound, NoAccess } from './pages/system/SystemPages'
@@ -58,6 +59,7 @@ function AppRoutes() {
         <Route path="goldroom/*" element={<RequireAccess perm="goldroom"><GoldRoom /></RequireAccess>} />
         <Route path="finance/*" element={<RequireAccess perm="finance"><FinancePage /></RequireAccess>} />
         <Route path="earthmoving/*" element={<RequireAccess perm="earthmoving"><Earthmoving /></RequireAccess>} />
+        <Route path="washing" element={<RequireAccess perm="earthmoving"><Washing /></RequireAccess>} />
         <Route path="fleet/*" element={<RequireAccess perm="equipment"><Fleet /></RequireAccess>} />
         <Route path="plan" element={<RequireAccess perm="planning"><PlanningPage /></RequireAccess>} />
         <Route path="admin/users" element={<RequireAccess perm="users"><UserManagement /></RequireAccess>} />

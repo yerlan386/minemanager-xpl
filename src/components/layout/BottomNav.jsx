@@ -1,26 +1,25 @@
 import { NavLink } from 'react-router-dom'
-import { Banknote, Home, Pickaxe, Users, Wrench, ClipboardList, Lock, GanttChart, Mountain, Truck } from 'lucide-react'
+import { Banknote, Home, Users, Lock, GanttChart, Mountain, Truck, Waves } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { can } from '../../lib/roles'
 
 const NAV = [
   { to: '/',            icon: Home,          label: 'Dashboard' },
-  { to: '/shift',       icon: Pickaxe,       label: 'Shift',      perm: ['shift'] },
+  { to: '/plan',        icon: GanttChart,    label: 'Plan',       perm: ['planning'] },
+  // Shift, Operations and Compliance hidden from the menu (Earl, 12 Dec 2026); their routes still work.
   { to: '/hr',          icon: Users,         label: 'HR',         perm: ['hr_full', 'onboard', 'training'] },
-  { to: '/operations',  icon: Wrench,        label: 'Operations', perm: ['operations', 'procurement_request'] },
-  { to: '/compliance',  icon: ClipboardList, label: 'Compliance', perm: ['hse', 'regulatory'] },
-  { to: '/fleet',       icon: Truck,         label: 'Fleet',      perm: ['equipment'], fill: true },
   { to: '/earthmoving', icon: Mountain,      label: 'Earthmoving', perm: ['earthmoving'], fill: true },
+  { to: '/washing',     icon: Waves,         label: 'Washing',    perm: ['earthmoving'], fill: true },
+  { to: '/fleet',       icon: Truck,         label: 'Fleet',      perm: ['equipment'], fill: true },
   { to: '/finance',     icon: Banknote,      label: 'Finance',    perm: ['finance'], fill: true },
   // Gold Room only appears for roles that have it and lack one of the others (keeps 5 icons max).
-  { to: '/goldroom',    icon: Lock,          label: 'Gold Room',  perm: ['goldroom'], fill: true },
-  { to: '/plan',        icon: GanttChart,    label: 'Plan',       perm: ['planning'], fill: true }
+  { to: '/goldroom',    icon: Lock,          label: 'Gold Room',  perm: ['goldroom'], fill: true }
 ]
 
 export function BottomNav() {
   const { user } = useAuth()
   let items = NAV.filter(n => !n.perm || n.perm.some(p => can(user, p)))
-  // Keep at most 5 icons: drop optional ones from the end (Plan stays reachable from the Dashboard).
+  // Keep at most 5 icons: drop optional ones from the end.
   while (items.length > 5) {
     const i = items.map(n => !!n.fill).lastIndexOf(true)
     if (i < 0) break

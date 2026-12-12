@@ -1,5 +1,19 @@
 // Russian text for the Earthmoving and Yellow fleet sections (Dec 2026).
 export const fleetEarthExact = {
+  // washing log
+  Washing: 'Промывка', 'New washing entry': 'Новая запись промывки', 'Washing entry': 'Запись промывки', 'Washing entry saved.': 'Запись промывки сохранена.',
+  'Plant start': 'Пуск установки', 'Plant stop': 'Остановка установки', 'Plant run hours': 'Часы работы установки', 'Gravel washed': 'Промыто песков',
+  'Worked out from start and stop': 'Рассчитано по пуску и остановке', 'Or type the hours if you have no times': 'Или введите часы, если нет времени пуска и остановки',
+  'e.g. stopped 1 h for screen repair': 'напр. стояла 1 ч, ремонт грохота', 'Washing rate': 'Производительность промывки',
+  'Plant hours already logged this day': 'Часы установки уже записаны за этот день', 'Days the plant ran': 'Дней работы установки',
+  'No washing entries yet': 'Записей промывки пока нет', 'Record how long the plant ran and how much gravel was washed.': 'Записывайте, сколько работала установка и сколько песков промыто.',
+  Stop: 'Остановка', 'Run hours': 'Часы работы', 'Gravel washed m³': 'Промыто песков м³',
+  'Enter both start and stop times, or neither.': 'Введите и пуск, и остановку, или ни то ни другое.', 'Plant run hours must be 0 to 24.': 'Часы работы установки должны быть от 0 до 24.',
+  'Plant run hours must be 0 to 24': 'Часы работы установки должны быть от 0 до 24',
+  'Plant run hours cannot be more than 24 in one day.': 'Часы работы установки не могут превышать 24 в сутки.', 'Plant run hours cannot be more than 24 in one day': 'Часы работы установки не могут превышать 24 в сутки',
+  'Enter the gravel washed (m³). Use 0 if none.': 'Введите объём промытых песков (м³). Если не было, укажите 0.', 'Gravel washed cannot be negative.': 'Объём промытых песков не может быть отрицательным.',
+  'Enter the plant run time or the gravel washed.': 'Введите время работы установки или объём промытых песков.', 'Enter the plant run time or the gravel washed': 'Введите время работы установки или объём промытых песков',
+  'Enter the gravel washed (m3)': 'Введите объём промытых песков (м³)', 'Gravel washed cannot be negative': 'Объём промытых песков не может быть отрицательным',
   // navigation
   Earthmoving: 'Земляные работы', 'Yellow fleet': 'Жёлтая техника', Fleet: 'Техника', 'Hour log': 'Журнал моточасов', Condition: 'Состояние',
   Payments: 'Платежи', Overview: 'Обзор', 'By section': 'По участкам',
@@ -99,4 +113,6 @@ export const fleetEarthTemplates = [
   ['Leave blank to use the last delivery price {}', 'Оставьте пустым, чтобы взять цену последней поставки {}'],
   ['Fuel cost {} at {}/L', 'Стоимость топлива {} по {}/л'],
   ['Delete the {} entry for {}?', 'Удалить запись {} за {}?'],
+  ['Delete the washing entry for {}?', 'Удалить запись промывки за {}?'],
+  ['{} m³/h', '{} м³/ч'],
 ]
