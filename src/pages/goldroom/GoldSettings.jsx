@@ -1,4 +1,4 @@
-// Blocks (Manager/Engineer), expected grade (Manager), scales and calibration (Goldroom).
+// Blocks are added in Earthmoving → Blocks; here: expected grade (Manager), scales and calibration (Goldroom).
 import { useState } from 'react'
 import { differenceInDays, parseISO } from 'date-fns'
 import { goldSave, goldUpdate } from '../../lib/gold'
@@ -12,19 +12,10 @@ export function GoldSettings() {
   const blocks = useGoldRows('mine_blocks', { order: 'name', ascending: true })
   const grades = useGoldRows('mine_block_grades', { order: 'updated_at' })
   const scales = useGoldRows('gold_scales', { order: 'name', ascending: true })
-  const [nb, setNb] = useState({ name: '', grade: '' }); const [ns, setNs] = useState({ name: '', last_calibrated: '' })
+  const [ns, setNs] = useState({ name: '', last_calibrated: '' })
   const [err, setErr] = useState(''); const [ok, setOk] = useState('')
   const run = async (fn, msg) => { setErr(''); try { await fn(); setOk(msg); blocks.reload(); grades.reload(); scales.reload() } catch (e) { setErr(e.message) } }
 
-  async function addBlock() {
-    if (!nb.name.trim()) { setErr('Block name is required.'); return }
-    if (nb.grade !== '' && Number(nb.grade) < 0) { setErr('Expected grade cannot be negative.'); return }
-    run(async () => {
-      const b = await goldSave('mine_blocks', { name: nb.name.trim() })
-      if (nb.grade !== '') await goldSave('mine_block_grades', { block_id: b.id, expected_grade_g_m3: Number(nb.grade) })
-      setNb({ name: '', grade: '' })
-    }, 'Block added.')
-  }
   async function setGrade(block, v) {
     if (v === '' || Number(v) < 0) { setErr('Expected grade must be zero or more.'); return }
     run(() => goldSave('mine_block_grades', { block_id: block.id, expected_grade_g_m3: Number(v), updated_at: new Date().toISOString() }), 'Expected grade saved.')
@@ -53,10 +44,7 @@ export function GoldSettings() {
                 : <span className="text-sm">{gr ? `${gr.expected_grade_g_m3} g/m³` : 'Grade not set'}</span>}
             </li>)
         })}</ul>
-        {isManager && <div className="grid grid-cols-3 gap-2 items-end">
-          <Input label="New block name" value={nb.name} onChange={e => setNb(p => ({ ...p, name: e.target.value }))} />
-          <NumberInput label="Expected grade" suffix="g/m³" value={nb.grade} onChange={e => setNb(p => ({ ...p, grade: e.target.value }))} min="0" step="0.0001" />
-          <button onClick={addBlock} className="btn-primary">Add block</button></div>}
+        <p className="text-sm text-gray-600">New blocks are added in Earthmoving → Blocks.</p>
       </div>
       <div className="card space-y-3">
         <h3 className="font-bold text-navy">Scales</h3>

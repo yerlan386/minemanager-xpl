@@ -200,7 +200,7 @@ export function CleanupForm() {
           <Select label="Block" value={f.block_id} onChange={set('block_id')} required error={errors.block_id} placeholder="Pick a block…"
             options={(blocks || []).filter(b => b.active).map(b => ({ value: b.id, label: b.name }))} />
         </div>
-        {!(blocks || []).length && <p className="text-sm text-amber-800">No blocks yet. The Manager or Engineer adds them under Blocks & scales.</p>}
+        {!(blocks || []).length && <p className="text-sm text-amber-800">No blocks yet. The Manager or Engineer adds them in Earthmoving → Blocks.</p>}
         <div className="grid grid-cols-2 gap-3">
           <PersonSelect label="Goldroom person" value={f.goldroom_person} onChange={set('goldroom_person')} staff={staff} error={errors.goldroom_person} />
           <PersonSelect label="Witness" value={f.witness} onChange={set('witness')} staff={staff} error={errors.witness} exclude={f.goldroom_person} />

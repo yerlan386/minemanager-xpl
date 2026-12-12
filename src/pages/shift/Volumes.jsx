@@ -303,7 +303,7 @@ export function Blocks() {
 
   if (vols.rows === null || blocks.rows === null) return <LoadingRecords />
   if (vols.err) return <LoadError message={vols.err} onRetry={vols.reload} />
-  if (!vols.rows.length) return <EmptyState title="No blocks yet" description="The Manager adds blocks in Gold room → Settings. Earthmoving sections can also be typed freely." />
+  if (!vols.rows.length) return <EmptyState title="No blocks yet" description="Add blocks in Earthmoving → Blocks, or from the Block list on a new earthmoving entry." />
   return (
     <div className="space-y-3">
       <SuccessBanner>{ok}</SuccessBanner><ErrorBox>{err}</ErrorBox>
