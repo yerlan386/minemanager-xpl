@@ -6,6 +6,12 @@ import { format, parseISO } from 'date-fns'
 import { AlertOctagon, AlertTriangle, X } from 'lucide-react'
 import { opsRpc } from '../../lib/ops'
 
+// Areas whose screens are hidden from the menu (Shift log, Field cash, Stores): their
+// alerts stay in the database but are left off the Dashboard. Old fleet links go to /fleet.
+const HIDDEN_AREAS = new Set(['Shift', 'Field cash', 'Stores'])
+const LINKS = { '/operations/fleet': '/fleet', '/finance/field': '/finance' }
+const FIRST = 3
+
 export function AlertsPanel({ extra = [] }) {
   const [rows, setRows] = useState(null)
   const [err, setErr] = useState('')
@@ -21,10 +27,11 @@ export function AlertsPanel({ extra = [] }) {
     catch (e) { setErr(e.message) }
   }
   const all = [...extra.map(a => ({ ...a, local: true })), ...(rows || [])]
+    .filter(a => !HIDDEN_AREAS.has(a.area)).map(a => ({ ...a, link: LINKS[a.link] || a.link }))
   if (rows === null) return null
   if (!all.length) return <div id="alerts" className="card text-sm text-gray-600">No open alerts.</div>
   const reds = all.filter(a => a.level === 'red').length
-  const list = showAll ? all : all.slice(0, 8)
+  const list = showAll ? all : all.slice(0, FIRST)
   return (
     <div id="alerts" className="space-y-2">
       <h2 className="text-sm font-bold text-gray-600 uppercase tracking-wide">Alerts · {reds} red, {all.length - reds} amber</h2>
@@ -53,7 +60,7 @@ export function AlertsPanel({ extra = [] }) {
           </div>
         )
       })}
-      {all.length > 8 && <button className="text-sm font-semibold text-navy underline" onClick={() => setShowAll(s => !s)}>{showAll ? 'Show fewer' : `Show all ${all.length}`}</button>}
+      {all.length > FIRST && <button className="text-sm font-semibold text-navy underline" onClick={() => setShowAll(s => !s)}>{showAll ? 'Show fewer' : `Show all ${all.length}`}</button>}
     </div>
   )
 }

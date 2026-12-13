@@ -4,18 +4,23 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { opsRpc } from '../../lib/ops'
 
+// Cards now shown by the Dashboard's own panels (earthmoving, washing, fleet, finance),
+// or tied to hidden screens, are left out here so nothing appears twice.
+const SHOWN_ELSEWHERE = new Set(['Gravel washed today', 'Stripping progress', 'Machines down', 'Fuel used today',
+  'Field cash spent this month', 'Red alerts', 'Block progress (stripped)', 'Plant hours today', 'Stock below minimum', 'Inspections due'])
+
 const edge = { red: 'border-l-red-500', amber: 'border-l-alert' }
 
 export function RoleCards() {
   const [cards, setCards] = useState(null)
   const [err, setErr] = useState('')
-  useEffect(() => { opsRpc('dashboard_cards').then(c => setCards(c || [])).catch(e => { setCards([]); setErr(e.message) }) }, [])
+  useEffect(() => { opsRpc('dashboard_cards').then(c => setCards((c || []).filter(x => !SHOWN_ELSEWHERE.has(x.label)))).catch(e => { setCards([]); setErr(e.message) }) }, [])
   if (cards === null) return null
   if (err) return <p className="text-sm text-red-700">Dashboard cards could not load: {err}</p>
   if (!cards.length) return null
   return (
     <div>
-      <h2 className="text-sm font-bold text-gray-700 uppercase tracking-wide mb-3">Today</h2>
+      <h2 className="text-sm font-bold text-gray-700 uppercase tracking-wide mb-3">Other checks</h2>
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
         {cards.map(c => {
           const body = (

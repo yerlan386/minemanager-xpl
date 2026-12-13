@@ -1,238 +1,92 @@
+// Main Dashboard (reworked 12 Dec 2026 at Earl's ask): a slim header, open alerts,
+// then one panel per working area - stripping/earthmoving, washing, yellow fleet and
+// finance - with today / week / month figures and a 14-day graph. Shift, Operations and
+// Compliance widgets were dropped with those menu items; each role still gets its own
+// server cards (HR, Goldroom, HSE, Engineer checks) under "Other checks".
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { format } from 'date-fns'
-import { CheckCircle2, Circle, AlertTriangle, AlertOctagon, Plus, ClipboardList, ShoppingCart, Lock, GanttChart } from 'lucide-react'
+import { CheckCircle2, Circle, Mountain, Waves, Truck, BookOpen, GanttChart, Lock, ClipboardList } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
-import FinanceCards from './finance/FinanceCards'
-import { EarthmovingDashboardCards } from './earthmoving/EarthmovingKpis'
 import { AlertsPanel } from '../components/dashboard/AlertsPanel'
 import { RoleCards } from '../components/dashboard/RoleCards'
+import { EarthmovingSection, WashingSection, FleetSection, FinanceSection } from '../components/dashboard/Sections'
 import { can } from '../lib/roles'
-import { dbUpsert, dbSelect, supabase } from '../lib/supabase'
-import { Badge } from '../components/ui/Badge'
+import { dbUpsert, dbSelect } from '../lib/supabase'
 
-function KPICard({ label, value, unit, color = 'navy' }) {
-  const colors = { navy: 'border-navy/20', gold: 'border-teal/40', green: 'border-green-200' }
-  return (
-    <div className={`card border-l-4 ${colors[color]}`}>
-      <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide">{label}</p>
-      <div className="flex items-baseline gap-1 mt-1">
-        <span className="text-2xl font-bold text-navy">{value ?? '—'}</span>
-        {unit && <span className="text-sm text-gray-600 font-medium">{unit}</span>}
-      </div>
+/** SI 91 daily confirmation, as one slim line. */
+function Si91Strip({ user }) {
+  const today = format(new Date(), 'yyyy-MM-dd')
+  const [row, setRow] = useState(undefined)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { dbSelect('si91_log', { date: today }).then(({ data }) => setRow(data?.[0] || null)).catch(() => setRow(null)) }, [today])
+  if (row === undefined) return null
+  async function confirm() {
+    setBusy(true)
+    const r = { id: `si91_${today}`, date: today, confirmed_by: user?.name, confirmed_by_id: user?.id, role: user?.role,
+      timestamp: new Date().toISOString(), shift: new Date().getHours() >= 6 && new Date().getHours() < 18 ? 'Day Shift' : 'Night Shift' }
+    await dbUpsert('si91_log', r)
+    setRow(r); setBusy(false)
+  }
+  return row ? (
+    <div className="flex items-center gap-2 text-sm text-green-800 bg-green-50 border border-green-200 rounded-xl px-3 py-2">
+      <CheckCircle2 size={18} className="shrink-0" />
+      <span><span>SI 91 confirmed today by</span> {row.confirmed_by}{row.timestamp ? ` · ${format(new Date(row.timestamp), 'HH:mm')}` : ''}</span>
+    </div>
+  ) : (
+    <div className="flex items-center gap-2 text-sm text-amber-900 bg-amber-50 border border-amber-300 rounded-xl px-3 py-2">
+      <Circle size={18} className="shrink-0 text-amber-500" />
+      <span className="flex-1">SI 91 daily safety confirmation not done yet</span>
+      <button onClick={confirm} disabled={busy} className="btn-gold text-sm px-3 py-1.5 min-h-0 shrink-0">{busy ? '…' : 'Confirm'}</button>
     </div>
   )
 }
 
-function AlertItem({ severity, message }) {
-  const cfg = severity === 'critical'
-    ? { bg: 'bg-red-50 border-red-200', icon: AlertOctagon, text: 'text-red-700', iconColor: 'text-red-500' }
-    : { bg: 'bg-amber-50 border-amber-200', icon: AlertTriangle, text: 'text-amber-700', iconColor: 'text-amber-500' }
-  const Icon = cfg.icon
+function QuickLink({ to, icon: Icon, label }) {
   return (
-    <div className={`flex items-start gap-2 px-3 py-2 rounded-xl border ${cfg.bg}`}>
-      <Icon size={16} className={`${cfg.iconColor} mt-0.5 shrink-0`} />
-      <span className={`text-sm font-medium ${cfg.text}`}>{message}</span>
-    </div>
+    <Link to={to} className="inline-flex items-center gap-1.5 rounded-full border border-navy/20 bg-white px-3 py-1.5 text-sm font-semibold text-navy hover:border-navy hover:shadow-sm">
+      <Icon size={16} className="text-teal-dark" />{label}
+    </Link>
   )
 }
 
 export default function Dashboard() {
   const { user } = useAuth()
-  const today = format(new Date(), 'yyyy-MM-dd')
-  const [si91Confirmed, setSi91Confirmed] = useState(false)
-  const [si91Row, setSi91Row] = useState(null)
-  const [lastCleanup, setLastCleanup] = useState(undefined)
-  const [confirming, setConfirming] = useState(false)
-  const [kpis, setKpis] = useState({ tonnes: null, runtime: null })
-  const [alerts, setAlerts] = useState([])
-
-  const goldAccess = can(user, 'goldroom')
-  const canManageUsers = can(user, 'users')
-  const currentHour = new Date().getHours()
-  const activeShift = currentHour >= 6 && currentHour < 18 ? 'Day Shift' : 'Night Shift'
-
-  useEffect(() => {
-    async function load() {
-      // Load SI 91 confirmation for today
-      const { data: si91 } = await dbSelect('si91_log', { date: today })
-      if (si91?.length > 0) { setSi91Confirmed(true); setSi91Row(si91[0]) }
-
-      // Production figures come from the Production Log only, so they match that list.
-      if (can(user, 'shift')) {
-        const { data: prod } = await dbSelect('production_logs', { date: today })
-        const totTonnes  = (prod || []).reduce((s, r) => s + (parseFloat(r.ore_processed) || 0), 0)
-        const totRuntime = (prod || []).reduce((s, r) => s + (parseFloat(r.plant_runtime_hrs) || 0), 0)
-        if (prod?.length) setKpis({ tonnes: totTonnes.toFixed(1), runtime: totRuntime.toFixed(1) })
-      }
-      // Gold card: only Manager, Finance and Goldroom (the server returns nothing to anyone else).
-      if (goldAccess) {
-        const { data: cl } = await dbSelect('goldroom_cleanups')
-        setLastCleanup((cl || []).map(c => c.date).sort().pop() || null)
-      }
-
-      // Build alerts
-      const newAlerts = []
-      if (!si91Confirmed) newAlerts.push({ key: 'si91', level: 'red', area: 'HSE', message: 'SI 91 not confirmed for today', owner: 'Manager on shift' })
-
-      // Check handover overdue
-      const shiftEnd = currentHour >= 18 ? `${today}T18:00:00` : `${today}T06:00:00`
-      const { data: handovers } = await dbSelect('shift_handovers', { date: today })
-      if (!handovers || handovers.length === 0) {
-        const endTime = new Date(shiftEnd)
-        if (new Date() > new Date(endTime.getTime() + 60 * 60 * 1000)) {
-          newAlerts.push({ key: 'handover', level: 'red', area: 'Shift', message: 'Shift handover overdue: no handover submitted', owner: 'Shift manager', link: '/shift' })
-        }
-      }
-
-      setAlerts(newAlerts)
-    }
-    load()
-  }, [today, si91Confirmed])
-
-  async function confirmSI91() {
-    setConfirming(true)
-    await dbUpsert('si91_log', {
-      id: `si91_${today}`,
-      date: today,
-      confirmed_by: user?.name,
-      confirmed_by_id: user?.id,
-      role: user?.role,
-      timestamp: new Date().toISOString(),
-      shift: activeShift
-    })
-    setSi91Confirmed(true)
-    setSi91Row({ confirmed_by: user?.name, timestamp: new Date().toISOString() })
-    setConfirming(false)
-  }
+  const hour = new Date().getHours()
+  const shift = hour >= 6 && hour < 18 ? 'Day shift' : 'Night shift'
+  const earth = can(user, 'earthmoving')
+  const fleet = can(user, 'equipment')
+  const money = can(user, 'finance')
 
   return (
-    <div className="space-y-5">
-      {/* Date + shift banner */}
-      <div className="bg-navy rounded-2xl px-5 py-4 text-white">
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="text-white/60 text-sm">Today</p>
-            <p className="text-xl font-bold">{format(new Date(), 'EEEE, d MMMM yyyy')}</p>
-            <p className="text-teal font-semibold mt-0.5">{activeShift}</p>
-          </div>
-          <div className="text-right">
-            <p className="text-white/70 text-xs">Your role</p>
-            <p className="font-semibold text-sm">{user?.role}</p>
-          </div>
-        </div>
+    <div className="space-y-4">
+      <div className="bg-navy rounded-2xl px-4 py-3 text-white flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <p className="text-lg font-bold font-display">{format(new Date(), 'EEEE, d MMMM yyyy')}</p>
+        <p className="text-sm"><span className="text-teal font-semibold">{shift}</span> <span className="text-white/70">·</span> <span>{user?.role}</span></p>
       </div>
 
-      {/* SI 91 Confirmation */}
-      <div className={`card border-2 ${si91Confirmed ? 'border-green-300 bg-green-50' : 'border-amber-300 bg-amber-50'}`}>
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            {si91Confirmed
-              ? <CheckCircle2 size={24} className="text-green-600 shrink-0 mt-0.5" />
-              : <Circle size={24} className="text-amber-500 shrink-0 mt-0.5" />
-            }
-            <div>
-              <p className="font-bold text-sm text-gray-800">
-                SI 91 of 2026 — Daily Confirmation
-              </p>
-              <p className="text-xs text-gray-600 mt-0.5">
-                {format(new Date(), 'd MMMM yyyy')} · Statutory Instrument 91: Mining (Health, Safety &amp; Environment) Regulations
-              </p>
-              {si91Confirmed && (
-                <p className="text-xs text-green-700 font-medium mt-1">
-                  ✓ Confirmed by {si91Row?.confirmed_by || user?.name}{si91Row?.timestamp ? ` · ${format(new Date(si91Row.timestamp), 'd MMM yyyy, HH:mm')}` : ''}
-                </p>
-              )}
-            </div>
-          </div>
-          {!si91Confirmed && (
-            <button
-              onClick={confirmSI91}
-              disabled={confirming}
-              className="btn-gold shrink-0 text-sm px-4 py-2.5"
-            >
-              {confirming ? '…' : 'Confirm'}
-            </button>
-          )}
-        </div>
+      <div className="flex flex-wrap gap-2">
+        {earth && <QuickLink to="/earthmoving" icon={Mountain} label="Log earthmoving" />}
+        {earth && <QuickLink to="/washing" icon={Waves} label="Log washing" />}
+        {fleet && <QuickLink to="/fleet/hours" icon={Truck} label="Machine hours" />}
+        {money && <QuickLink to="/finance/cashbook" icon={BookOpen} label="Cash book" />}
+        {can(user, 'planning') && <QuickLink to="/plan" icon={GanttChart} label="Start-up plan" />}
+        {can(user, 'goldroom') && <QuickLink to="/goldroom" icon={Lock} label="Gold Room" />}
+        {can(user, 'hse') && <QuickLink to="/compliance/hse" icon={ClipboardList} label="HSE" />}
       </div>
 
-      <AlertsPanel key={alerts.length} extra={alerts} />
+      {can(user, 'hse') && <Si91Strip user={user} />}
 
-      {can(user, 'earthmoving') && <EarthmovingDashboardCards />}
+      <AlertsPanel />
 
-      {/* Role cards (server-computed, same numbers as the lists) */}
+      <div className="grid gap-4 xl:grid-cols-2">
+        {earth && <EarthmovingSection />}
+        {earth && <WashingSection />}
+        {fleet && <FleetSection money={money} />}
+        {money && <FinanceSection />}
+      </div>
+
       {user?.role !== 'Finance' && <RoleCards />}
-
-      {can(user, 'finance') && <FinanceCards />}
-
-      {/* Quick Actions */}
-      <div>
-        <h2 className="text-sm font-bold text-gray-600 uppercase tracking-wide mb-3">Quick Actions</h2>
-        <div className="grid grid-cols-2 gap-3">
-          {can(user, 'shift_write') && <Link to="/shift/handover/new" className="card flex items-center gap-3 hover:border-navy hover:shadow-md transition-all border-2 border-transparent">
-            <div className="w-10 h-10 rounded-xl bg-navy/10 flex items-center justify-center">
-              <Plus size={20} className="text-navy" />
-            </div>
-            <div>
-              <p className="font-semibold text-sm text-navy">New Handover</p>
-              <p className="text-xs text-gray-600">Log shift changeover</p>
-            </div>
-          </Link>}
-
-          {can(user, 'hse') && <Link to="/compliance" className="card flex items-center gap-3 hover:border-red-300 hover:shadow-md transition-all border-2 border-transparent">
-            <div className="w-10 h-10 rounded-xl bg-red-100 flex items-center justify-center">
-              <AlertTriangle size={20} className="text-red-600" />
-            </div>
-            <div>
-              <p className="font-semibold text-sm text-navy">Log Incident</p>
-              <p className="text-xs text-gray-600">HSE report</p>
-            </div>
-          </Link>}
-
-          {(can(user, 'procurement') || can(user, 'procurement_request')) && <Link to="/operations/purchasing" className="card flex items-center gap-3 hover:border-navy hover:shadow-md transition-all border-2 border-transparent">
-            <div className="w-10 h-10 rounded-xl bg-teal/20 flex items-center justify-center">
-              <ShoppingCart size={20} className="text-teal-dark" />
-            </div>
-            <div>
-              <p className="font-semibold text-sm text-navy">Purchasing</p>
-              <p className="text-xs text-gray-600">Purchase request</p>
-            </div>
-          </Link>}
-
-          {can(user, 'planning') && <Link to="/plan" className="card flex items-center gap-3 hover:border-navy hover:shadow-md transition-all border-2 border-transparent">
-            <div className="w-10 h-10 rounded-xl bg-navy/10 flex items-center justify-center">
-              <GanttChart size={20} className="text-navy" />
-            </div>
-            <div>
-              <p className="font-semibold text-sm text-navy">Start-up plan</p>
-              <p className="text-xs text-gray-600">Gantt · tasks & deadlines</p>
-            </div>
-          </Link>}
-
-          {goldAccess && (
-            <Link to="/goldroom" className="card flex items-center gap-3 hover:border-teal hover:shadow-md transition-all border-2 border-transparent">
-              <div className="w-10 h-10 rounded-xl bg-teal/20 flex items-center justify-center">
-                <Lock size={20} className="text-teal-dark" />
-              </div>
-              <div>
-                <p className="font-semibold text-sm text-navy">Gold Room</p>
-                <p className="text-xs text-gray-600">Restricted access</p>
-              </div>
-            </Link>
-          )}
-
-          {can(user, 'hse') && <Link to="/compliance/hse" className="card flex items-center gap-3 hover:border-navy hover:shadow-md transition-all border-2 border-transparent">
-            <div className="w-10 h-10 rounded-xl bg-navy/10 flex items-center justify-center">
-              <ClipboardList size={20} className="text-navy" />
-            </div>
-            <div>
-              <p className="font-semibold text-sm text-navy">HSE</p>
-              <p className="text-xs text-gray-600">Incidents and safety</p>
-            </div>
-          </Link>}
-        </div>
-      </div>
     </div>
   )
 }

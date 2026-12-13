@@ -33,9 +33,9 @@ function setFormatLocale(lang, tr) {
 }
 
 let translatePromise = null
-const loadTranslate = () => (translatePromise ||= Promise.all([import('./ru-dict.js'), import('./ru-extra.js'), import('./ru-fleet-earth.js'), import('./ru-finance.js')])
-  .then(([d, x, f, fin]) => makeTranslate({ exact: d.exact, templates: [...fin.financeTemplates, ...f.fleetEarthTemplates, ...d.templates] },
-    { extraExact: { ...x.extraExact, ...f.fleetEarthExact, ...fin.financeExact }, phrases: x.phrases })))
+const loadTranslate = () => (translatePromise ||= Promise.all([import('./ru-dict.js'), import('./ru-extra.js'), import('./ru-fleet-earth.js'), import('./ru-finance.js'), import('./ru-dashboard.js')])
+  .then(([d, x, f, fin, dash]) => makeTranslate({ exact: d.exact, templates: [...dash.dashboardTemplates, ...fin.financeTemplates, ...f.fleetEarthTemplates, ...d.templates] },
+    { extraExact: { ...x.extraExact, ...f.fleetEarthExact, ...fin.financeExact, ...dash.dashboardExact }, phrases: x.phrases })))
 
 export function LanguageProvider({ children }) {
   const [lang, setLangState] = useState(() => {
