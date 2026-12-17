@@ -64,18 +64,6 @@ export const SUPPLIERS = [
   { id: 's002', name: 'Mandebvu Contracting', category: 'Plant Hire',          contact: '', phone: '', leadTime: 'On call', notes: 'D7 Dozer @ $65/hr' }
 ]
 
-export const EQUIPMENT_REGISTER = [
-  { id: 'eq001', name: '140 TPH Alluvial Scrubber', type: 'Plant',       ownership: 'Owned',  supplier: '',                   hourlyRate: 0 },
-  { id: 'eq002', name: 'Centrifugal Concentrator',  type: 'Plant',       ownership: 'Owned',  supplier: '',                   hourlyRate: 0 },
-  { id: 'eq003', name: 'Shaking Table',             type: 'Plant',       ownership: 'Owned',  supplier: '',                   hourlyRate: 0 },
-  { id: 'eq004', name: 'D7 Dozer',                  type: 'Earthmoving', ownership: 'Hired',  supplier: 'Mandebvu Contracting', hourlyRate: 65 },
-  { id: 'eq005', name: 'Excavator 1',               type: 'Earthmoving', ownership: 'Hired',  supplier: '',                   hourlyRate: 0 },
-  { id: 'eq006', name: 'Excavator 2',               type: 'Earthmoving', ownership: 'Hired',  supplier: '',                   hourlyRate: 0 },
-  { id: 'eq007', name: 'Dump Truck 1',              type: 'Vehicle',     ownership: 'Hired',  supplier: '',                   hourlyRate: 0 },
-  { id: 'eq008', name: 'Dump Truck 2',              type: 'Vehicle',     ownership: 'Hired',  supplier: '',                   hourlyRate: 0 },
-  { id: 'eq009', name: 'Dump Truck 3',              type: 'Vehicle',     ownership: 'Hired',  supplier: '',                   hourlyRate: 0 }
-]
-
 export const EMERGENCY_CONTACTS = [
   { label: 'MEDEVAC',        number: '+263 4 123 456' },
   { label: 'Nearest Hospital (Kanyemba)', number: '+263 58 234 567' },

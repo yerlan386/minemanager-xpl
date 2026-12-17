@@ -1,5 +1,6 @@
-import { NavLink } from 'react-router-dom'
-import { Banknote, Home, Users, Lock, LogOut, UserCog, GanttChart, History, ShieldCheck, Mountain, Truck, Waves } from 'lucide-react'
+import { useState } from 'react'
+import { NavLink, useLocation } from 'react-router-dom'
+import { Banknote, Home, Users, Lock, LogOut, UserCog, GanttChart, History, ShieldCheck, Mountain, Truck, Waves, Settings, ChevronDown } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { can } from '../../lib/roles'
 import { Logo } from '../brand/Brand'
@@ -21,8 +22,27 @@ const NAV = [
   { to: '/compliance/hse', icon: ShieldCheck, label: 'HSE', perm: ['hse'] }
 ]
 
+const ACCOUNT_KEY = 'mm_side_account_open'
+
+// Smaller, quieter rows than the main tabs; the open page is marked with a light bar, not the teal fill.
+const accountItem = ({ isActive }) =>
+  `flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors ${
+    isActive ? 'bg-white/15 text-white' : 'text-white/60 hover:bg-white/10 hover:text-white'
+  }`
+
 export function Sidebar() {
   const { user, logout } = useAuth()
+  const { pathname } = useLocation()
+  // Folded by default; starts open only if you opened it last time or land on a page inside it.
+  const [accountOpen, setAccountOpen] = useState(() => {
+    if (pathname.startsWith('/admin')) return true
+    try { return localStorage.getItem(ACCOUNT_KEY) === '1' } catch { return false }
+  })
+  const toggleAccount = () => {
+    const next = !accountOpen
+    setAccountOpen(next)
+    try { localStorage.setItem(ACCOUNT_KEY, next ? '1' : '0') } catch { /* private mode */ }
+  }
   const goldAccess = can(user, 'goldroom')
 
   return (
@@ -71,36 +91,42 @@ export function Sidebar() {
         )}
       </nav>
 
-      <div className="px-3 py-4 border-t border-white/10 space-y-1">
-        {can(user, 'users') && (
-          <NavLink to="/admin/users"
-            className={({ isActive }) =>
-              `flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium transition-colors ${
-                isActive ? 'bg-teal text-navy' : 'text-white/70 hover:bg-white/10 hover:text-white'
-              }`
-            }>
-            <UserCog size={20} />
-            User Management
-          </NavLink>
-        )}
-        {can(user, 'audit') && (
-          <NavLink to="/admin/audit"
-            className={({ isActive }) =>
-              `flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium transition-colors ${
-                isActive ? 'bg-teal text-navy' : 'text-white/70 hover:bg-white/10 hover:text-white'
-              }`
-            }>
-            <History size={20} />
-            Audit history
-          </NavLink>
-        )}
+      {/* Account block: darker panel, folded by default so it does not look like the main tabs (Earl, 17 Dec 2026) */}
+      <div className="bg-navy-dark border-t border-white/10 px-3 py-2">
         <button
-          onClick={logout}
-          className="flex items-center gap-3 px-3 py-3 w-full rounded-xl text-sm font-medium text-white/60 hover:bg-white/10 hover:text-white transition-colors"
+          type="button"
+          onClick={toggleAccount}
+          aria-expanded={accountOpen}
+          className="flex items-center gap-3 px-3 py-2.5 w-full rounded-lg text-xs font-semibold uppercase tracking-wide text-white/50 hover:text-white hover:bg-white/5 transition-colors"
         >
-          <LogOut size={20} />
-          Sign Out
+          <Settings size={16} />
+          <span className="flex-1 text-left">Account</span>
+          <ChevronDown size={16} className={`transition-transform ${accountOpen ? 'rotate-180' : ''}`} />
         </button>
+
+        {accountOpen && (
+          <div className="pb-1 pt-1 space-y-0.5">
+            {can(user, 'users') && (
+              <NavLink to="/admin/users" className={accountItem}>
+                <UserCog size={18} />
+                User Management
+              </NavLink>
+            )}
+            {can(user, 'audit') && (
+              <NavLink to="/admin/audit" className={accountItem}>
+                <History size={18} />
+                Audit history
+              </NavLink>
+            )}
+            <button
+              onClick={logout}
+              className="flex items-center gap-3 px-3 py-2 w-full rounded-lg text-sm text-white/60 hover:bg-white/10 hover:text-white transition-colors"
+            >
+              <LogOut size={18} />
+              Sign Out
+            </button>
+          </div>
+        )}
       </div>
     </aside>
   )

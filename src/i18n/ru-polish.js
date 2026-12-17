@@ -1,6 +1,7 @@
 // Russian text for the Dec 2026 UX/UI fixes: phone cards, shared tabs and forms, month picker,
 // roster code picker, dashboard empty states and section summaries.
 export const polishExact = {
+  Account: 'Аккаунт',
   'Strip ratio · these dates': 'Коэф. вскрыши · эти даты', 'Strip ratio · this month': 'Коэф. вскрыши · этот месяц',
   'More figures': 'Больше цифр', 'Fewer figures': 'Меньше цифр', 'This month': 'Этот месяц', 'Quick months': 'Быстрый выбор месяца',
   'Clear this day': 'Очистить этот день', 'Unknown code': 'Неизвестный код',
