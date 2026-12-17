@@ -2,6 +2,8 @@
 import { useMemo, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { useRows } from '../../hooks/useRows'
+import { PeriodFilter } from '../../components/ui/PeriodFilter'
+import { DateText } from '../../components/ui/DateText'
 import { opsInsert } from '../../lib/ops'
 import { today } from '../../lib/validate'
 import { Input, Select, NumberInput } from '../../components/ui/FormField'
@@ -24,12 +26,9 @@ export function validatePayment(p) {
 
 function RangeFilter({ from, to, setFrom, setTo, note }) {
   return (
-    <div className="card grid grid-cols-2 sm:grid-cols-4 gap-3 items-end">
-      <div><label htmlFor="rf-from" className="form-label">From</label><input id="rf-from" type="date" className="form-input" value={from} max={to || undefined} onChange={e => setFrom(e.target.value)} /></div>
-      <div><label htmlFor="rf-to" className="form-label">To</label><input id="rf-to" type="date" className="form-input" value={to} min={from || undefined} onChange={e => setTo(e.target.value)} /></div>
-      <button className="btn-outline" onClick={() => { setFrom(''); setTo('') }}>All dates</button>
-      {note && <p className="text-xs text-gray-600 col-span-2 sm:col-span-1">{note}</p>}
-    </div>
+    <PeriodFilter id="rf" from={from} to={to} setFrom={setFrom} setTo={setTo} allowAll>
+      {note && <p className="text-xs text-gray-600 col-span-2 self-center">{note}</p>}
+    </PeriodFilter>
   )
 }
 
@@ -91,7 +90,7 @@ export function Payments() {
               <td className="p-2 text-right">{money(sumBy(shown, 'amount_invoiced'))}</td><td className="p-2 text-right">{money(sumBy(shown, 'amount_paid'))}</td>
               <td className="p-2 text-right">{money(sumBy(shown, 'amount_invoiced') - sumBy(shown, 'amount_paid'))}</td><td colSpan={2} /></tr></tfoot>}>
             {shown.map(p => <tr key={p.id} className="border-t">
-              <td className="p-2 whitespace-nowrap">{p.date}</td><td className="p-2 font-semibold">{p.contractor}</td><td className="p-2">{p.invoice_no || '—'}</td>
+              <td className="p-2"><DateText iso={p.date} /></td><td className="p-2 font-semibold">{p.contractor}</td><td className="p-2">{p.invoice_no || '—'}</td>
               <td className="p-2">{p.period_covered || '—'}</td><td className="p-2 text-xs">{p.description || '—'}</td>
               <td className="p-2 text-right">{money(p.amount_invoiced)}</td><td className="p-2 text-right">{money(p.amount_paid)}</td>
               <td className="p-2 text-right font-semibold">{money(Number(p.amount_invoiced || 0) - Number(p.amount_paid || 0))}</td><td className="p-2">{p.method || '—'}</td><td className="p-2 text-xs">{p.notes || ''}</td></tr>)}

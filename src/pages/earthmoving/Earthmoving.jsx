@@ -3,7 +3,7 @@
 // Replaces the old truck-load stripping form under Shift -> Volumes.
 import { useMemo, useState } from 'react'
 import { NavLink, Routes, Route } from 'react-router-dom'
-import { format, subDays, addDays, parseISO } from 'date-fns'
+import { format, addDays, parseISO } from 'date-fns'
 import { Plus, Trash2, ChevronDown, ChevronUp } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useRows } from '../../hooks/useRows'
@@ -17,6 +17,10 @@ import { NotFound } from '../system/SystemPages'
 import { Blocks } from '../shift/Volumes'
 import { ErrorBox, Table, fmt } from '../fleet/common'
 import { EarthmovingKpis } from './EarthmovingKpis'
+import { PeriodFilter } from '../../components/ui/PeriodFilter'
+import { DateText } from '../../components/ui/DateText'
+import { useConfirm } from '../../components/ui/Modal'
+import { defaultFrom, showDate } from '../../lib/dates'
 
 const blank = (keep = {}) => ({ date: today(), shift: 'Day', section: '', block_id: '', equipment_ids: [], hours_worked: '', stripping_m3: '', gravel_m3: '', notes: '', ...keep })
 const NEW_BLOCK = '__new__'
@@ -65,14 +69,8 @@ function Totals({ rows }) {
   )
 }
 
-function DateFilter({ from, to, setFrom, setTo, children }) {
-  return (
-    <div className="card grid grid-cols-2 sm:grid-cols-4 gap-3 items-end">
-      <div><label htmlFor="em-from" className="form-label">From</label><input id="em-from" type="date" className="form-input" value={from} max={to} onChange={e => setFrom(e.target.value)} /></div>
-      <div><label htmlFor="em-to" className="form-label">To</label><input id="em-to" type="date" className="form-input" value={to} min={from} onChange={e => setTo(e.target.value)} /></div>
-      {children}
-    </div>
-  )
+function DateFilter({ id = 'em', from, to, setFrom, setTo, children }) {
+  return <PeriodFilter id={id} from={from} to={to} setFrom={setFrom} setTo={setTo}>{children}</PeriodFilter>
 }
 
 function DailyLog() {
@@ -85,8 +83,9 @@ function DailyLog() {
   const [more, setMore] = useState(false)
   const [newBlock, setNewBlock] = useState('')
   const [errs, setErrs] = useState({}); const [err, setErr] = useState(''); const [ok, setOk] = useState('')
-  const [from, setFrom] = useState(format(subDays(new Date(), 30), 'yyyy-MM-dd')); const [to, setTo] = useState(today()); const [sec, setSec] = useState('')
+  const [from, setFrom] = useState(defaultFrom()); const [to, setTo] = useState(today()); const [sec, setSec] = useState('')
   const set = k => e => setF(p => ({ ...p, [k]: e.target.value }))
+  const [ask, confirmBox] = useConfirm()
 
   const sections = useMemo(() => [...new Set([...(list.rows || []).map(r => r.section), ...(blocks.rows || []).map(b => b.name)])].sort(), [list.rows, blocks.rows])
   // hours the picked machines logged on the Yellow fleet hour log for this date and shift
@@ -123,7 +122,9 @@ function DailyLog() {
     } catch (x) { setErr(x.message) }
   }
   async function remove(r) {
-    if (!window.confirm(`Delete the ${r.section} entry for ${r.date}?`)) return
+    const yes = await ask({ title: 'Delete this earthmoving entry?', rows: [['Date', showDate(r.date)], ['Shift', r.shift], ['Block / area', r.section],
+      ['Topsoil', m3(r.stripping_m3)], ['Gravel', m3(r.gravel_m3)], ['Hours', r.hours_worked ? `${fmt(r.hours_worked)} h` : null], ['Notes', r.notes]] })
+    if (!yes) return
     setErr(''); setOk('')
     try { await opsDelete('earthmoving_entries', { id: r.id }); setOk('Entry deleted.'); list.reload() } catch (x) { setErr(x.message) }
   }
@@ -133,6 +134,7 @@ function DailyLog() {
   const machines = eq.rows.filter(m => m.status !== 'Off site' && !/plant|scrubber|concentrator|table/i.test(`${m.type} ${m.description || ''}`))
   return (
     <div className="space-y-4">
+      {confirmBox}
       <SuccessBanner>{ok}</SuccessBanner>
       {list.err && <LoadError message={list.err} onRetry={list.reload} />}
       <EarthmovingKpis rows={list.rows} />
@@ -201,7 +203,7 @@ function DailyLog() {
             <td className="p-2 text-right">{fmt(shown.reduce((s, r) => s + n0(r.gravel_m3), 0))}</td>
             <td className="p-2 text-right">{ratio(shown.reduce((s, r) => s + n0(r.stripping_m3), 0), shown.reduce((s, r) => s + n0(r.gravel_m3), 0))}</td><td colSpan={2} /></tr></tfoot>}>
           {shown.map(r => <tr key={r.id} className="border-t">
-            <td className="p-2 whitespace-nowrap">{r.date}</td><td className="p-2">{r.shift}</td><td className="p-2 font-semibold">{r.section}</td>
+            <td className="p-2"><DateText iso={r.date} /></td><td className="p-2">{r.shift}</td><td className="p-2 font-semibold">{r.section}</td>
             <td className="p-2 text-xs">{r.equipment_ids?.length ? r.equipment_ids.join(', ') : '—'}</td>
             <td className="p-2 text-right">{fmt(r.hours_worked)}</td><td className="p-2 text-right">{fmt(r.stripping_m3)}</td><td className="p-2 text-right">{fmt(r.gravel_m3)}</td>
             <td className="p-2 text-right">{ratio(n0(r.stripping_m3), n0(r.gravel_m3))}</td><td className="p-2 text-xs">{r.notes || '—'}</td>
@@ -214,7 +216,7 @@ function DailyLog() {
 
 function BySection() {
   const list = useRows('earthmoving_entries', { order: 'date' })
-  const [from, setFrom] = useState(format(new Date(), 'yyyy-MM-01')); const [to, setTo] = useState(today())
+  const [from, setFrom] = useState(defaultFrom()); const [to, setTo] = useState(today())
   const rows = useMemo(() => {
     const by = {}
     for (const r of (list.rows || []).filter(x => x.date >= from && x.date <= to)) {
@@ -230,7 +232,7 @@ function BySection() {
   return (
     <div className="space-y-4">
       {list.err && <LoadError message={list.err} onRetry={list.reload} />}
-      <DateFilter from={from} to={to} setFrom={setFrom} setTo={setTo} />
+      <DateFilter id="ems" from={from} to={to} setFrom={setFrom} setTo={setTo} />
       <Totals rows={all} />
       {rows.length === 0 ? <EmptyState title="No earthmoving in these dates" /> : (
         <Table exportName="earthmoving-by-section" head={['Block / area', { l: 'Days', r: 1 }, { l: 'Hours', r: 1 }, { l: 'Topsoil m³', r: 1 }, { l: 'Gravel m³', r: 1 }, { l: 'Strip ratio', r: 1 },
@@ -239,7 +241,7 @@ function BySection() {
             <td className="p-2 font-semibold">{s.section}</td><td className="p-2 text-right">{s.days.size}</td><td className="p-2 text-right">{fmt(s.hours)}</td>
             <td className="p-2 text-right">{fmt(s.strip)}</td><td className="p-2 text-right">{fmt(s.gravel)}</td><td className="p-2 text-right">{ratio(s.strip, s.gravel)}</td>
             <td className="p-2 text-right">{s.hours > 0 ? fmt((s.strip + s.gravel) / s.hours) : '—'}</td>
-            <td className="p-2 text-xs">{[...s.eq].sort().join(', ') || '—'}</td><td className="p-2">{s.last}</td></tr>)}
+            <td className="p-2 text-xs">{[...s.eq].sort().join(', ') || '—'}</td><td className="p-2"><DateText iso={s.last} /></td></tr>)}
         </Table>)}
       <p className="text-xs text-gray-600">Strip ratio = topsoil removed ÷ gravel removed. m³ per hour = (topsoil + gravel) ÷ hours worked.</p>
     </div>

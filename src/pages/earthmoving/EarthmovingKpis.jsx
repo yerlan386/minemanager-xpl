@@ -4,6 +4,7 @@
 import { useMemo } from 'react'
 import { format, startOfWeek, startOfMonth, parseISO, differenceInCalendarDays } from 'date-fns'
 import { m3 } from '../../lib/ops'
+import { showDate } from '../../lib/dates'
 
 const n0 = v => Number(v || 0)
 const iso = d => format(d, 'yyyy-MM-dd')
@@ -30,6 +31,7 @@ export function earthmovingKpis(rows, now = new Date()) {
   const last = upTo.reduce((a, r) => (!a || r.date > a.date ? r : a), null)
   return {
     today: sum(upTo.filter(r => r.date === t)),
+    loggedToday: upTo.some(r => r.date === t),
     week: sum(upTo.filter(r => r.date >= wk)),
     month,
     all: sum(upTo),
@@ -43,7 +45,16 @@ export function earthmovingKpis(rows, now = new Date()) {
   }
 }
 
-function PeriodCard({ label, s, accent }) {
+function PeriodCard({ label, s, accent, notLogged }) {
+  if (notLogged) {
+    return (
+      <div className="card border-l-4 border-alert bg-amber-50">
+        <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide">{label}</p>
+        <p className="text-lg font-bold text-amber-900 mt-1">Not logged yet today</p>
+        <p className="text-xs text-gray-700 mt-1">{notLogged}</p>
+      </div>
+    )
+  }
   return (
     <div className={`card border-l-4 ${accent ? 'border-teal' : 'border-navy/20'}`}>
       <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide">{label}</p>
@@ -73,7 +84,7 @@ export function EarthmovingKpis({ rows }) {
   return (
     <section className="space-y-3" aria-label="Earthmoving KPIs">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <PeriodCard label="Today" s={k.today} accent />
+        <PeriodCard label="Today" s={k.today} accent notLogged={k.loggedToday ? null : (k.last ? `Last entry ${showDate(k.last.date)}` : 'No entries yet')} />
         <PeriodCard label="This week" s={k.week} />
         <PeriodCard label="This month" s={k.month} />
         <PeriodCard label="Since start" s={k.all} />
@@ -82,7 +93,7 @@ export function EarthmovingKpis({ rows }) {
         <Stat label="Average per working day (this month)" value={m3(k.perWorkDay)} />
         <Stat label="Days worked this month" value={<>{k.month.days} <span className="text-sm font-medium text-gray-600">of</span> {k.monthDaysElapsed}</>} />
         <Stat label="Strip ratio this month" value={k.ratio === null ? '—' : k.ratio.toFixed(2)} sub="topsoil ÷ gravel" />
-        <Stat label="Last entry" value={k.last ? k.last.date : '—'} sub={k.last?.section} />
+        <Stat label="Last entry" value={k.last ? showDate(k.last.date) : '—'} sub={k.last?.section} />
       </div>
       {k.blocks.length > 0 && (
         <div className="card">

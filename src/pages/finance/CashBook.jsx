@@ -16,6 +16,8 @@ import { ErrorBox, Table, num } from '../fleet/common'
 import { usd } from './common'
 import { useClosedMonth } from './period'
 import { LEDGERS, ledgerOf, PROJECTS, buildTree, postable, loadTransactions, parsePaste, r2 } from './cashbook'
+import { DateText } from '../../components/ui/DateText'
+import { SummaryCards } from '../../components/ui/SummaryCards'
 
 function online() { if (!navigator.onLine) throw new Error('The cash book needs a connection. Nothing was saved; try again when online.') }
 async function insertLines(rows) {
@@ -185,18 +187,24 @@ export default function CashBook() {
       </div>
 
       {loadErr && <LoadError message={loadErr} onRetry={load} />}
+      {rows !== null && shown.length > 0 && <SummaryCards items={[
+        { label: 'Cash in', value: usd(tot.cin), sub: `${shown.length} lines` },
+        { label: 'Cash out', value: usd(tot.cout) },
+        { label: 'Net', value: usd(r2(tot.cin - tot.cout)) },
+        running && { label: 'Balance at the end', value: usd(r2(startBal + tot.cin - tot.cout)), sub: `Opening ${usd(startBal)}` },
+      ]} />}
       {rows === null ? <LoadingRecords /> : shown.length === 0
         ? <EmptyState title="No lines for this month" description="Add a line, or paste lines copied from the Expenses EMPL, Expenses Bank or Cash in sheet." />
         : <Table exportName={`cash-book-${month}`} head={['Date', 'Sheet', 'Holder', 'Description', 'Budget item', { l: 'Cash in', r: 1 }, { l: 'Cash out', r: 1 },
             ...(running ? [{ l: 'Balance', r: 1 }] : []), 'Receipt', 'Notes', '']}
             foot={<tfoot><tr className="border-t font-bold"><td className="p-2" colSpan={5}>{`${shown.length} lines`}</td>
               <td className="p-2 text-right">{usd(tot.cin)}</td><td className="p-2 text-right">{usd(tot.cout)}</td>{running && <td className="p-2 text-right">{usd(r2(startBal + tot.cin - tot.cout))}</td>}<td colSpan={3} /></tr></tfoot>}>
-            {running && <tr className="border-t bg-slate/60"><td className="p-2" colSpan={7}>Opening balance</td><td className="p-2 text-right font-semibold">{usd(startBal)}</td><td colSpan={3} /></tr>}
+            {running && <tr data-group="1" className="border-t bg-slate/60"><td className="p-2" colSpan={7}>Opening balance</td><td className="p-2 text-right font-semibold">{usd(startBal)}</td><td colSpan={3} /></tr>}
             {shown.map(t => {
               bal = r2(bal + Number(t.cash_in) - Number(t.cash_out))
               return (
                 <tr key={t.id} className="border-t align-top">
-                  <td className="p-2 whitespace-nowrap">{t.txn_date}{t.is_correction && <Badge color="gray" className="ml-1">Correction</Badge>}</td>
+                  <td className="p-2 whitespace-nowrap"><DateText iso={t.txn_date} />{t.is_correction && <Badge color="gray" className="ml-1">Correction</Badge>}</td>
                   <td className="p-2 text-xs">{ledgerOf(t.ledger).label}</td>
                   <td className="p-2" data-no-translate>{t.channel === 'bank' ? '' : (t.employee || '—')}</td>
                   <td className="p-2 max-w-[22rem]"><p data-no-translate>{t.description}</p>
@@ -319,7 +327,7 @@ function PasteDialog({ paste, setPaste, accounts, tree, holderNames, onDone }) {
           </div>
           {res.lines.length > 0 && <div className="max-h-64 overflow-y-auto border rounded-lg">
             <table className="w-full text-xs"><thead className="bg-slate sticky top-0"><tr><th className="p-1.5 text-left">Date</th><th className="p-1.5 text-left">Holder</th><th className="p-1.5 text-left">Description</th><th className="p-1.5 text-left">Budget item</th><th className="p-1.5 text-right">Cash in</th><th className="p-1.5 text-right">Cash out</th></tr></thead>
-              <tbody>{res.lines.slice(0, 300).map(l => <tr key={l.import_ref} className="border-t"><td className="p-1.5">{l.txn_date}</td><td className="p-1.5" data-no-translate>{l.employee || ''}</td><td className="p-1.5" data-no-translate>{l.description}</td><td className="p-1.5">{tree.label(l.account_code)}</td><td className="p-1.5 text-right">{l.cash_in ? usd(l.cash_in) : ''}</td><td className="p-1.5 text-right">{l.cash_out ? usd(l.cash_out) : ''}</td></tr>)}</tbody></table>
+              <tbody>{res.lines.slice(0, 300).map(l => <tr key={l.import_ref} className="border-t"><td className="p-1.5"><DateText iso={l.txn_date} /></td><td className="p-1.5" data-no-translate>{l.employee || ''}</td><td className="p-1.5" data-no-translate>{l.description}</td><td className="p-1.5">{tree.label(l.account_code)}</td><td className="p-1.5 text-right">{l.cash_in ? usd(l.cash_in) : ''}</td><td className="p-1.5 text-right">{l.cash_out ? usd(l.cash_out) : ''}</td></tr>)}</tbody></table>
           </div>}
           <div className="flex gap-2">
             <button className="btn-primary flex-1" disabled={busy || !res.lines.length || res.lines.length === p.existing} onClick={saveAll}>{busy ? 'Saving…' : `Save ${res.lines.length - p.existing} new lines`}</button>

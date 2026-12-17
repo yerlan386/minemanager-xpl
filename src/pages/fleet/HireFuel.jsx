@@ -2,6 +2,10 @@
 import { useMemo, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { useRows } from '../../hooks/useRows'
+import { DateText } from '../../components/ui/DateText'
+import { PeriodFilter } from '../../components/ui/PeriodFilter'
+import { SummaryCards } from '../../components/ui/SummaryCards'
+import { defaultFrom } from '../../lib/dates'
 import { opsInsert, opsUpdate, opsRpc } from '../../lib/ops'
 import { today } from '../../lib/validate'
 import { Input, Select, NumberInput } from '../../components/ui/FormField'
@@ -139,6 +143,7 @@ export function Fuel() {
   const wash = useRows('washing_entries', { order: 'date' })
   const mlog = useRows('equipment_daily_log', { order: 'date' })
   const [mode, setMode] = useState(null)
+  const [from, setFrom] = useState(defaultFrom()); const [to, setTo] = useState(today())
   const [d, setD] = useState({}); const [errs, setErrs] = useState({}); const [err, setErr] = useState(''); const [ok, setOk] = useState('')
   const run = async (fn, msg) => { setErr(''); setOk(''); try { await fn(); setOk(msg); setMode(null); del.reload(); iss.reload(); dips.reload(); settings.reload() } catch (x) { setErr(x.message) } }
   const setting = k => (settings.rows || []).find(s => s.key === k)?.value ?? null
@@ -151,6 +156,7 @@ export function Fuel() {
   const limit = setting('fuel_gap_limit_l')
   const lastPrice = del.rows[0]?.price_per_litre
   const monthStart = today().slice(0, 8) + '01'
+  const fuelShown = iss.rows.filter(x => x.date >= from && x.date <= to)
   const issuedMonth = iss.rows.filter(x => x.date >= monthStart).reduce((s, x) => s + Number(x.litres), 0)
   const washedMonth = (wash.rows || []).filter(x => x.date >= monthStart).reduce((s, x) => s + Number(x.washed_m3 || 0), 0)
   const hoursMonth = (mlog.rows || []).filter(x => x.date >= monthStart).reduce((s, x) => s + Number(x.hours_worked || 0), 0)
@@ -251,7 +257,7 @@ export function Fuel() {
       <h3 className="font-bold text-navy">Daily reconciliation</h3>
       {dips.rows.length === 0 ? <p className="text-sm text-gray-600">No dips recorded yet.</p> :
         <Table head={['Date', { l: 'Calculated', r: 1 }, { l: 'Measured', r: 1 }, { l: 'Gap', r: 1 }, 'Explanation']}>
-          {dips.rows.map(x => <tr key={x.id} className="border-t"><td className="p-2">{x.date}</td><td className="p-2 text-right">{fmt(x.calculated_l)} L</td><td className="p-2 text-right">{fmt(x.measured_l)} L</td>
+          {dips.rows.map(x => <tr key={x.id} className="border-t"><td className="p-2"><DateText iso={x.date} /></td><td className="p-2 text-right">{fmt(x.calculated_l)} L</td><td className="p-2 text-right">{fmt(x.measured_l)} L</td>
             <td className={`p-2 text-right font-semibold ${x.over_limit ? 'text-red-700' : ''}`}>{fmt(x.gap_l)} L{x.over_limit && <Badge color="red" className="ml-1">Over limit</Badge>}</td>
             <td className="p-2">{x.explanation || (x.over_limit && (isFinance || canWrite) ? <form className="flex gap-1" onSubmit={e => { e.preventDefault(); const v = e.target.v.value.trim(); if (!v) return; run(() => opsUpdate('fuel_dips', { id: x.id }, { explanation: v }), 'Explanation saved.') }}>
               <input name="v" className="form-input py-1 text-xs" aria-label="Explain the gap" placeholder="Explain the gap" /><button className="btn-outline py-1 px-2 text-xs">Save</button></form> : '—')}</td></tr>)}
@@ -259,16 +265,23 @@ export function Fuel() {
       <h3 className="font-bold text-navy">Deliveries</h3>
       {del.rows.length === 0 ? <p className="text-sm text-gray-600">No deliveries recorded.</p> :
         <Table head={['Date', 'Supplier', { l: 'Litres', r: 1 }, { l: 'Price/L', r: 1 }, { l: 'Total', r: 1 }, 'Dip before → after']}>
-          {del.rows.map(x => <tr key={x.id} className="border-t"><td className="p-2">{x.date}</td><td className="p-2">{x.supplier}</td><td className="p-2 text-right">{fmt(x.litres)}</td>
+          {del.rows.map(x => <tr key={x.id} className="border-t"><td className="p-2"><DateText iso={x.date} /></td><td className="p-2">{x.supplier}</td><td className="p-2 text-right">{fmt(x.litres)}</td>
             <td className="p-2 text-right">{money(x.price_per_litre)}</td><td className="p-2 text-right font-semibold">{money(x.total)}</td><td className="p-2">{fmt(x.dip_before_l)} → {fmt(x.dip_after_l)}</td></tr>)}
         </Table>}
       <h3 className="font-bold text-navy">Fuel log</h3>
-      {iss.rows.length === 0 ? <EmptyState title="No fuellings yet" description="Record every fuelling: litres, price per litre, and who paid for the fuel." /> :
+      <PeriodFilter id="fl" from={from} to={to} setFrom={setFrom} setTo={setTo} />
+      <SummaryCards items={[
+        { label: 'Litres issued', value: `${fmt(sumBy(fuelShown, 'litres'), 0)} L`, sub: `${fuelShown.length} fuellings` },
+        { label: 'Fuel cost', value: money(sumBy(fuelShown, 'cost')) },
+        { label: 'Paid by the mine', value: `${fmt(sumBy(fuelShown.filter(x => fuelPaidBy(x) === 'Mine'), 'litres'), 0)} L` },
+        { label: 'Paid by contractors', value: `${fmt(sumBy(fuelShown.filter(x => fuelPaidBy(x) === 'Contractor'), 'litres'), 0)} L` },
+      ]} />
+      {fuelShown.length === 0 ? <EmptyState title={iss.rows.length ? 'No fuellings in these dates' : 'No fuellings yet'} description="Record every fuelling: litres, price per litre, and who paid for the fuel." /> :
         <Table exportName="fuel-log" head={['Date', 'Equipment ID', 'Type', 'Contractor / owner', { l: 'Litres issued', r: 1 }, { l: 'Price per litre', r: 1 }, { l: 'Fuel cost', r: 1 }, 'Fuel paid by',
           { l: 'Hour meter / odometer', r: 1 }, 'Fuelled by', 'Notes']}
-          foot={<tfoot><tr className="border-t font-semibold bg-slate"><td className="p-2" colSpan={4}>TOTALS</td><td className="p-2 text-right">{fmt(sumBy(iss.rows, 'litres'))}</td><td />
-            <td className="p-2 text-right">{money(sumBy(iss.rows, 'cost'))}</td><td colSpan={4} /></tr></tfoot>}>
-          {iss.rows.map(x => { const m = byId[x.equipment_id]; return <tr key={x.id} className="border-t"><td className="p-2 whitespace-nowrap">{x.date}</td><td className="p-2">{x.equipment_id}</td>
+          foot={<tfoot><tr className="border-t font-semibold bg-slate"><td className="p-2" colSpan={4}>TOTALS</td><td className="p-2 text-right">{fmt(sumBy(fuelShown, 'litres'))}</td><td />
+            <td className="p-2 text-right">{money(sumBy(fuelShown, 'cost'))}</td><td colSpan={4} /></tr></tfoot>}>
+          {fuelShown.map(x => { const m = byId[x.equipment_id]; return <tr key={x.id} className="border-t"><td className="p-2"><DateText iso={x.date} /></td><td className="p-2">{x.equipment_id}</td>
             <td className="p-2">{m?.type || '—'}</td><td className="p-2">{contractorOf(m)}</td>
             <td className="p-2 text-right">{fmt(x.litres)}</td><td className="p-2 text-right">{x.price_per_litre != null ? money(x.price_per_litre) : '—'}</td><td className="p-2 text-right font-semibold">{money(x.cost)}</td>
             <td className="p-2">{fuelPaidBy(x)}</td><td className="p-2 text-right">{fmt(x.meter_reading)}</td><td className="p-2">{x.fuelled_by || '—'}</td>

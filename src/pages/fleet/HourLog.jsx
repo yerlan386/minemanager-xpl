@@ -3,7 +3,6 @@
 // rates from the register and the equipment cost for the day.
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { format, subDays } from 'date-fns'
 import { Plus } from 'lucide-react'
 import { useRows } from '../../hooks/useRows'
 import { opsInsert } from '../../lib/ops'
@@ -11,11 +10,19 @@ import { today } from '../../lib/validate'
 import { Input, Select, NumberInput } from '../../components/ui/FormField'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { LoadingRecords, LoadError, SuccessBanner } from '../../components/ui/States'
+import { PeriodFilter } from '../../components/ui/PeriodFilter'
+import { SummaryCards } from '../../components/ui/SummaryCards'
+import { DateText } from '../../components/ui/DateText'
+import { defaultFrom, showDate } from '../../lib/dates'
 import { useFleetRole, ErrorBox, fmt, money, Table } from './common'
 import { dayCost, dailyRows, contractorOf, sumBy } from './tracker'
 
 const blank = () => ({ date: today(), equipment_id: '', day: '', night: '', shifts: '', downtime: '', work_done: '', operator: '', notes: '' })
 const n = v => Number(v || 0)
+/** Rows grouped by date, newest first (already sorted that way). */
+const byDay = rows => { const m = new Map(); for (const r of rows) { if (!m.has(r.date)) m.set(r.date, []); m.get(r.date).push(r) } return [...m] }
+/** Rates: blank when not used, "—" for owned machines, so the list is not full of $0.00. */
+const rate = (r, v) => (r.ownership === 'Owned' ? '—' : Number(v) > 0 ? money(v) : '')
 
 /** Same limits as the server (machine_log_calc). */
 export function validateHourLog(r, { logs = [], machine } = {}) {
@@ -41,7 +48,7 @@ export function HourLog() {
   const logs = useRows('equipment_daily_log', { order: 'date' })
   const [f, setF] = useState(null)
   const [errs, setErrs] = useState({}); const [err, setErr] = useState(''); const [ok, setOk] = useState('')
-  const [from, setFrom] = useState(format(subDays(new Date(), 14), 'yyyy-MM-dd')); const [to, setTo] = useState(today())
+  const [from, setFrom] = useState(defaultFrom()); const [to, setTo] = useState(today())
   const [mach, setMach] = useState(''); const [con, setCon] = useState('')
   const set = k => e => setF(p => ({ ...p, [k]: e.target.value }))
 
@@ -62,7 +69,7 @@ export function HourLog() {
         await opsInsert('equipment_daily_log', { ...base, shift: 'Night', hours_worked: n(f.night), downtime_hours: 0,
           shifts: f.shifts === '' ? null : 0, planned_hours: plan(n(f.night)) })
       }
-      setOk(`Hours saved for ${f.equipment_id} on ${f.date}.`); setF(null); logs.reload()
+      setOk(`Hours saved for ${f.equipment_id} on ${showDate(f.date)}.`); setF(null); logs.reload()
     } catch (x) { setErr(x.message); logs.reload() }
   }
 
@@ -105,14 +112,18 @@ export function HourLog() {
         </div>
       )}
       {!f && <ErrorBox>{err}</ErrorBox>}
-      <div className="card grid grid-cols-2 sm:grid-cols-4 gap-3 items-end">
-        <div><label htmlFor="hl-from" className="form-label">From</label><input id="hl-from" type="date" className="form-input" value={from} max={to} onChange={e => setFrom(e.target.value)} /></div>
-        <div><label htmlFor="hl-to" className="form-label">To</label><input id="hl-to" type="date" className="form-input" value={to} min={from} onChange={e => setTo(e.target.value)} /></div>
+      <PeriodFilter id="hl" from={from} to={to} setFrom={setFrom} setTo={setTo}>
         <div><label htmlFor="hl-m" className="form-label">Equipment</label><select id="hl-m" className="form-select" value={mach} onChange={e => setMach(e.target.value)}>
           <option value="">All</option>{eq.rows.map(m => <option key={m.id}>{m.id}</option>)}</select></div>
         <div><label htmlFor="hl-c" className="form-label">Contractor / owner</label><select id="hl-c" className="form-select" value={con} onChange={e => setCon(e.target.value)}>
           <option value="">All</option>{contractors.map(c => <option key={c}>{c}</option>)}</select></div>
-      </div>
+      </PeriodFilter>
+      <SummaryCards items={[
+        { label: 'Machine hours', value: `${fmt(sumBy(shown, 'day') + sumBy(shown, 'night'))} h`, sub: `Day ${fmt(sumBy(shown, 'day'))} h · night ${fmt(sumBy(shown, 'night'))} h` },
+        { label: 'Tipper shifts', value: fmt(sumBy(shown, 'shifts')) },
+        { label: 'Downtime', value: `${fmt(sumBy(shown, 'downtime'))} h` },
+        { label: 'Hire cost', value: money(sumBy(shown, 'cost')), sub: `${new Set(shown.map(r => r.date)).size} days · ${new Set(shown.map(r => r.equipment_id)).size} machines` },
+      ]} />
       {shown.length === 0 ? <EmptyState title={logs.rows.length ? 'No hours in these dates' : 'No hours logged yet'} description="Fill one row per machine every evening. The cost for the day works itself out." /> : (
         <Table exportName="hour-log" head={['Date', 'Equipment ID', 'Type', 'Contractor / owner', { l: 'Day hours', r: 1 }, { l: 'Night hours', r: 1 }, { l: 'Shifts', r: 1 }, { l: 'Downtime h', r: 1 },
           'Work done / area', { l: 'Day rate', r: 1 }, { l: 'Night rate', r: 1 }, { l: 'Shift rate', r: 1 }, { l: 'Cost for the day', r: 1 }, 'Notes']}
@@ -120,17 +131,25 @@ export function HourLog() {
             <td className="p-2 text-right">{fmt(sumBy(shown, 'day'))}</td><td className="p-2 text-right">{fmt(sumBy(shown, 'night'))}</td>
             <td className="p-2 text-right">{fmt(sumBy(shown, 'shifts'))}</td><td className="p-2 text-right">{fmt(sumBy(shown, 'downtime'))}</td>
             <td colSpan={4} /><td className="p-2 text-right">{money(sumBy(shown, 'cost'))}</td><td /></tr></tfoot>}>
-          {shown.map(r => <tr key={r.key} className="border-t">
-            <td className="p-2 whitespace-nowrap">{r.date}</td><td className="p-2"><Link className="underline text-navy" to={`/fleet/machine/${r.equipment_id}`}>{r.equipment_id}</Link></td>
-            <td className="p-2">{r.type}</td><td className="p-2">{r.contractor}</td>
-            <td className="p-2 text-right">{r.day ? fmt(r.day) : ''}</td><td className="p-2 text-right">{r.night ? fmt(r.night) : ''}</td>
-            <td className="p-2 text-right">{r.shifts ? fmt(r.shifts) : ''}</td><td className="p-2 text-right">{r.downtime ? fmt(r.downtime) : ''}</td>
-            <td className="p-2 text-xs">{r.work.join('; ') || '—'}</td>
-            <td className="p-2 text-right">{money(r.day_rate)}</td><td className="p-2 text-right">{money(r.night_rate)}</td><td className="p-2 text-right">{money(r.shift_rate)}</td>
-            <td className="p-2 text-right font-semibold">{money(r.cost)}</td><td className="p-2 text-xs">{r.notes.join('; ') || ''}</td>
-          </tr>)}
+          {byDay(shown).flatMap(([date, list]) => [
+            ...list.map(r => <tr key={r.key} className="border-t">
+              <td className="p-2"><DateText iso={r.date} /></td><td className="p-2"><Link className="underline text-navy" to={`/fleet/machine/${r.equipment_id}`}>{r.equipment_id}</Link></td>
+              <td className="p-2">{r.type}</td><td className="p-2">{r.contractor}</td>
+              <td className="p-2 text-right">{r.day ? fmt(r.day) : ''}</td><td className="p-2 text-right">{r.night ? fmt(r.night) : ''}</td>
+              <td className="p-2 text-right">{r.shifts ? fmt(r.shifts) : ''}</td><td className="p-2 text-right">{r.downtime ? fmt(r.downtime) : ''}</td>
+              <td className="p-2 text-xs min-w-[10rem]">{r.work.join('; ') || '—'}</td>
+              <td className="p-2 text-right">{rate(r, r.day_rate)}</td><td className="p-2 text-right">{rate(r, r.night_rate)}</td><td className="p-2 text-right">{rate(r, r.shift_rate)}</td>
+              <td className="p-2 text-right font-semibold">{r.ownership === 'Owned' ? <span className="text-gray-500 font-normal" data-sort="0">Owned</span> : money(r.cost)}</td><td className="p-2 text-xs">{r.notes.join('; ') || ''}</td>
+            </tr>),
+            list.length > 1 && <tr key={`${date}-sub`} data-group="1" className="border-t bg-slate/60 text-xs font-semibold text-gray-700">
+              <td className="p-2" colSpan={4}><span>Day total</span> · <DateText iso={date} /></td>
+              <td className="p-2 text-right">{sumBy(list, 'day') ? fmt(sumBy(list, 'day')) : ''}</td><td className="p-2 text-right">{sumBy(list, 'night') ? fmt(sumBy(list, 'night')) : ''}</td>
+              <td className="p-2 text-right">{sumBy(list, 'shifts') ? fmt(sumBy(list, 'shifts')) : ''}</td><td className="p-2 text-right">{sumBy(list, 'downtime') ? fmt(sumBy(list, 'downtime')) : ''}</td>
+              <td colSpan={4} /><td className="p-2 text-right">{money(sumBy(list, 'cost'))}</td><td />
+            </tr>,
+          ].filter(Boolean))}
         </Table>)}
-      <p className="text-xs text-gray-600">Cost for the day = day hours × day rate + night hours × night rate + shifts × shift rate. Owned machines cost $0 here; their use and fuel are still recorded.</p>
+      <p className="text-xs text-gray-600">Cost for the day = day hours × day rate + night hours × night rate + shifts × shift rate. Owned machines show "Owned" and cost nothing here; their use and fuel are still recorded. Grey rows are the total for each day.</p>
     </div>
   )
 }

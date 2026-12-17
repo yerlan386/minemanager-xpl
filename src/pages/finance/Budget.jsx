@@ -11,6 +11,7 @@ import { LoadingRecords, SuccessBanner } from '../../components/ui/States'
 import { ErrorBox, Table, num, fmt } from '../fleet/common'
 import { useClosedMonth } from './period'
 import { useMoneyRole, useSettings, usd, moneyColor, downloadCsv } from './common'
+import { DateText } from '../../components/ui/DateText'
 
 const monthEnd = m => format(new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0), 'yyyy-MM-dd')
 
@@ -79,7 +80,7 @@ export function BudgetActual() {
 function EntryList({ rows }) {
   return (
     <table className="w-full text-xs"><tbody>
-      {rows.map(r => <tr key={r.source + r.id} className="border-t"><td className="p-1">{r.date}</td><td className="p-1">{r.source}</td><td className="p-1">{r.supplier}</td><td className="p-1">{r.description}</td>
+      {rows.map(r => <tr key={r.source + r.id} className="border-t"><td className="p-1"><DateText iso={r.date} /></td><td className="p-1">{r.source}</td><td className="p-1">{r.supplier}</td><td className="p-1">{r.description}</td>
         <td className="p-1">{r.equipment_id || ''}</td><td className="p-1 text-right font-semibold">{usd(r.amount)}</td>
         <td className="p-1">{r.currency !== 'USD' ? `${r.currency} ${r.original_amount} @ ${r.exchange_rate}` : ''}</td></tr>)}
     </tbody></table>
@@ -143,13 +144,13 @@ export function MonthResult() {
       <section className="space-y-2"><h3 className="font-bold text-navy">Unpaid invoices by age</h3>
         {unpaid.length === 0 ? <p className="text-sm text-gray-600">None.</p> :
           <Table head={['Supplier', 'Reference', 'Date', { l: 'Days', r: 1 }, { l: 'Amount', r: 1 }]}>
-            {unpaid.map(u => <tr key={u.id} className="border-t"><td className="p-2">{u.who}</td><td className="p-2">{u.ref}</td><td className="p-2">{u.date}</td><td className={`p-2 text-right ${u.age > 30 ? 'text-red-700 font-semibold' : ''}`}>{u.age}</td><td className="p-2 text-right">{usd(u.amount)}</td></tr>)}
+            {unpaid.map(u => <tr key={u.id} className="border-t"><td className="p-2">{u.who}</td><td className="p-2">{u.ref}</td><td className="p-2"><DateText iso={u.date} /></td><td className={`p-2 text-right ${u.age > 30 ? 'text-red-700 font-semibold' : ''}`}>{u.age}</td><td className="p-2 text-right">{usd(u.amount)}</td></tr>)}
           </Table>}
       </section>
       <section className="space-y-2"><h3 className="font-bold text-navy">Gold sales income</h3>
         {(income.rows || []).length === 0 ? <p className="text-sm text-gray-600">No gold sales yet. Sales closed in the Gold Room appear here automatically.</p> :
           <Table head={['Date', 'Buyer', { l: 'Grams', r: 1 }, { l: 'Sale', r: 1 }, { l: 'Received', r: 1 }, 'Payment']}>
-            {income.rows.map(i => <tr key={i.id} className="border-t"><td className="p-2">{i.date}</td><td className="p-2">{i.buyer}</td><td className="p-2 text-right">{fmt(i.weight_sold_g, 2)}</td><td className="p-2 text-right">{usd(i.amount)}</td><td className="p-2 text-right">{usd(i.payment_received)}</td>
+            {income.rows.map(i => <tr key={i.id} className="border-t"><td className="p-2"><DateText iso={i.date} /></td><td className="p-2">{i.buyer}</td><td className="p-2 text-right">{fmt(i.weight_sold_g, 2)}</td><td className="p-2 text-right">{usd(i.amount)}</td><td className="p-2 text-right">{usd(i.payment_received)}</td>
               <td className="p-2"><Badge color={{ Matched: 'green', Unpaid: 'amber', Difference: 'red' }[i.payment_match]}>{i.payment_match}</Badge></td></tr>)}
           </Table>}
       </section>

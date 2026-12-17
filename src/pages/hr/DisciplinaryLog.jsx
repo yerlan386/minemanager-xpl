@@ -7,6 +7,7 @@ import { Select, Input, VoiceTextarea } from '../../components/ui/FormField'
 import { Badge } from '../../components/ui/Badge'
 import { Modal } from '../../components/ui/Modal'
 import { DISCIPLINARY_TYPES } from '../../data/constants'
+import { DateText } from '../../components/ui/DateText'
 
 const EMPTY = {
   employee_id: '', date: format(new Date(), 'yyyy-MM-dd'),
@@ -59,7 +60,7 @@ export default function DisciplinaryLog() {
                     <p className="font-semibold text-sm text-navy">{empName(r.employee_id)}</p>
                     <Badge color={typeColor[r.type] || 'gray'}>{r.type}</Badge>
                   </div>
-                  <p className="text-xs text-gray-500 mb-1">{r.date}</p>
+                  <p className="text-xs text-gray-500 mb-1"><DateText iso={r.date} /></p>
                   <p className="text-sm text-gray-700">{r.description}</p>
                   {r.manager_name && (
                     <p className="text-xs text-gray-400 mt-1.5">Sign-off: {r.manager_name} · {r.manager_date}</p>

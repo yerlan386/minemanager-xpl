@@ -1,4 +1,5 @@
-import { useRef } from 'react'
+import { useRef, useState, Children, isValidElement, cloneElement } from 'react'
+import { DateText } from '../../components/ui/DateText'
 import { AlertTriangle } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { money } from '../../lib/gold'
@@ -42,26 +43,85 @@ export const num = v => (v === '' || v === null || v === undefined ? null : Numb
 export const fmt = (v, d = 1) => (v === null || v === undefined || v === '' ? '—' : Number(v).toLocaleString(undefined, { maximumFractionDigits: d }))
 
 // Every list can be downloaded as a spreadsheet (CSV) from what is on screen.
+/** Plain text of a rendered cell, for sorting. Dates sort by the real date, and data-sort wins. */
+function cellText(node) {
+  if (node === null || node === undefined || typeof node === 'boolean') return ''
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  if (Array.isArray(node)) return node.map(cellText).join('')
+  if (isValidElement(node)) {
+    if (node.props['data-sort'] !== undefined) return String(node.props['data-sort'])
+    if (node.type === DateText) return node.props.iso || ''
+    return cellText(node.props.children)
+  }
+  return ''
+}
+function sortValue(cell) {
+  const t = cellText(cell).trim()
+  const n = t.replace(/[$,\s]|m³|h$|L$|%/g, '')
+  if (/^-?\d+(\.\d+)?$/.test(n)) return Number(n)
+  return t === '—' ? '' : t.toLowerCase()
+}
+
+/**
+ * Every list: tap a column heading to sort (again to reverse, a third time for the normal order).
+ * Headings and the totals row stay in view while the list scrolls; on phones the first column stays put.
+ * Rows with data-group (day subtotals) only show in the normal order.
+ */
 export function Table({ head, children, foot, exportName }) {
   const ref = useRef(null)
+  const [sort, setSort] = useState(null) // { i, dir }
   function download() {
     const t = ref.current; if (!t) return
     const esc = v => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
-    const lines = [...t.querySelectorAll('tr')].map(tr => [...tr.querySelectorAll('th,td')].map(c => esc((c.innerText || '').replace(/\s+/g, ' ').trim())).join(','))
+    const lines = [...t.querySelectorAll('tr')].filter(tr => !tr.dataset.group).map(tr => [...tr.querySelectorAll('th,td')].map(c => esc((c.innerText || '').replace(/[▲▼]/g, '').replace(/\s+/g, ' ').trim())).join(','))
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }))
     a.download = `${exportName || (document.title.split('|')[0].trim() || 'list')}-${new Date().toISOString().slice(0, 10)}.csv`.replace(/\s+/g, '-').toLowerCase()
     a.click(); URL.revokeObjectURL(a.href)
   }
+  let rows = Children.toArray(children)
+  if (sort) {
+    rows = rows.filter(r => !(isValidElement(r) && r.props['data-group']))
+      .map((r, k) => ({ r, k, v: isValidElement(r) ? sortValue(Children.toArray(r.props.children).filter(isValidElement)[sort.i]) : '' }))
+      .sort((a, b) => {
+        if (a.v === '' && b.v !== '') return 1
+        if (b.v === '' && a.v !== '') return -1
+        const c = typeof a.v === 'number' && typeof b.v === 'number' ? a.v - b.v : String(a.v).localeCompare(String(b.v))
+        return (c || a.k - b.k) * (sort.dir === 'asc' || !c ? 1 : -1)
+      }).map(x => x.r)
+  }
+  const click = i => setSort(s => (!s || s.i !== i ? { i, dir: 'asc' } : s.dir === 'asc' ? { i, dir: 'desc' } : null))
   return (
-    <div className="card overflow-x-auto p-0 relative">
-      <button type="button" onClick={download} title="Download this list as a spreadsheet (CSV)"
-        className="absolute right-1.5 top-1.5 text-[11px] font-semibold text-gray-500 hover:text-navy bg-white/90 rounded px-1.5 py-0.5 print:hidden">CSV</button>
-      <table ref={ref} className="w-full text-sm">
-        <thead className="bg-slate text-left"><tr>{head.map((h, i) => <th key={i} className={`p-2 ${h.r ? 'text-right' : ''} ${i === head.length - 1 ? 'pr-12' : ''}`}>{h.l ?? h}</th>)}</tr></thead>
-        <tbody>{children}</tbody>
-        {foot}
-      </table>
+    <div className="card p-0 relative">
+      <div className="flex justify-end px-2 pt-1 print:hidden">
+        <button type="button" onClick={download} title="Download this list as a spreadsheet (CSV)"
+          className="text-[11px] font-semibold text-gray-500 hover:text-navy rounded px-1.5 py-0.5">CSV</button>
+      </div>
+      <div className="overflow-auto max-h-[75vh] rounded-b-2xl">
+        <table ref={ref} className="w-full text-sm mm-table">
+          <thead className="bg-slate text-left sticky top-0 z-10"><tr>{head.map((h, i) => {
+            const label = h.l ?? h
+            const on = sort?.i === i
+            return (
+              <th key={i} className={`p-0 bg-slate ${h.r ? 'text-right' : ''}`} aria-sort={on ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
+                {label === '' ? <span className="block p-2" /> : (
+                  <button type="button" onClick={() => click(i)} title="Sort by this column"
+                    className={`w-full p-2 font-semibold ${h.r ? 'text-right' : 'text-left'} hover:text-teal-dark ${on ? 'text-teal-dark' : ''}`}>
+                    {label}{on && <span aria-hidden="true" className="ml-1 text-[10px]">{sort.dir === 'asc' ? '▲' : '▼'}</span>}
+                  </button>)}
+              </th>)
+          })}</tr></thead>
+          <tbody>{rows}</tbody>
+          {foot && <FootWrap>{foot}</FootWrap>}
+        </table>
+      </div>
     </div>
   )
+}
+/** Keeps the totals row in view at the bottom while the list scrolls. */
+function FootWrap({ children }) {
+  if (isValidElement(children) && children.type === 'tfoot') {
+    return cloneElement(children, { className: `${children.props.className || ''} sticky bottom-0 z-10 bg-slate shadow-[0_-1px_0_#e5e7eb]` })
+  }
+  return children
 }

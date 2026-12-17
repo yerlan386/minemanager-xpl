@@ -14,6 +14,7 @@ import { PhotoField } from '../../components/ui/PhotoField'
 import { Badge } from '../../components/ui/Badge'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { LoadingRecords, LoadError, SuccessBanner } from '../../components/ui/States'
+import { DateText } from '../../components/ui/DateText'
 
 function useRows(table, opts) {
   const [rows, setRows] = useState(null)
@@ -195,7 +196,7 @@ function Washing() {
             <th className="p-2">Date</th><th className="p-2">Shift</th><th className="p-2">Block</th><th className="p-2 text-right">Mined</th><th className="p-2 text-right">Washed</th>
             <th className="p-2 text-right">Plant h</th><th className="p-2 text-right">Stockpile</th><th className="p-2"></th></tr></thead>
             <tbody>{withStock.map(r => <tr key={r.id} className="border-t">
-              <td className="p-2">{r.date}</td><td className="p-2">{r.shift}</td><td className="p-2">{bname(r.block_id)}{r.mat_change && <Badge color="blue" className="ml-1">Mat</Badge>}</td>
+              <td className="p-2"><DateText iso={r.date} /></td><td className="p-2">{r.shift}</td><td className="p-2">{bname(r.block_id)}{r.mat_change && <Badge color="blue" className="ml-1">Mat</Badge>}</td>
               <td className="p-2 text-right">{m3(r.mined_m3)}</td><td className="p-2 text-right font-semibold">{m3(r.washed_m3)}</td>
               <td className="p-2 text-right">{r.plant_hours ?? '—'}</td>
               <td className={`p-2 text-right ${r.stock < 0 ? 'text-red-700 font-semibold' : ''}`}>{m3(r.stock)}</td>
@@ -280,7 +281,7 @@ function WaterPower() {
             <th className="p-2">Date</th><th className="p-2">Shift</th><th className="p-2 text-right">Pump h</th><th className="p-2">Water level</th><th className="p-2">Generator</th>
             <th className="p-2 text-right">Gen h</th><th className="p-2 text-right">Fuel L</th><th className="p-2 text-right">Outage min</th></tr></thead>
             <tbody>{list.rows.map(r => <tr key={r.id} className="border-t">
-              <td className="p-2">{r.date}</td><td className="p-2">{r.shift}</td><td className="p-2 text-right">{r.pump_hours ?? '—'}</td><td className="p-2">{r.water_level || '—'}</td>
+              <td className="p-2"><DateText iso={r.date} /></td><td className="p-2">{r.shift}</td><td className="p-2 text-right">{r.pump_hours ?? '—'}</td><td className="p-2">{r.water_level || '—'}</td>
               <td className="p-2">{r.generator_id || '—'}</td><td className="p-2 text-right">{r.generator_hours ?? '—'}</td><td className="p-2 text-right">{r.generator_fuel_l ?? '—'}</td><td className="p-2 text-right">{r.outage_minutes ?? '—'}</td></tr>)}</tbody>
           </table>
         </div>

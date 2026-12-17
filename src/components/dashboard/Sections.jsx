@@ -13,6 +13,7 @@ import { earthmovingKpis } from '../../pages/earthmoving/EarthmovingKpis'
 import { useClosedMonth } from '../../pages/finance/period'
 import { buildTree, cashFlow, monthsBetween, monthLabel, r2 } from '../../pages/finance/cashbook'
 import { contractorPivots, sumBy } from '../../pages/fleet/tracker'
+import { showDate } from '../../lib/dates'
 
 const n0 = v => Number(v || 0)
 const iso = d => format(d, 'yyyy-MM-dd')
@@ -38,7 +39,7 @@ export function washingKpis(rows, now = new Date()) {
   }
   const upTo = (rows || []).filter(r => r.date <= t)
   const last = upTo.reduce((a, r) => (!a || r.date > a.date ? r : a), null)
-  return { today: sum(upTo.filter(r => r.date === t)), week: sum(upTo.filter(r => r.date >= wk)),
+  return { loggedToday: upTo.some(r => r.date === t), today: sum(upTo.filter(r => r.date === t)), week: sum(upTo.filter(r => r.date >= wk)),
     month: sum(upTo.filter(r => r.date >= mo)), all: sum(upTo), last }
 }
 
@@ -77,7 +78,16 @@ function Section({ icon: Icon, title, to, linkText, children }) {
   )
 }
 
-function Tile({ label, value, sub, tone }) {
+function Tile({ label, value, sub, tone, notLogged }) {
+  if (notLogged) {
+    return (
+      <div className="rounded-xl bg-amber-50 border-l-4 border-l-alert px-3 py-2 min-w-0">
+        <p className="text-[11px] font-semibold text-gray-600 uppercase tracking-wide leading-tight">{label}</p>
+        <p className="text-base font-bold text-amber-900 mt-0.5 leading-tight">Not logged yet today</p>
+        <p className="text-xs text-gray-700 leading-snug">{notLogged}</p>
+      </div>
+    )
+  }
   const edge = { red: 'border-l-red-500', amber: 'border-l-alert', teal: 'border-l-teal' }[tone] || 'border-l-navy/20'
   return (
     <div className={`rounded-xl bg-slate border-l-4 ${edge} px-3 py-2 min-w-0`}>
@@ -93,6 +103,8 @@ function Facts({ items }) {
   const list = items.filter(Boolean)
   return <p className="text-xs text-gray-600 flex flex-wrap gap-x-3 gap-y-0.5">{list.map(t => <span key={t}>{t}</span>)}</p>
 }
+
+const lastSeen = last => (last ? `Last entry ${showDate(last.date)}` : 'No entries yet')
 
 const Tiles = ({ children }) => <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">{children}</div>
 
@@ -144,15 +156,15 @@ export function EarthmovingSection() {
   return (
     <Section icon={Mountain} title="Stripping and earthmoving" to="/earthmoving" linkText="Earthmoving">
       <Tiles>
-        <Tile label="Today" value={m3(k.today.total)} sub={split(k.today)} tone="teal" />
+        <Tile label="Today" value={m3(k.today.total)} sub={split(k.today)} tone="teal" notLogged={k.loggedToday ? null : lastSeen(k.last)} />
         <Tile label="This week" value={m3(k.week.total)} sub={split(k.week)} />
         <Tile label="This month" value={m3(k.month.total)} sub={split(k.month)} />
-        <Tile label="Since start" value={m3(k.all.total)} sub={k.first ? `from ${k.first}` : 'No entries yet'} />
+        <Tile label="Since start" value={m3(k.all.total)} sub={k.first ? `from ${showDate(k.first, { weekday: false })}` : 'No entries yet'} />
       </Tiles>
       <MiniBars title="Moved per day, last 14 days (m³)" unit="m³" data={data}
         series={[{ key: 'stripping_m3', name: 'Topsoil', color: C.navy }, { key: 'gravel_m3', name: 'Gravel', color: C.amber }]} />
       <Facts items={[
-        k.last ? `Last entry ${k.last.date} · ${k.last.section}` : 'No entries yet',
+        k.last ? `Last entry ${showDate(k.last.date)} · ${k.last.section}` : 'No entries yet',
         k.ratio !== null && `Strip ratio this month: ${k.ratio.toFixed(2)}`,
         k.month.days > 0 && `Average per working day: ${m3(k.perWorkDay)}`,
       ]} />
@@ -170,7 +182,7 @@ export function WashingSection() {
   return (
     <Section icon={Waves} title="Washing" to="/washing" linkText="Washing log">
       <Tiles>
-        <Tile label="Washed today" value={m3(k.today.washed)} sub={sub(k.today)} tone="teal" />
+        <Tile label="Washed today" value={m3(k.today.washed)} sub={sub(k.today)} tone="teal" notLogged={k.loggedToday ? null : lastSeen(k.last)} />
         <Tile label="Last 7 days" value={m3(k.week.washed)} sub={sub(k.week)} />
         <Tile label="This month" value={m3(k.month.washed)} sub={sub(k.month)} />
         <Tile label="Washing rate this month" value={rate(k.month)} sub={`${k.month.days} days the plant ran`} />
@@ -178,7 +190,7 @@ export function WashingSection() {
       <MiniBars title="Gravel washed per day, last 14 days (m³)" unit="m³" data={data}
         series={[{ key: 'washed_m3', name: 'Washed', color: C.teal }]} />
       <Facts items={[
-        k.last ? `Last entry ${k.last.date}` : 'No washing entries yet',
+        k.last ? `Last entry ${showDate(k.last.date)}` : 'No washing entries yet',
         k.all.washed > 0 && `Since start: ${m3(k.all.washed)} in ${num(k.all.hours)} h`,
       ]} />
     </Section>
@@ -231,28 +243,31 @@ export function FinanceSection() {
       </Section>
     )
   }
+  // Lead with this month so far; the last closed month sits beside it for comparison (Earl, 17 Dec 2026).
+  const cur = format(new Date(), 'yyyy-MM')
   const newest = dataMonths[dataMonths.length - 1]
-  const months = monthsBetween(dataMonths[0] < ym ? dataMonths[0] : ym, newest > ym ? newest : ym)
+  const last = [newest, ym, cur].sort().pop()
+  const months = monthsBetween(dataMonths[0] < ym ? dataMonths[0] : ym, last)
   const cf = cashFlow(tree, totals.rows, months)
-  const cur = cf.sums(ym, 'total'), cash = cf.sums(ym, 'cash'), bank = cf.sums(ym, 'bank')
-  const prevYm = months[months.indexOf(ym) - 1]
-  const prev = prevYm ? cf.sums(prevYm, 'total') : null
-  const vs = (a, b) => { const d = r2(a - b); return `Change from ${monthLabel(prevYm)}: ${d >= 0 ? '+' : ''}${usd0(d)}` }
-  const items = tree.ordered.filter(a => a.kind === 'expense')
-    .map(a => ({ code: a.code, name: a.label, v: cf.value(ym, 'total', a.code) })).filter(a => a.v > 0).sort((a, b) => b.v - a.v).slice(0, 5)
+  const now = cf.sums(cur, 'total'), cash = cf.sums(cur, 'cash'), bank = cf.sums(cur, 'bank')
+  const closed = ym !== cur ? cf.sums(ym, 'total') : null
+  const vs = (a, b) => `${monthLabel(ym)}: ${usd0(b)}`
+  const top = m => tree.ordered.filter(a => a.kind === 'expense')
+    .map(a => ({ code: a.code, name: a.label, v: cf.value(m, 'total', a.code) })).filter(a => a.v > 0).sort((a, b) => b.v - a.v).slice(0, 5)
+  let spendYm = cur, items = top(cur)
+  if (!items.length && closed) { spendYm = ym; items = top(ym) }
   const max = Math.max(1, ...items.map(i => i.v))
-  const open = newest > ym ? cf.sums(newest, 'total') : null
   return (
-    <Section icon={Banknote} title={`Finance · ${monthLabel(ym)}`} to="/finance" linkText="Finance">
+    <Section icon={Banknote} title={`Finance · ${monthLabel(cur)} so far`} to="/finance" linkText="Finance">
       <Tiles>
-        <Tile label="Cash on hand" value={usd0(cash.closing)} sub={`End of ${monthLabel(ym)}`} tone="teal" />
-        <Tile label="Bank balance" value={usd0(bank.closing)} sub={`End of ${monthLabel(ym)}`} />
-        <Tile label="Received" value={usd0(cur.receipts)} sub={prev ? vs(cur.receipts, prev.receipts) : null} />
-        <Tile label="Spent" value={usd0(cur.disposal)} sub={prev ? vs(cur.disposal, prev.disposal) : null} tone="amber" />
+        <Tile label="Cash on hand" value={usd0(cash.closing)} sub="Today, from the cash book" tone="teal" />
+        <Tile label="Bank balance" value={usd0(bank.closing)} sub="Today, from the cash book" />
+        <Tile label="Received" value={usd0(now.receipts)} sub={closed ? vs(now.receipts, closed.receipts) : null} />
+        <Tile label="Spent" value={usd0(now.disposal)} sub={closed ? vs(now.disposal, closed.disposal) : null} tone="amber" />
       </Tiles>
       {items.length > 0 && (
         <div>
-          <p className="text-xs font-semibold text-gray-600 mb-1">{`Biggest spending in ${monthLabel(ym)}`}</p>
+          <p className="text-xs font-semibold text-gray-600 mb-1">{`Biggest spending in ${monthLabel(spendYm)}`}</p>
           <ul className="space-y-1.5">
             {items.map(i => (
               <li key={i.code} className="text-sm">
@@ -261,8 +276,9 @@ export function FinanceSection() {
               </li>))}
           </ul>
         </div>)}
-      {open && (
-        <p className="text-xs text-gray-600">{`${monthLabel(newest)} so far (not closed): received ${usd0(open.receipts)}, spent ${usd0(open.disposal)}.`}</p>)}
+      {closed && <p className="text-xs text-gray-600">{`${monthLabel(cur)} is not closed yet, so these figures can still change.`}</p>}
+      {closed && (
+        <p className="text-xs text-gray-600">{`Last closed month, ${monthLabel(ym)}: received ${usd0(closed.receipts)}, spent ${usd0(closed.disposal)}, cash on hand at month end ${usd0(cf.sums(ym, 'cash').closing)}.`}</p>)}
     </Section>
   )
 }
