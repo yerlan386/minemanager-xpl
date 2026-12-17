@@ -62,7 +62,7 @@ export default function Login() {
                   onChange={e => setForm(p => ({ ...p, password: e.target.value }))}
                   autoComplete="current-password" />
                 <button type="button" onClick={() => setShowPw(p => !p)} aria-label={showPw ? 'Hide password' : 'Show password'}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 p-2">
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-600 hover:text-gray-700 p-2">
                   {showPw ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>

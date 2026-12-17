@@ -15,6 +15,7 @@ import { LoadingRecords, LoadError, SuccessBanner } from '../../components/ui/St
 import { ErrorBox, Table, num, fmt } from '../fleet/common'
 import { useMoneyRole, useSettings, approverFor, usd, moneyColor, URGENCY, CURRENCIES } from '../finance/common'
 import { useAuth } from '../../context/AuthContext'
+import { showDate } from '../../lib/dates'
 
 const EMPTY = { item: '', qty: '', unit: 'each', est_price: '', reason: '', urgency: 'Routine', needed_by: '', category: 'other', equipment_id: '', block_id: '', is_setup: false }
 const FILTERS = ['Open', 'Waiting approval', 'All']
@@ -113,7 +114,7 @@ export default function Purchasing() {
                 {p.decision_note && <p>Note: {p.decision_note}</p>}
                 {p.po_number && <p>Order {p.po_number} to {p.supplier}: {usd(p.order_amount)} by {p.ordered_by}</p>}
                 {p.delivery_note && <p>Delivered {fmt(p.delivered_qty)} (note {p.delivery_note}) checked by {p.delivered_by}</p>}
-                {p.invoice_no && <p>Invoice {p.invoice_no} {p.invoice_date}: {usd(p.invoice_amount)}{p.invoice_currency !== 'USD' ? ` (${p.invoice_currency} ${p.invoice_original} @ ${p.invoice_rate}, rate by ${p.invoice_rate_set_by})` : ''}</p>}
+                {p.invoice_no && <p>Invoice {p.invoice_no} {showDate(p.invoice_date)}: {usd(p.invoice_amount)}{p.invoice_currency !== 'USD' ? ` (${p.invoice_currency} ${p.invoice_original} @ ${p.invoice_rate}, rate by ${p.invoice_rate_set_by})` : ''}</p>}
                 {p.paid_by && <p>Paid by {p.paid_by}, ref {p.payment_ref}</p>}
               </div>
               {p.status === 'Requested' && (isManager || isFinance) && !mine(p) && <div className="flex flex-wrap gap-2 items-end">

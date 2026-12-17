@@ -84,7 +84,7 @@ export function TodayShift() {
       </div>
       <div className="card grid grid-cols-3 gap-3 text-sm">
         <div><p className="text-gray-600">Washed today</p><p className="text-xl font-bold text-navy">{m3(washedToday)}</p>
-          {target ? <p className={washedToday < target ? 'text-amber-800' : 'text-green-700'}>{Math.round((washedToday / target) * 100)}% of {m3(target)} target</p> : <p className="text-gray-500">No target set</p>}</div>
+          {target ? <p className={washedToday < target ? 'text-amber-800' : 'text-green-700'}>{Math.round((washedToday / target) * 100)}% of {m3(target)} target</p> : <p className="text-gray-600">No target set</p>}</div>
         <div><p className="text-gray-600">Stripped today</p><p className="text-xl font-bold text-navy">{m3(strippedToday)}</p></div>
         <div><p className="text-gray-600">Open handover actions</p><p className="text-xl font-bold text-navy">{open.length}</p></div>
       </div>
@@ -216,7 +216,7 @@ export function ShiftReports() {
         <h3 className="font-bold text-navy">Downtime by reason</h3>
         {byReason.length === 0 ? <p className="text-sm text-gray-600">No downtime in these dates.</p> :
           <ul className="space-y-1.5">{byReason.map(r => <li key={r.reason} className="text-sm">
-            <div className="flex justify-between"><span>{r.reason} <span className="text-gray-500">({r.count})</span></span><strong>{(r.minutes / 60).toFixed(1)} h</strong></div>
+            <div className="flex justify-between"><span>{r.reason} <span className="text-gray-600">({r.count})</span></span><strong>{(r.minutes / 60).toFixed(1)} h</strong></div>
             <div className="h-2 bg-gray-100 rounded-full"><div className="h-2 rounded-full bg-navy" style={{ width: `${(r.minutes / maxMin) * 100}%` }} /></div></li>)}</ul>}
       </section>
 
@@ -232,7 +232,7 @@ export function ShiftReports() {
         <h3 className="font-bold text-navy">Handover actions still open</h3>
         {open.length === 0 ? <p className="text-sm text-green-700 flex items-center gap-1"><CheckCircle2 size={16} /> No open actions.</p> :
           <ul className="divide-y">{open.map(a => <li key={a.id} className="py-2 text-sm space-y-1">
-            <div className="flex gap-2"><span className="flex-1">{a.action}</span><span className="text-xs text-gray-500">since {format(parseISO(a.created_at), 'd MMM')}</span>
+            <div className="flex gap-2"><span className="flex-1">{a.action}</span><span className="text-xs text-gray-600">since {format(parseISO(a.created_at), 'd MMM')}</span>
               <Link to={`/shift/handover/${a.handover_id}`} className="text-navy underline text-xs">handover</Link></div>
             {canDone && <div className="flex gap-2"><input className="form-input flex-1 py-1.5" placeholder="How was it done?" aria-label={`How was "${a.action}" done`}
               value={comment[a.id] || ''} onChange={e => setComment(c => ({ ...c, [a.id]: e.target.value }))} />

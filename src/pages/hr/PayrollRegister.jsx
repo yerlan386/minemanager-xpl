@@ -234,10 +234,10 @@ export default function PayrollRegister() {
     <div className="space-y-4">
       {/* Month / Year filter */}
       <div className="flex gap-2">
-        <select className="form-select flex-1 py-2.5 text-sm" value={filterMonth} onChange={e => setFilterMonth(e.target.value)}>
+        <select aria-label="Month" className="form-select flex-1 py-2.5 text-sm" value={filterMonth} onChange={e => setFilterMonth(e.target.value)}>
           {MONTHS.map(m => <option key={m}>{m}</option>)}
         </select>
-        <select className="form-select w-24 py-2.5 text-sm" value={filterYear} onChange={e => setFilterYear(e.target.value)}>
+        <select aria-label="Year" className="form-select w-24 py-2.5 text-sm" value={filterYear} onChange={e => setFilterYear(e.target.value)}>
           {[currentYear - 1, currentYear, currentYear + 1].map(y => <option key={y}>{y}</option>)}
         </select>
         <button onClick={() => openNew()} className="btn-primary px-4 py-2.5 gap-1 text-sm shrink-0">
@@ -249,11 +249,11 @@ export default function PayrollRegister() {
       {filtered.length > 0 && (
         <div className="grid grid-cols-2 gap-3">
           <div className="card text-center">
-            <p className="text-xs text-gray-500 font-medium">Gross Payroll</p>
+            <p className="text-xs text-gray-600 font-medium">Gross Payroll</p>
             <p className="text-xl font-bold text-navy">${totals.gross.toFixed(2)}</p>
           </div>
           <div className="card text-center">
-            <p className="text-xs text-gray-500 font-medium">Net Payroll</p>
+            <p className="text-xs text-gray-600 font-medium">Net Payroll</p>
             <p className="text-xl font-bold text-green-700">${totals.net.toFixed(2)}</p>
           </div>
         </div>
@@ -267,7 +267,7 @@ export default function PayrollRegister() {
         const hasPrev = payroll.some(r => r.month === prevMonth && String(r.year) === prevYear)
         return (
           <div className="card bg-slate border border-gray-200 text-center py-4 space-y-2">
-            <p className="text-sm text-gray-500">No payroll records for <strong>{filterMonth} {filterYear}</strong></p>
+            <p className="text-sm text-gray-600">No payroll records for <strong>{filterMonth} {filterYear}</strong></p>
             {hasPrev && (
               <button
                 onClick={() => { setFilterMonth(prevMonth); setFilterYear(prevYear) }}
@@ -276,7 +276,7 @@ export default function PayrollRegister() {
                 View {prevMonth} {prevYear} instead
               </button>
             )}
-            <p className="text-xs text-gray-400">Tap an employee below to add their record.</p>
+            <p className="text-xs text-gray-600">Tap an employee below to add their record.</p>
           </div>
         )
       })()}
@@ -296,7 +296,7 @@ export default function PayrollRegister() {
               className="card w-full text-left flex items-center justify-between gap-3 hover:shadow-md transition-shadow">
               <div>
                 <p className="font-semibold text-sm text-navy">{emp.name}</p>
-                <p className="text-xs text-gray-500">{emp.role}
+                <p className="text-xs text-gray-600">{emp.role}
                   <span className={`ml-2 text-xs font-semibold px-1.5 py-0.5 rounded-full ${empType === 'Hourly' ? 'bg-blue-100 text-blue-700' : 'bg-navy/10 text-navy'}`}>
                     {empType}
                   </span>
@@ -306,7 +306,7 @@ export default function PayrollRegister() {
                 {rec ? (
                   <>
                     <Badge color={statusColor[rec.status]}>{rec.status}</Badge>
-                    <p className="text-xs text-gray-500 mt-1">Net ${recNet.toFixed(2)}</p>
+                    <p className="text-xs text-gray-600 mt-1">Net ${recNet.toFixed(2)}</p>
                   </>
                 ) : (
                   <Badge color="gray">No record</Badge>
@@ -383,7 +383,7 @@ export default function PayrollRegister() {
               </div>
 
               {calc.totalHours > 0 && (
-                <p className="text-xs text-gray-500">Total hours: <strong className="text-navy">{calc.totalHours} hrs</strong></p>
+                <p className="text-xs text-gray-600">Total hours: <strong className="text-navy">{calc.totalHours} hrs</strong></p>
               )}
 
               <NumberInput label="Other Allowances" prefix="$" value={form.other_payments}
@@ -443,7 +443,7 @@ export default function PayrollRegister() {
             <div className="bg-red-50 border border-red-200 rounded-xl px-3 py-2 text-sm text-red-700 font-medium">{saveErr}</div>
           )}
           <div className="flex gap-3 pt-2">
-            <button onClick={() => { setModal(false); setSaveErr('') }} className="btn-outline flex-1">Cancel</button>
+            <button onClick={() => { setModal(false); setSaveErr('') }} className="btn-cancel">Cancel</button>
             <button onClick={handleSave} disabled={saving || !form.employee_id} className="btn-primary flex-1">
               {saving ? 'Saving…' : 'Save'}
             </button>

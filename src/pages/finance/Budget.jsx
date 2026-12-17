@@ -10,6 +10,7 @@ import { Badge } from '../../components/ui/Badge'
 import { LoadingRecords, SuccessBanner } from '../../components/ui/States'
 import { ErrorBox, Table, num, fmt } from '../fleet/common'
 import { useClosedMonth } from './period'
+import { MonthPicker } from './MonthPicker'
 import { useMoneyRole, useSettings, usd, moneyColor, downloadCsv } from './common'
 import { DateText } from '../../components/ui/DateText'
 
@@ -53,14 +54,14 @@ export function BudgetActual() {
   }
   return (
     <div className="space-y-3">
-      <div className="flex items-end gap-3"><Input label="Month" type="month" value={month} onChange={e => e.target.value && setMonth(e.target.value)} />
+      <div className="flex items-end gap-3"><MonthPicker ym={month} setYm={setMonth} closedYm={closedYm} />
         <p className="text-sm text-gray-600 pb-3">Operating costs only. Set-up costs show in the monthly result.</p></div>
       <SuccessBanner>{ok}</SuccessBanner><ErrorBox>{err}</ErrorBox>
       <Table head={['Category', { l: 'Budget', r: 1 }, { l: 'Actual', r: 1 }, { l: 'Variance', r: 1 }, { l: '%', r: 1 }, 'Finance comment', '']}
         foot={<tfoot><tr className="border-t font-bold"><td className="p-2">Total</td><td className="p-2 text-right">{usd(tot.budget)}</td><td className="p-2 text-right">{usd(tot.actual)}</td><td className="p-2 text-right">{usd(tot.budget - tot.actual)}</td><td colSpan={3} /></tr></tfoot>}>
         {lines.map(l => { const e = edit[l.code]; return [
           <tr key={l.code} className="border-t">
-            <td className="p-2 font-semibold">{l.name}{l.accounting_code && <span className="text-xs text-gray-500"> · {l.accounting_code}</span>}</td>
+            <td className="p-2 font-semibold">{l.name}{l.accounting_code && <span className="text-xs text-gray-600"> · {l.accounting_code}</span>}</td>
             <td className="p-2 text-right">{e ? <input className="form-input w-24 text-right" type="number" value={e.amount ?? (l.amount ?? '')} onChange={ev => setEdit(x => ({ ...x, [l.code]: { ...e, amount: ev.target.value } }))} aria-label={`${l.name} budget`} /> : usd(l.amount)}</td>
             <td className="p-2 text-right"><button className="underline text-navy" onClick={() => setOpen(open === l.code ? null : l.code)} disabled={!l.actual}>{usd(l.actual)}</button></td>
             <td className={`p-2 text-right ${l.variance < 0 ? 'text-red-700 font-semibold' : ''}`}>{usd(l.variance)}</td>
@@ -117,11 +118,11 @@ export function MonthResult() {
       supplier: r.supplier, description: r.description, amount_usd: r.amount, currency: r.currency, original_amount: r.original_amount, exchange_rate: r.exchange_rate ?? '',
       setup: r.is_setup ? 'yes' : 'no', machine: r.equipment_id || '', status: r.status })))
   }
-  const tile = (label, v, sub) => <div className="card"><p className="text-sm text-gray-600">{label}</p><p className="text-xl font-bold text-navy">{v}</p>{sub && <p className="text-xs text-gray-500">{sub}</p>}</div>
+  const tile = (label, v, sub) => <div className="card"><p className="text-sm text-gray-600">{label}</p><p className="text-xl font-bold text-navy">{v}</p>{sub && <p className="text-xs text-gray-600">{sub}</p>}</div>
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
-        <Input label="Month" type="month" value={month} onChange={e => e.target.value && setMonth(e.target.value)} />
+        <MonthPicker ym={month} setYm={setMonth} closedYm={closedYm} />
         {isClosed ? <Badge color="gray" className="mb-3"><Lock size={12} className="inline" /> Closed: only correcting entries</Badge> : null}
         <button onClick={exportMonth} className="btn-outline gap-1.5 text-sm mb-1" disabled={!costs.month.length}><Download size={16} /> Export costs (CSV)</button>
       </div>

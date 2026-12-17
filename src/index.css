@@ -12,13 +12,13 @@
 
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-3 bg-teal text-navy font-semibold rounded-xl min-h-[44px] min-w-[44px] transition-all hover:bg-teal-light active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 px-4 py-3 bg-teal text-navy font-semibold rounded-xl min-h-[44px] min-w-[44px] transition-all hover:bg-teal-light active:scale-95 disabled:bg-gray-200 disabled:text-gray-600 disabled:cursor-not-allowed disabled:active:scale-100;
   }
   .btn-gold {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-3 bg-teal text-navy font-semibold hover:bg-teal-light rounded-xl min-h-[44px] min-w-[44px] transition-all active:scale-95 disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 px-4 py-3 bg-teal text-navy font-semibold hover:bg-teal-light rounded-xl min-h-[44px] min-w-[44px] transition-all active:scale-95 disabled:bg-gray-200 disabled:text-gray-600 disabled:cursor-not-allowed;
   }
   .btn-outline {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-3 border-2 border-navy text-navy font-semibold rounded-xl min-h-[44px] min-w-[44px] transition-all active:scale-95 disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 px-4 py-3 border-2 border-navy text-navy font-semibold rounded-xl min-h-[44px] min-w-[44px] transition-all active:scale-95 disabled:border-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed;
   }
   .btn-danger {
     @apply inline-flex items-center justify-center gap-2 px-4 py-3 bg-red-600 text-white font-semibold rounded-xl min-h-[44px] min-w-[44px] transition-all active:scale-95;
@@ -59,4 +59,20 @@
   .mm-table th:first-child, .mm-table td:first-child { position: sticky; left: 0; z-index: 5; background: #fff; box-shadow: 1px 0 0 #e5e7eb; }
   .mm-table thead th:first-child, .mm-table tfoot td:first-child { background: #F3F5F7; z-index: 15; }
   .mm-table tr[data-group] td:first-child { background: #F3F5F7; }
+}
+
+/* Hide the scrollbar on sideways-scrolling tab rows (still scrollable by touch and trackpad) */
+@layer utilities {
+  .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+  .scrollbar-hide::-webkit-scrollbar { display: none; }
+  /* Bigger touch area without changing the look: for small links and icon buttons */
+  .hit { position: relative; }
+  .hit::after { content: ''; position: absolute; inset: -10px -6px; }
+}
+
+/* Cancel in forms: a plain text button, so it never looks as important as Save */
+@layer components {
+  .btn-cancel {
+    @apply inline-flex items-center justify-center min-h-[44px] px-4 text-sm font-semibold text-gray-700 underline underline-offset-2 hover:text-navy rounded-xl;
+  }
 }

@@ -49,7 +49,7 @@ export default function PayInputs() {
       {rows === null ? <LoadingRecords /> : (
         <Table head={['Person', { l: 'Worked', r: 1 }, { l: 'Paid days', r: 1 }, { l: 'Leave', r: 1 }, { l: 'Sick', r: 1 }, { l: 'Absent', r: 1 }, { l: 'Hours', r: 1 }, { l: 'Overtime', r: 1 }, { l: 'Allowances', r: 1 }, { l: 'Deductions', r: 1 }]}>
           {rows.map(r => <tr key={r.employee_id} className="border-t">
-            <td className="p-2"><p className="font-semibold">{r.name}</p><p className="text-xs text-gray-500">{r.job_title}</p></td>
+            <td className="p-2"><p className="font-semibold">{r.name}</p><p className="text-xs text-gray-600">{r.job_title}</p></td>
             <td className="p-2 text-right">{r.days_present}</td><td className="p-2 text-right font-semibold">{r.paid_days}</td>
             <td className="p-2 text-right">{r.leave_days}</td><td className="p-2 text-right">{r.sick_days}</td>
             <td className={`p-2 text-right ${r.absent_days ? 'text-red-700' : ''}`}>{r.absent_days + r.unpaid_days}</td>
@@ -79,8 +79,8 @@ export default function PayInputs() {
           <Table head={['Person', 'Item', { l: 'USD', r: 1 }, 'Reason', 'Status', '']}>
             {monthAdj.map(a => <tr key={a.id} className="border-t">
               <td className="p-2">{((emps.rows || []).find(e => e.id === a.employee_id) || {}).name}</td>
-              <td className="p-2">{a.kind}: {a.description}{a.currency !== 'USD' && <span className="text-xs text-gray-500"> ({a.currency} {a.amount} @ {a.exchange_rate})</span>}</td>
-              <td className="p-2 text-right">{usd(a.amount_usd)}</td><td className="p-2">{a.reason}<p className="text-xs text-gray-500">by {a.entered_by}</p></td>
+              <td className="p-2">{a.kind}: {a.description}{a.currency !== 'USD' && <span className="text-xs text-gray-600"> ({a.currency} {a.amount} @ {a.exchange_rate})</span>}</td>
+              <td className="p-2 text-right">{usd(a.amount_usd)}</td><td className="p-2">{a.reason}<p className="text-xs text-gray-600">by {a.entered_by}</p></td>
               <td className="p-2"><Badge color={{ Approved: 'green', Rejected: 'red' }[a.status] || 'amber'}>{a.status}</Badge></td>
               <td className="p-2">{a.status === 'Requested' && isFinance && !sameName(a.entered_by, name) && <div className="flex gap-1">
                 <button className="btn-primary text-xs py-1" onClick={() => run(() => opsUpdate('pay_adjustments', { id: a.id }, { status: 'Approved' }), 'Approved.')}>Approve</button>

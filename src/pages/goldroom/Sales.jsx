@@ -9,6 +9,7 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { LoadingRecords, LoadError, SuccessBanner } from '../../components/ui/States'
 import { NotFound } from '../system/SystemPages'
 import { useGoldRows, useGoldRow, useGoldWriter, useDateFilter, Filters, BackHeader, Row, StatusPill, ErrorBox } from './common'
+import { showDate } from '../../lib/dates'
 
 export function SaleList() {
   const { canWrite } = useGoldWriter()
@@ -39,9 +40,9 @@ export function SaleList() {
       ) : (
         <ul className="space-y-2">{shown.map(r => (
           <li key={r.id}><Link to={`/goldroom/sales/${r.id}`} className="card flex items-center gap-3 hover:shadow-md">
-            <div className="flex-1"><p className="font-semibold text-navy">{r.sale_date} · {r.buyer || 'No buyer yet'}</p>
+            <div className="flex-1"><p className="font-semibold text-navy">{showDate(r.sale_date)} · {r.buyer || 'No buyer yet'}</p>
               <p className="text-sm text-gray-600">{g(r.weight_sold_g)} · total {money(r.total_amount)} · {r.payment_received != null ? `paid ${money(r.payment_received)}` : 'not paid'}</p></div>
-            <StatusPill status={r.status} /><ChevronRight size={18} className="text-gray-400" />
+            <StatusPill status={r.status} /><ChevronRight size={18} className="text-gray-500" />
           </Link></li>))}</ul>
       )}
     </div>
@@ -147,7 +148,7 @@ export function SaleDetail() {
   }
   return (
     <div className="space-y-4">
-      <BackHeader to="/goldroom/sales" title={`Sale ${r.sale_date}`}>
+      <BackHeader to="/goldroom/sales" title={`Sale ${showDate(r.sale_date)}`}>
         <StatusPill status={r.status} />
         {r.status === 'Draft' && canWrite && <Link to={`/goldroom/sales/${r.id}/edit`} className="btn-outline py-2 px-3 text-sm">Edit draft</Link>}
       </BackHeader>
@@ -161,7 +162,7 @@ export function SaleDetail() {
         <Row label="Price per gram">{money(r.price_per_g)}</Row>
         <Row label="Fees">{money(r.fees)}</Row>
         <Row label="Total (calculated)" strong>{money(r.total_amount)}</Row>
-        <Row label="Payment received">{r.payment_received != null ? `${money(r.payment_received)} on ${r.payment_date}` : 'Not yet'}</Row>
+        <Row label="Payment received">{r.payment_received != null ? `${money(r.payment_received)} on ${showDate(r.payment_date)}` : 'Not yet'}</Row>
         <Row label="Finance record">{r.finance_ref}</Row>
         <Row label="Created by">{r.created_by} · {new Date(r.created_at).toLocaleString()}</Row>
         <Row label="Closed by">{r.closed_by ? `${r.closed_by} · ${new Date(r.closed_at).toLocaleString()}` : '—'}</Row>

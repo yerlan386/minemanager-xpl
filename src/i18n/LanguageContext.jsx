@@ -33,9 +33,9 @@ function setFormatLocale(lang, tr) {
 }
 
 let translatePromise = null
-const loadTranslate = () => (translatePromise ||= Promise.all([import('./ru-dict.js'), import('./ru-extra.js'), import('./ru-fleet-earth.js'), import('./ru-finance.js'), import('./ru-dashboard.js'), import('./ru-ux.js')])
-  .then(([d, x, f, fin, dash, ux]) => makeTranslate({ exact: d.exact, templates: [...ux.uxTemplates, ...dash.dashboardTemplates, ...fin.financeTemplates, ...f.fleetEarthTemplates, ...d.templates] },
-    { extraExact: { ...x.extraExact, ...f.fleetEarthExact, ...fin.financeExact, ...dash.dashboardExact, ...ux.uxExact }, phrases: x.phrases })))
+const loadTranslate = () => (translatePromise ||= Promise.all([import('./ru-dict.js'), import('./ru-extra.js'), import('./ru-fleet-earth.js'), import('./ru-finance.js'), import('./ru-dashboard.js'), import('./ru-ux.js'), import('./ru-polish.js')])
+  .then(([d, x, f, fin, dash, ux, pol]) => makeTranslate({ exact: d.exact, templates: [...pol.polishTemplates, ...ux.uxTemplates, ...dash.dashboardTemplates, ...fin.financeTemplates, ...f.fleetEarthTemplates, ...d.templates] },
+    { extraExact: { ...x.extraExact, ...f.fleetEarthExact, ...fin.financeExact, ...dash.dashboardExact, ...ux.uxExact, ...pol.polishExact }, phrases: x.phrases })))
 
 export function LanguageProvider({ children }) {
   const [lang, setLangState] = useState(() => {
@@ -69,8 +69,8 @@ export function LanguageSwitch({ dark = false, className = '' }) {
   const btn = (code, label) => (
     <button type="button" onClick={() => setLang(code)} aria-pressed={lang === code}
       title={code === 'en' ? 'English' : 'Русский'}
-      className={`px-2.5 py-1 rounded-full text-xs font-bold min-h-[28px] transition-colors ${lang === code
-        ? 'bg-teal text-navy' : dark ? 'text-white/70 hover:text-white' : 'text-gray-500 hover:text-navy'}`}>
+      className={`hit px-2.5 py-1 rounded-full text-xs font-bold min-h-[32px] transition-colors ${lang === code
+        ? 'bg-teal text-navy' : dark ? 'text-white/70 hover:text-white' : 'text-gray-600 hover:text-navy'}`}>
       {label}
     </button>
   )

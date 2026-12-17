@@ -41,14 +41,15 @@ function Si91Strip({ user }) {
     <div className="flex items-center gap-2 text-sm text-amber-900 bg-amber-50 border border-amber-300 rounded-xl px-3 py-2">
       <Circle size={18} className="shrink-0 text-amber-500" />
       <span className="flex-1">SI 91 daily safety confirmation not done yet</span>
-      <button onClick={confirm} disabled={busy} className="btn-gold text-sm px-3 py-1.5 min-h-0 shrink-0">{busy ? '…' : 'Confirm'}</button>
+      <button onClick={confirm} disabled={busy} className="btn-gold text-sm px-3 py-1.5 min-h-[44px] sm:min-h-0 shrink-0">{busy ? '…' : 'Confirm'}</button>
     </div>
   )
 }
 
-function QuickLink({ to, icon: Icon, label }) {
+// On phones only the first three show (the bottom bar already reaches every section).
+function QuickLink({ to, icon: Icon, label, phone = true }) {
   return (
-    <Link to={to} className="inline-flex items-center gap-1.5 rounded-full border border-navy/20 bg-white px-3 py-1.5 text-sm font-semibold text-navy hover:border-navy hover:shadow-sm">
+    <Link to={to} className={`${phone ? 'inline-flex' : 'hidden sm:inline-flex'} items-center gap-1.5 rounded-full border border-navy/20 bg-white px-3 min-h-[44px] sm:min-h-[36px] text-sm font-semibold text-navy hover:border-navy hover:shadow-sm`}>
       <Icon size={16} className="text-teal-dark" />{label}
     </Link>
   )
@@ -81,13 +82,16 @@ export default function Dashboard() {
       </div>
 
       <div className="flex flex-wrap gap-2">
-        {earth && <QuickLink to="/earthmoving" icon={Mountain} label="Log earthmoving" />}
-        {earth && <QuickLink to="/washing" icon={Waves} label="Log washing" />}
-        {fleet && <QuickLink to="/fleet/hours" icon={Truck} label="Machine hours" />}
-        {money && <QuickLink to="/finance/cashbook" icon={BookOpen} label="Cash book" />}
-        {can(user, 'planning') && <QuickLink to="/plan" icon={GanttChart} label="Start-up plan" />}
-        {can(user, 'goldroom') && <QuickLink to="/goldroom" icon={Lock} label="Gold Room" />}
-        {can(user, 'hse') && <QuickLink to="/compliance/hse" icon={ClipboardList} label="HSE" />}
+        {[
+          earth && { to: '/earthmoving?new=1', icon: Mountain, label: 'Log earthmoving' },
+          earth && { to: '/washing?new=1', icon: Waves, label: 'Log washing' },
+          fleet && { to: '/fleet/hours?new=1', icon: Truck, label: 'Log machine hours' },
+          money && { to: '/finance/cashbook?new=1', icon: BookOpen, label: 'Add cash book line' },
+          can(user, 'goldroom_write') && { to: '/goldroom/cleanups/new', icon: Lock, label: 'New clean-up' },
+          can(user, 'hse_write') && { to: '/compliance/hse?t=incidents&new=1', icon: ClipboardList, label: 'Report incident' },
+          can(user, 'planning') && { to: '/plan', icon: GanttChart, label: 'Start-up plan' },
+          can(user, 'goldroom') && !can(user, 'goldroom_write') && { to: '/goldroom', icon: Lock, label: 'Gold Room' },
+        ].filter(Boolean).map((q, i) => <QuickLink key={q.to} {...q} phone={i < 3} />)}
       </div>
 
       {can(user, 'hse') && <Si91Strip user={user} />}

@@ -6,6 +6,7 @@ import { Select, Input } from '../../components/ui/FormField'
 import { Badge, StatusBadge } from '../../components/ui/Badge'
 import { Modal } from '../../components/ui/Modal'
 import { EMERGENCY_CONTACTS, PERMIT_TYPES } from '../../data/constants'
+import { showDate } from '../../lib/dates'
 
 const PERMIT_EMPTY = {
   name: '', authority: '', permit_number: '',
@@ -56,7 +57,7 @@ export default function RegulatoryPage() {
         {['permits', 'visitors', 'emergency'].map(t => (
           <button key={t} onClick={() => setTab(t)}
             className={`flex-1 py-2 text-xs font-semibold rounded-xl capitalize transition-colors ${
-              tab === t ? 'bg-white text-navy shadow-sm' : 'text-gray-500'
+              tab === t ? 'bg-white text-navy shadow-sm' : 'text-gray-600'
             }`}>{t === 'emergency' ? 'Emergency' : t.charAt(0).toUpperCase() + t.slice(1)}</button>
         ))}
       </div>
@@ -73,7 +74,7 @@ export default function RegulatoryPage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="font-semibold text-sm text-navy">{pt.name}</p>
-                    <p className="text-xs text-gray-500">Authority: {pt.authority}</p>
+                    <p className="text-xs text-gray-600">Authority: {pt.authority}</p>
                   </div>
                   <Badge color="gray">Not Added</Badge>
                 </div>
@@ -87,13 +88,13 @@ export default function RegulatoryPage() {
                   <div className="flex items-start justify-between gap-2 mb-1">
                     <div>
                       <p className="font-semibold text-sm text-navy">{p.name}</p>
-                      <p className="text-xs text-gray-500">{p.authority} · #{p.permit_number}</p>
+                      <p className="text-xs text-gray-600">{p.authority} · #{p.permit_number}</p>
                     </div>
                     <Badge color={ps.color}>{ps.label}</Badge>
                   </div>
-                  <div className="flex gap-3 text-xs text-gray-400">
-                    {p.issue_date && <span>Issued: {p.issue_date}</span>}
-                    {p.expiry_date && <span>Expires: {p.expiry_date}</span>}
+                  <div className="flex gap-3 text-xs text-gray-600">
+                    {p.issue_date && <span>Issued: {showDate(p.issue_date)}</span>}
+                    {p.expiry_date && <span>Expires: {showDate(p.expiry_date)}</span>}
                   </div>
                 </button>
               )
@@ -113,12 +114,12 @@ export default function RegulatoryPage() {
                 <div className="flex items-center justify-between mb-1">
                   <div>
                     <p className="font-semibold text-sm text-navy">{v.name}</p>
-                    <p className="text-xs text-gray-500">{v.organization}</p>
+                    <p className="text-xs text-gray-600">{v.organization}</p>
                   </div>
                   <Badge color={v.time_out ? 'gray' : 'green'}>{v.time_out ? 'Left' : 'On Site'}</Badge>
                 </div>
-                <p className="text-xs text-gray-500">{v.purpose}</p>
-                <p className="text-xs text-gray-400 mt-1">
+                <p className="text-xs text-gray-600">{v.purpose}</p>
+                <p className="text-xs text-gray-600 mt-1">
                   {v.date_in} · In: {v.time_in}{v.time_out ? ` · Out: ${v.time_out}` : ''} · Escort: {v.escorted_by}
                 </p>
               </div>
@@ -178,7 +179,7 @@ export default function RegulatoryPage() {
             </div>
           </>}
           <div className="flex gap-3 pt-2">
-            <button onClick={() => setModal(false)} className="btn-outline flex-1">Cancel</button>
+            <button onClick={() => setModal(false)} className="btn-cancel">Cancel</button>
             <button onClick={handleSave} disabled={saving} className="btn-primary flex-1">{saving ? '…' : 'Save'}</button>
           </div>
         </div>

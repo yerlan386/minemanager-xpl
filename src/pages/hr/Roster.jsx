@@ -4,6 +4,8 @@ import { format, getDaysInMonth, parseISO } from 'date-fns'
 import { useLocalData } from '../../hooks/useLocalData'
 import { useAuth } from '../../context/AuthContext'
 import { can } from '../../lib/roles'
+import { Modal } from '../../components/ui/Modal'
+import { showDate } from '../../lib/dates'
 
 // The planned roster: one code per person per day (the layout of the HR file's monthly sheet).
 // Tap a cell to cycle the code. Approved leave writes L, S or U here automatically.
@@ -21,6 +23,11 @@ export const CODES = {
   U:  { label: 'Unpaid leave',     paid: 0,   cls: 'bg-rose-100 text-rose-700' },
 }
 const ORDER = ['W', 'N', 'HD', 'H', 'S', 'L', 'PH', 'T', 'A', 'U', '']
+// A code the app does not know (for example from an import) shows as a grey "?" and counts as unpaid.
+const UNKNOWN = { label: 'Unknown code', paid: 0, cls: 'bg-gray-200 text-gray-700' }
+const codeOf = c => CODES[c] || UNKNOWN
+// Phones and tablets: a tap opens a picker. Mouse: a click moves to the next code.
+const touch = () => typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches
 
 export default function Roster() {
   const { user } = useAuth()
@@ -58,11 +65,19 @@ export default function Roster() {
   const addable = employees.filter(e => !people.includes(e) && e.status !== 'Inactive' && e.status !== 'Outsourced' && e.employment_type !== 'Outsourced')
     .sort((a, b) => a.name.localeCompare(b.name))
 
-  async function cycle(emp, date) {
+  const [pick, setPick] = useState(null)   // { emp, date } while the phone picker is open
+  function tap(emp, date) {
     if (!canEdit) return
+    if (touch()) { setPick({ emp, date }); return }
+    const cur = map[`${emp.id}|${date}`]
+    setCode(emp, date, ORDER[(ORDER.indexOf(cur?.code || '') + 1) % ORDER.length])
+  }
+  async function setCode(emp, date, next) {
+    setPick(null)
     const key = `${emp.id}|${date}`
     const cur = map[key]
-    const next = ORDER[(ORDER.indexOf(cur?.code || '') + 1) % ORDER.length]
+    if ((cur?.code || '') === next) return
+    if (!next && !cur) return
     setBusy(key); setErr('')
     try {
       if (!next) await remove(cur.id)
@@ -76,7 +91,7 @@ export default function Roster() {
     dates.forEach(d => {
       const c = map[`${emp.id}|${d}`]?.code
       if (!c) { unmarked++; return }
-      paid += CODES[c].paid
+      paid += codeOf(c).paid
       if (c === 'W' || c === 'N') worked += 1
       if (c === 'HD') worked += 0.5
     })
@@ -85,15 +100,15 @@ export default function Roster() {
 
   return (
     <div className="space-y-3">
-      <select className="form-select" value={month} onChange={e => setMonth(e.target.value)}>
+      <select aria-label="Roster month" className="form-select" value={month} onChange={e => setMonth(e.target.value)}>
         {months.map(m => <option key={m} value={m}>{format(parseISO(m + '-01'), 'MMMM yyyy')}</option>)}
       </select>
       <div className="flex flex-wrap gap-1 text-xs">
         {Object.entries(CODES).map(([c, v]) => <span key={c} className={`px-2 py-0.5 rounded ${v.cls}`}><b>{c}</b> {v.label}</span>)}
       </div>
-      {canEdit && <p className="text-xs text-gray-500">Tap a day to change its code. Tap through to blank to clear it.</p>}
+      {canEdit && <p className="text-xs text-gray-600">Tap a day to pick its code. With a mouse, each click moves to the next code.</p>}
       {canEdit && addable.length > 0 && (
-        <select className="form-select" value="" onChange={e => e.target.value && setAdded(a => [...a, e.target.value])}>
+        <select aria-label="Add a person to this month" className="form-select" value="" onChange={e => e.target.value && setAdded(a => [...a, e.target.value])}>
           <option value="">+ Add a person to this month…</option>
           {addable.map(e => <option key={e.id} value={e.id}>{e.name} – {e.role}</option>)}
         </select>
@@ -108,9 +123,9 @@ export default function Roster() {
       <div className="card p-0 overflow-x-auto">
         <table className="text-xs border-collapse">
           <thead>
-            <tr className="bg-slate text-gray-500">
+            <tr className="bg-slate text-gray-600">
               <th className="sticky left-0 bg-slate p-2 text-left min-w-[140px]">Employee</th>
-              {dates.map(d => <th key={d} className="p-1 w-7 font-medium">{+d.slice(8)}<div className="text-[9px] text-gray-400">{format(parseISO(d), 'EEEEE')}</div></th>)}
+              {dates.map(d => <th key={d} className="p-1 w-7 font-medium">{+d.slice(8)}<div className="text-xs font-normal text-gray-600">{format(parseISO(d), 'EEEEE')}</div></th>)}
               <th className="p-2">Worked</th><th className="p-2">Paid</th><th className="p-2">Blank</th>
             </tr>
           </thead>
@@ -121,30 +136,44 @@ export default function Roster() {
                 <tr key={emp.id} className="border-t">
                   <td className="sticky left-0 bg-white p-2">
                     <p className="font-semibold text-navy">{emp.name}</p>
-                    <p className="text-[10px] text-gray-400">{emp.role}</p>
+                    <p className="text-xs text-gray-600">{emp.role}</p>
                   </td>
                   {dates.map(d => {
                     const c = map[`${emp.id}|${d}`]?.code
                     const key = `${emp.id}|${d}`
                     return (
                       <td key={d} className="p-0.5">
-                        <button onClick={() => cycle(emp, d)} disabled={busy === key}
-                          className={`w-7 h-7 rounded text-[10px] font-bold ${c ? CODES[c].cls : 'bg-slate text-gray-300'} ${busy === key ? 'opacity-50' : ''}`}>
-                          {c || '·'}
+                        <button onClick={() => tap(emp, d)} disabled={busy === key}
+                          aria-label={`${emp.name}, ${showDate(d)}: ${c ? codeOf(c).label : 'blank'}`}
+                          className={`w-10 h-10 sm:w-7 sm:h-7 rounded text-xs font-bold ${c ? codeOf(c).cls : 'bg-slate text-gray-400'} ${busy === key ? 'opacity-50' : ''}`}>
+                          {c ? (CODES[c] ? c : '?') : '·'}
                         </button>
                       </td>
                     )
                   })}
                   <td className="p-2 text-center">{s.worked}</td>
                   <td className="p-2 text-center font-semibold">{s.paid}</td>
-                  <td className={`p-2 text-center ${s.unmarked ? 'text-red-600' : 'text-gray-400'}`}>{s.unmarked}</td>
+                  <td className={`p-2 text-center ${s.unmarked ? 'text-red-600' : 'text-gray-600'}`}>{s.unmarked}</td>
                 </tr>
               )
             })}
-            {!people.length && <tr><td colSpan={n + 4} className="p-6 text-center text-gray-400">No employees</td></tr>}
+            {!people.length && <tr><td colSpan={n + 4} className="p-6 text-center text-gray-600">No employees</td></tr>}
           </tbody>
         </table>
       </div>
+      <Modal open={!!pick} onClose={() => setPick(null)} size="sm" title={pick ? `${pick.emp.name} · ${showDate(pick.date)}` : ''}>
+        {pick && (
+          <div className="grid grid-cols-2 gap-2">
+            {ORDER.filter(Boolean).map(c => (
+              <button key={c} type="button" onClick={() => setCode(pick.emp, pick.date, c)}
+                className={`min-h-[48px] rounded-xl px-3 text-left text-sm font-semibold ${CODES[c].cls} ${map[`${pick.emp.id}|${pick.date}`]?.code === c ? 'ring-2 ring-navy' : ''}`}>
+                <b>{c}</b> {CODES[c].label}
+              </button>))}
+            <button type="button" onClick={() => setCode(pick.emp, pick.date, '')} className="min-h-[48px] rounded-xl px-3 text-left text-sm font-semibold bg-slate text-gray-700 col-span-2">
+              Clear this day
+            </button>
+          </div>)}
+      </Modal>
     </div>
   )
 }

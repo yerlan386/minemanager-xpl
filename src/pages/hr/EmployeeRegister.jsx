@@ -113,7 +113,7 @@ export default function EmployeeRegister() {
     <div className="space-y-4">
       <div className="flex gap-3">
         <div className="relative flex-1">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
           <input className="form-input pl-9 py-2.5 text-sm" placeholder="Search employees…"
             value={search} onChange={e => setSearch(e.target.value)} />
         </div>
@@ -122,7 +122,7 @@ export default function EmployeeRegister() {
             <Plus size={16} /> Add
           </button>
         ) : (
-          <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 text-gray-400 text-xs font-semibold">
+          <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 text-gray-600 text-xs font-semibold">
             <Lock size={14} /> HR adds staff
           </div>
         )}
@@ -144,13 +144,13 @@ export default function EmployeeRegister() {
               </div>
               <div>
                 <p className="font-semibold text-navy text-sm">{emp.name}</p>
-                <p className="text-xs text-gray-500">{emp.role} · {emp.department}</p>
+                <p className="text-xs text-gray-600">{emp.role} · {emp.department}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
               <Badge color={statusColor[emp.status] || 'gray'}>{emp.status}</Badge>
               {seesPay(user) && (emp.monthly_rate ?? emp.monthlyRate) > 0 && <span className="text-xs text-gray-600 hidden sm:block">${emp.monthly_rate ?? emp.monthlyRate}/mo</span>}
-              <ChevronRight size={16} className="text-gray-500" />
+              <ChevronRight size={16} className="text-gray-600" />
             </div>
           </button>
         ))}
@@ -218,7 +218,7 @@ export default function EmployeeRegister() {
             </div>
           )}
           <div className="flex gap-3 pt-2">
-            <button onClick={() => { setModal(false); setSaveError('') }} className="btn-outline flex-1">Cancel</button>
+            <button onClick={() => { setModal(false); setSaveError('') }} className="btn-cancel">Cancel</button>
             <button onClick={handleSave} disabled={saving || !canOnboard} className="btn-primary flex-1">
               {saving ? 'Saving…' : 'Save'}
             </button>

@@ -43,7 +43,7 @@ export function PourList() {
           <li key={r.id}><Link to={`/goldroom/pours/${r.id}`} className="card flex items-center gap-3 hover:shadow-md">
             <div className="flex-1"><p className="font-semibold text-navy">{r.date_of_pour} · Bar {r.bar_number || '—'}</p>
               <p className="text-sm text-gray-600">Input {g(r.input_weight_g)} · bar {g(r.bar_weight_g)} · loss {g(r.loss_g)}</p></div>
-            <StatusPill status={r.status} /><ChevronRight size={18} className="text-gray-400" />
+            <StatusPill status={r.status} /><ChevronRight size={18} className="text-gray-500" />
           </Link></li>))}</ul>
       )}
     </div>

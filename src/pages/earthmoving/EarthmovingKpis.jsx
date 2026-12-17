@@ -1,7 +1,7 @@
 // Earthmoving KPIs: topsoil (stripping) and gravel moved today, this week,
 // this month and since the first entry, plus month pace and totals by block.
 // Used at the top of the Earthmoving page; the Dashboard panel reuses earthmovingKpis().
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { format, startOfWeek, startOfMonth, parseISO, differenceInCalendarDays } from 'date-fns'
 import { m3 } from '../../lib/ops'
 import { showDate } from '../../lib/dates'
@@ -58,7 +58,7 @@ function PeriodCard({ label, s, accent, notLogged }) {
   return (
     <div className={`card border-l-4 ${accent ? 'border-teal' : 'border-navy/20'}`}>
       <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide">{label}</p>
-      <p className="text-2xl font-bold text-navy mt-1">{m3(s.total)}</p>
+      <p className="text-xl sm:text-2xl font-bold text-navy mt-1 whitespace-nowrap">{m3(s.total)}</p>
       <div className="mt-1 text-xs text-gray-700 space-y-0.5">
         <p className="flex justify-between gap-2"><span>Topsoil</span><strong>{m3(s.topsoil)}</strong></p>
         <p className="flex justify-between gap-2"><span>Gravel</span><strong>{m3(s.gravel)}</strong></p>
@@ -81,6 +81,9 @@ function Stat({ label, value, sub }) {
 export function EarthmovingKpis({ rows }) {
   const k = useMemo(() => earthmovingKpis(rows), [rows])
   const maxBlock = Math.max(1, ...k.blocks.map(b => b.topsoil + b.gravel))
+  // Phones: the four period cards only; the rest opens on demand so the list stays near the top.
+  const [more, setMore] = useState(false)
+  const extra = more ? '' : 'hidden lg:grid'
   return (
     <section className="space-y-3" aria-label="Earthmoving KPIs">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -89,14 +92,16 @@ export function EarthmovingKpis({ rows }) {
         <PeriodCard label="This month" s={k.month} />
         <PeriodCard label="Since start" s={k.all} />
       </div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <button type="button" onClick={() => setMore(m => !m)} aria-expanded={more}
+        className="lg:hidden w-full min-h-[44px] text-sm font-semibold text-navy underline underline-offset-2">{more ? 'Fewer figures' : 'More figures'}</button>
+      <div className={`${extra || 'grid'} grid-cols-2 lg:grid-cols-4 gap-3`}>
         <Stat label="Average per working day (this month)" value={m3(k.perWorkDay)} />
         <Stat label="Days worked this month" value={<>{k.month.days} <span className="text-sm font-medium text-gray-600">of</span> {k.monthDaysElapsed}</>} />
-        <Stat label="Strip ratio this month" value={k.ratio === null ? '—' : k.ratio.toFixed(2)} sub="topsoil ÷ gravel" />
+        <Stat label="Strip ratio · this month" value={k.ratio === null ? '—' : k.ratio.toFixed(2)} sub="topsoil ÷ gravel" />
         <Stat label="Last entry" value={k.last ? showDate(k.last.date) : '—'} sub={k.last?.section} />
       </div>
       {k.blocks.length > 0 && (
-        <div className="card">
+        <div className={`card ${more ? '' : 'hidden lg:block'}`}>
           <h3 className="font-bold text-navy text-sm mb-2">Moved by block (since start)</h3>
           <ul className="space-y-2">
             {k.blocks.map(b => (

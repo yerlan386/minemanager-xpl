@@ -17,7 +17,7 @@ export function Modal({ open, onClose, title, children, size = 'md', z = 'z-50' 
         {title && (
           <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 sticky top-0 bg-white z-10">
             <h2 className="text-lg font-bold text-navy">{title}</h2>
-            <button onClick={onClose} className="p-2 rounded-xl hover:bg-gray-100 text-gray-500 transition-colors">
+            <button onClick={onClose} className="p-2 rounded-xl hover:bg-gray-100 text-gray-600 transition-colors">
               <X size={20} />
             </button>
           </div>

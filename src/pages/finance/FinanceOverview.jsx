@@ -12,18 +12,20 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { LoadingRecords, LoadError } from '../../components/ui/States'
 import { usd } from './common'
 import { useClosedMonth } from './period'
+import { MonthPicker, thisYm } from './MonthPicker'
 import { buildTree, cashFlow, monthsBetween, monthLabel, loadTransactions, r2 } from './cashbook'
 
 const C = { navy: '#0A2E4F', teal: '#1FB5A0', amber: '#F5A003', slate: '#94A3B8', red: '#DC2626' }
 // Spending groups shown in the graphs, in CF Zimb order (one colour each).
+// Spending groups use navy, blue and grey only, so teal and amber keep meaning money in and money out.
 const GROUPS = [
   { code: '2.1.1', color: '#0A2E4F' },     // Production costs
-  { code: '2.1.2.01', color: '#1FB5A0' },  // Wages
-  { code: '2.1.2.02', color: '#F5A003' },  // Admin
-  { code: '2.1.2.03', color: '#7C3AED' },  // Taxes
-  { code: '2.2.1', color: '#0EA5E9' },     // CAPEX
-  { code: '2.2.2', color: '#64748B' },     // Other fixed assets
-  { code: '2.2.3', color: '#CBD5E1' },     // Imprest
+  { code: '2.1.2.01', color: '#2F6EA5' },  // Wages
+  { code: '2.1.2.02', color: '#6B9BC9' },  // Admin
+  { code: '2.1.2.03', color: '#A9C6E3' },  // Taxes
+  { code: '2.2.1', color: '#475569' },     // CAPEX
+  { code: '2.2.2', color: '#94A3B8' },     // Other fixed assets
+  { code: '2.2.3', color: '#D1D9E2' },     // Imprest
 ]
 const RU = {
   Received: 'Поступило', Spent: 'Израсходовано', 'Closing balance': 'Остаток на конец', Cash: 'Наличные', Bank: 'Банк',
@@ -39,9 +41,9 @@ function Tile({ label, value, sub, tone = 'navy' }) {
   const color = { navy: 'text-navy', teal: 'text-teal-700', amber: 'text-amber-700', red: 'text-red-700' }[tone]
   return (
     <div className="bg-white rounded-xl border p-4">
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">{label}</p>
+      <p className="text-xs font-semibold uppercase tracking-wide text-gray-600">{label}</p>
       <p className={`mt-1 text-2xl font-bold font-display ${color}`}>{value}</p>
-      {sub && <p className="mt-1 text-xs text-gray-500">{sub}</p>}
+      {sub && <p className="mt-1 text-xs text-gray-600">{sub}</p>}
     </div>
   )
 }
@@ -49,7 +51,7 @@ function Panel({ title, note, children, className = '' }) {
   return (
     <section className={`bg-white rounded-xl border p-4 ${className}`}>
       <h2 className="font-bold text-navy">{title}</h2>
-      {note && <p className="text-xs text-gray-500 mb-2">{note}</p>}
+      {note && <p className="text-xs text-gray-600 mb-2">{note}</p>}
       {children}
     </section>
   )
@@ -65,8 +67,8 @@ export default function FinanceOverview() {
   const dataMonths = useMemo(() => [...new Set((totals.rows || []).map(t => String(t.period).slice(0, 7)))].sort(), [totals.rows])
   const closedYm = useClosedMonth()
   const [ym, setYm] = useState('')
-  // open on the last closed period (see period.js), not the month still being entered
-  useEffect(() => { if (!ym && closedYm && dataMonths.length) setYm(closedYm) }, [closedYm, dataMonths, ym])
+  // open on this month (the same month the Dashboard shows); with no lines yet this month, the newest month with lines
+  useEffect(() => { if (!ym && closedYm && dataMonths.length) setYm(dataMonths.includes(thisYm()) ? thisYm() : dataMonths[dataMonths.length - 1]) }, [closedYm, dataMonths, ym])
   const [lines, setLines] = useState(null)
   useEffect(() => {
     if (!ym) return
@@ -130,7 +132,7 @@ export default function FinanceOverview() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
-        <Input label="Month" type="month" value={ym} onChange={e => e.target.value && setYm(e.target.value)} />
+        <MonthPicker ym={ym} setYm={setYm} closedYm={closedYm} />
         <p className="text-sm text-gray-600 pb-3">{`Figures for ${monthLabel(ym)} come from the Cash book and add up the same way as the CF Zimb statement.`}</p>
       </div>
 
@@ -175,7 +177,7 @@ export default function FinanceOverview() {
                 </BarChart>
               </ResponsiveContainer>
             </div>
-          ) : <p className="text-sm text-gray-500 py-8 text-center">No spending yet.</p>}
+          ) : <p className="text-sm text-gray-600 py-8 text-center">No spending yet.</p>}
         </Panel>
 
         <Panel title={`Where the money went in ${monthLabel(ym)}`} note={`Top budget items. Operating costs are ${usd(opDisposal)} of ${usd(cur.disposal)} spent.`}>
@@ -193,7 +195,7 @@ export default function FinanceOverview() {
                 </BarChart>
               </ResponsiveContainer>
             </div>
-          ) : <p className="text-sm text-gray-500 py-8 text-center">{`Nothing spent in ${monthLabel(ym)}.`}</p>}
+          ) : <p className="text-sm text-gray-600 py-8 text-center">{`Nothing spent in ${monthLabel(ym)}.`}</p>}
         </Panel>
 
         <Panel title="Cash held by each person" note={`Balance at the end of ${monthLabel(ym)}. Unassigned is cash received with no holder named.`}>
@@ -212,14 +214,14 @@ export default function FinanceOverview() {
                 </BarChart>
               </ResponsiveContainer>
             </div>
-          ) : <p className="text-sm text-gray-500 py-8 text-center">No cash held.</p>}
+          ) : <p className="text-sm text-gray-600 py-8 text-center">No cash held.</p>}
         </Panel>
       </div>
 
       <Panel title={`Summary report – ${monthLabel(ym)}`} note="Short CF Zimb. Open Cash flow (CF Zimb) for every line.">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Summary report table">
           <table className="w-full text-sm">
-            <thead><tr className="text-left text-gray-500 border-b">
+            <thead><tr className="text-left text-gray-600 border-b">
               <th className="p-2">Line</th><th className="p-2 text-right">Cash</th><th className="p-2 text-right">Bank</th>
               <th className="p-2 text-right">Total</th><th className="p-2 text-right">Share of spending</th>
             </tr></thead>
@@ -247,9 +249,9 @@ export default function FinanceOverview() {
               </div>
               <p className="text-sm">{`With receipt: ${usd(r2(spentTotal - noReceiptTotal))} (${pct(spentTotal - noReceiptTotal, spentTotal)}%)`}</p>
               <p className="text-sm">{`No receipt: ${usd(noReceiptTotal)} on ${noReceipt.length} lines`}</p>
-              <Link to="/finance/cashbook" className="text-sm font-semibold text-teal-700 underline">Open the Cash book</Link>
+              <Link to="/finance/cashbook" className="text-sm font-semibold text-teal-700 underline inline-flex items-center min-h-[44px]">Open the Cash book</Link>
             </div>
-          ) : <p className="text-sm text-gray-500">{`No employee spending in ${monthLabel(ym)}.`}</p>}
+          ) : <p className="text-sm text-gray-600">{`No employee spending in ${monthLabel(ym)}.`}</p>}
         </Panel>
 
         <Panel title="Largest payments" note={`The biggest single lines in ${monthLabel(ym)}.`}>
@@ -258,15 +260,15 @@ export default function FinanceOverview() {
               <tbody>
                 {biggest.map(l => (
                   <tr key={l.id} className="border-t">
-                    <td className="p-1.5 whitespace-nowrap text-gray-500">{new Date(l.txn_date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</td>
+                    <td className="p-1.5 whitespace-nowrap text-gray-600">{new Date(l.txn_date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</td>
                     <td className="p-1.5"><span data-no-translate>{l.description}</span>
-                      <span className="block text-xs text-gray-500">{`${tree.label(l.account_code)} · ${l.channel === 'bank' ? 'Bank' : (l.employee || 'Unassigned')}`}</span></td>
+                      <span className="block text-xs text-gray-600">{`${tree.label(l.account_code)} · ${l.channel === 'bank' ? 'Bank' : (l.employee || 'Unassigned')}`}</span></td>
                     <td className="p-1.5 text-right font-semibold whitespace-nowrap">{usd(l.cash_out)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          ) : <p className="text-sm text-gray-500">{`Nothing spent in ${monthLabel(ym)}.`}</p>}
+          ) : <p className="text-sm text-gray-600">{`Nothing spent in ${monthLabel(ym)}.`}</p>}
         </Panel>
       </div>
     </div>
@@ -280,7 +282,7 @@ function SummaryRow({ label, a, b, bold, indent, tone, share }) {
     <tr className={`border-t ${bold ? 'bg-slate-50' : ''}`}>
       <td className={`p-2 ${bold ? 'font-bold' : ''} ${indent ? 'pl-6' : ''}`}>{label}</td>
       {cell(a)}{cell(b)}{cell(r2((a || 0) + (b || 0)))}
-      <td className="p-2 text-right text-gray-500">{share === null || share === undefined ? '' : `${share}%`}</td>
+      <td className="p-2 text-right text-gray-600">{share === null || share === undefined ? '' : `${share}%`}</td>
     </tr>
   )
 }

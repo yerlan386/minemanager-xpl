@@ -1,7 +1,9 @@
 // Washing: how long the wash plant ran and how much gravel was washed (Earl, 12 Dec 2026).
 // Saves to washing_entries (no truck, m³ typed directly), so the Dashboard, daily report,
 // clean-up due and cost per m³ count these figures too.
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { FormActions } from '../../components/ui/FormActions'
 import { Plus, Trash2 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useRows } from '../../hooks/useRows'
@@ -47,6 +49,11 @@ export default function Washing() {
   const [from, setFrom] = useState(defaultFrom()); const [to, setTo] = useState(today())
   const set = k => e => setF(p => ({ ...p, [k]: e.target.value }))
   const [ask, confirmBox] = useConfirm()
+  // "Log washing" on the Dashboard opens the form straight away (?new=1)
+  const [params, setParams] = useSearchParams()
+  useEffect(() => {
+    if (params.get('new') && canWrite) { setF(blank()); setErrs({}); setParams({}, { replace: true }) }
+  }, [params, canWrite, setParams])
 
   const timed = f && f.plant_start && f.plant_stop ? plantHours(f.plant_start, f.plant_stop) : null
   const hours = f ? (timed ?? (f.plant_hours === '' ? null : Number(f.plant_hours))) : null
@@ -85,7 +92,7 @@ export default function Washing() {
       {confirmBox}
       <SuccessBanner>{ok}</SuccessBanner>
       {list.err && <LoadError message={list.err} onRetry={list.reload} />}
-      {canWrite && !f && <button onClick={() => { setF(blank()); setErrs({}) }} className="btn-primary gap-1.5"><Plus size={16} /> New washing entry</button>}
+      {canWrite && !f && <button onClick={() => { setF(blank()); setErrs({}) }} className="btn-primary gap-1.5 w-full sm:w-auto"><Plus size={18} /> New washing entry</button>}
       {f && (
         <div className="card space-y-3">
           <h3 className="font-bold text-navy">Washing entry</h3>
@@ -106,19 +113,24 @@ export default function Washing() {
             <div><p className="text-gray-600">Plant hours already logged this day</p><p className="text-lg font-bold text-navy">{fmt(dayHours)} h</p></div>
           </div>
           <ErrorBox>{err}</ErrorBox>
-          <div className="flex gap-2"><button onClick={save} className="btn-primary flex-1">Save entry</button><button onClick={() => setF(null)} className="btn-outline">Cancel</button></div>
+          <FormActions onSave={save} onCancel={() => setF(null)} />
         </div>
       )}
       {!f && <ErrorBox>{err}</ErrorBox>}
+      {list.rows.length === 0 && !f ? <EmptyState title="No washing logged yet" description="Log the first entry: how long the plant ran and how much gravel was washed. Totals and the list appear here once there are entries." /> : <>
       <PeriodFilter id="wl" from={from} to={to} setFrom={setFrom} setTo={setTo} />
+      <h3 className="text-xs font-semibold text-gray-600 uppercase tracking-wide">Totals for these dates</h3>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="card"><p className="text-sm text-gray-600">Plant run hours</p><p className="text-2xl font-bold text-navy">{fmt(totH)} h</p></div>
         <div className="card"><p className="text-sm text-gray-600">Gravel washed</p><p className="text-2xl font-bold text-navy">{m3(totM)}</p></div>
         <div className="card"><p className="text-sm text-gray-600">Washing rate</p><p className="text-2xl font-bold text-navy">{rate(totM, totH)}</p></div>
         <div className="card"><p className="text-sm text-gray-600">Days the plant ran</p><p className="text-2xl font-bold text-navy">{days}</p></div>
       </div>
-      {shown.length === 0 ? <EmptyState title={list.rows.length ? 'No entries in these dates' : 'No washing entries yet'} description="Record how long the plant ran and how much gravel was washed." /> : (
-        <Table exportName="washing" head={['Date', 'Shift', 'Start', 'Stop', { l: 'Run hours', r: 1 }, { l: 'Gravel washed m³', r: 1 }, { l: 'm³ per hour', r: 1 }, 'Block', 'Notes', '']}
+      {shown.length === 0 ? <EmptyState title="No entries in these dates" description="Pick other dates above, or log a new entry." /> : (
+        <Table rows={shown} cards={r => ({ title: <DateText iso={r.date} />, sub: [r.shift, blockName(r.block_id) !== '—' ? blockName(r.block_id) : null].filter(Boolean).join(' · '), value: m3(r.washed_m3),
+            lines: [['Run hours', r.plant_hours == null ? '—' : `${fmt(r.plant_hours)} h`], ['m³ per hour', rate(n0(r.washed_m3), n0(r.plant_hours))], ['Start – stop', r.plant_start ? `${hhmm(r.plant_start)} – ${hhmm(r.plant_stop)}` : null], ['Notes', r.notes || r.stockpile_comment]],
+            action: isManager && <button onClick={() => remove(r)} className="w-11 h-11 inline-flex items-center justify-center text-gray-600 hover:text-red-700" title="Delete entry" aria-label="Delete entry"><Trash2 size={16} /></button> })}
+          exportName="washing" head={['Date', 'Shift', 'Start', 'Stop', { l: 'Run hours', r: 1 }, { l: 'Gravel washed m³', r: 1 }, { l: 'm³ per hour', r: 1 }, 'Block', 'Notes', '']}
           foot={<tfoot><tr className="border-t font-semibold bg-slate"><td className="p-2" colSpan={4}>Totals</td>
             <td className="p-2 text-right">{fmt(totH)}</td><td className="p-2 text-right">{fmt(totM)}</td><td className="p-2 text-right">{rate(totM, totH)}</td><td colSpan={3} /></tr></tfoot>}>
           {shown.map(r => <tr key={r.id} className="border-t">
@@ -127,9 +139,10 @@ export default function Washing() {
             <td className="p-2 text-right">{r.plant_hours == null ? '—' : fmt(r.plant_hours)}</td><td className="p-2 text-right font-semibold">{fmt(r.washed_m3)}</td>
             <td className="p-2 text-right">{rate(n0(r.washed_m3), n0(r.plant_hours))}</td>
             <td className="p-2">{blockName(r.block_id)}</td><td className="p-2 text-xs">{r.notes || r.stockpile_comment || '—'}</td>
-            <td className="p-2">{isManager && <button onClick={() => remove(r)} className="text-gray-500 hover:text-red-700" title="Delete entry" aria-label="Delete entry"><Trash2 size={15} /></button>}</td>
+            <td className="p-2">{isManager && <button onClick={() => remove(r)} className="text-gray-600 hover:text-red-700" title="Delete entry" aria-label="Delete entry"><Trash2 size={15} /></button>}</td>
           </tr>)}
         </Table>)}
+      </>}
     </div>
   )
 }

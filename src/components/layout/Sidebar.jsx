@@ -61,7 +61,7 @@ export function Sidebar() {
             to="/goldroom"
             className={({ isActive }) =>
               `flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium transition-colors ${
-                isActive ? 'bg-teal text-navy' : 'text-teal/80 hover:bg-teal/10 hover:text-teal'
+                isActive ? 'bg-teal text-navy' : 'text-teal-light hover:bg-teal/10 hover:text-white'
               }`
             }
           >

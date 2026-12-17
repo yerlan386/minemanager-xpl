@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom'
 import { useState } from 'react'
 import { format } from 'date-fns'
 import { Plus, Shield, AlertTriangle, HeartPulse, Package } from 'lucide-react'
@@ -44,7 +45,8 @@ export default function HSEPage() {
   const upsertIncident = inc.upsert, upsertToolbox = tbx.upsert, upsertFirstAid = fa.upsert, upsertPPE = pp.upsert
   const [saveErr, setSaveErr] = useState(''); const [ok, setOk] = useState('')
   const { employees, active: activeEmps, empName } = useEmployees()
-  const [tab, setTab] = useState('incidents')
+  const [params] = useSearchParams()
+  const tab = ['incidents', 'toolbox', 'firstaid', 'ppe'].includes(params.get('t')) ? params.get('t') : 'incidents'
   const [modal, setModal] = useState(false)
   const [form, setForm] = useState(INCIDENT_EMPTY)
   const [saving, setSaving] = useState(false)
@@ -97,15 +99,6 @@ export default function HSEPage() {
         </div>
       )}
 
-      <div className="flex gap-1 overflow-x-auto pb-1 -mx-1 px-1">
-        {tabs.map(({ key, label, src }) => (
-          <button key={key} onClick={() => setTab(key)}
-            className={`shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition-colors ${
-              tab === key ? 'bg-navy text-white' : 'bg-gray-100 text-gray-600'
-            }`}>{label}{!src.loading && !src.error && <span className="ml-1.5 opacity-70">{src.rows.length}</span>}</button>
-        ))}
-      </div>
-
       <button onClick={openNew} className="btn-primary w-full sm:w-auto gap-2">
         <Plus size={18} /> {tab === 'incidents' ? 'Report Incident / Near-Miss' : tab === 'toolbox' ? 'Log Toolbox Talk' : tab === 'firstaid' ? 'Log First Aid' : 'Issue PPE'}
       </button>
@@ -122,7 +115,7 @@ export default function HSEPage() {
               <div className="flex items-start justify-between gap-2 mb-1">
                 <div>
                   <p className="font-semibold text-sm text-navy">{inc.type}</p>
-                  <p className="text-xs text-gray-500">{showDate(inc.date)} {inc.time} · {inc.location}</p>
+                  <p className="text-xs text-gray-600">{showDate(inc.date)} {inc.time} · {inc.location}</p>
                 </div>
                 <div className="flex gap-1.5 shrink-0">
                   <Badge color={sevColor[inc.severity] || 'gray'}>{inc.severity}</Badge>
@@ -147,9 +140,9 @@ export default function HSEPage() {
                 <p className="font-semibold text-sm text-navy">{t.topic}</p>
                 <span className="text-xs bg-navy/10 text-navy px-2 py-0.5 rounded-full">{t.shift} Shift</span>
               </div>
-              <p className="text-xs text-gray-500">{showDate(t.date)} · {t.supervisor}</p>
+              <p className="text-xs text-gray-600">{showDate(t.date)} · {t.supervisor}</p>
               {t.attendees?.length > 0 && (
-                <p className="text-xs text-gray-500 mt-1">{t.attendees.length} attendees</p>
+                <p className="text-xs text-gray-600 mt-1">{t.attendees.length} attendees</p>
               )}
             </div>
           ))}
@@ -165,7 +158,7 @@ export default function HSEPage() {
           ) : firstaid.map(r => (
             <div key={r.id} className="card">
               <p className="font-semibold text-sm text-navy">{empName(r.employee_id)}</p>
-              <p className="text-xs text-gray-500">{showDate(r.date)} · Treated by: {r.treated_by}</p>
+              <p className="text-xs text-gray-600">{showDate(r.date)} · Treated by: {r.treated_by}</p>
               <p className="text-sm text-gray-600 mt-1">{r.nature}</p>
               {r.referred_to_hospital === 'Yes' && (
                 <Badge color="red" className="mt-1">Referred to Hospital</Badge>
@@ -186,11 +179,11 @@ export default function HSEPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="font-semibold text-sm text-navy">{empName(r.employee_id)}</p>
-                  <p className="text-xs text-gray-500">{r.ppe_item}{r.size_spec ? ` · ${r.size_spec}` : ''}</p>
+                  <p className="text-xs text-gray-600">{r.ppe_item}{r.size_spec ? ` · ${r.size_spec}` : ''}</p>
                 </div>
                 <Badge color={r.condition === 'New' ? 'green' : 'amber'}>{r.condition}</Badge>
               </div>
-              <p className="text-xs text-gray-400 mt-1">{showDate(r.date_issued)} · Issued by: {r.issued_by}</p>
+              <p className="text-xs text-gray-600 mt-1">{showDate(r.date_issued)} · Issued by: {r.issued_by}</p>
             </div>
           ))}
         </div>
@@ -275,7 +268,7 @@ export default function HSEPage() {
 
           <ErrorBox>{saveErr}</ErrorBox>
           <div className="flex gap-3 pt-2">
-            <button onClick={() => setModal(false)} className="btn-outline flex-1">Cancel</button>
+            <button onClick={() => setModal(false)} className="btn-cancel">Cancel</button>
             <button onClick={handleSave} disabled={saving} className="btn-primary flex-1">{saving ? '…' : 'Save'}</button>
           </div>
         </div>

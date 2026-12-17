@@ -3,6 +3,7 @@
 // added up from these lines. Manager and Finance only (the server enforces it).
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Plus, ClipboardPaste, Pencil, Trash2 } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { friendlyError, today } from '../../lib/validate'
 import { useRows } from '../../hooks/useRows'
@@ -12,9 +13,10 @@ import { Modal, ConfirmDialog } from '../../components/ui/Modal'
 import { Badge } from '../../components/ui/Badge'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { LoadingRecords, LoadError, SuccessBanner } from '../../components/ui/States'
-import { ErrorBox, Table, num } from '../fleet/common'
+import { ErrorBox, Table, Parts, num } from '../fleet/common'
 import { usd } from './common'
 import { useClosedMonth } from './period'
+import { MonthPicker, thisYm } from './MonthPicker'
 import { LEDGERS, ledgerOf, PROJECTS, buildTree, postable, loadTransactions, parsePaste, r2 } from './cashbook'
 import { DateText } from '../../components/ui/DateText'
 import { SummaryCards } from '../../components/ui/SummaryCards'
@@ -50,9 +52,9 @@ export default function CashBook() {
   const [del, setDel] = useState(null)
   const [err, setErr] = useState(''); const [ok, setOk] = useState('')
 
-  // open on the last closed period (see period.js)
+  // open on this month, where new lines go; "Last closed" is one tap away
   const closedYm = useClosedMonth()
-  useEffect(() => { if (!month && closedYm) setMonth(closedYm) }, [closedYm, month])
+  useEffect(() => { if (!month && closedYm) setMonth(thisYm()) }, [closedYm, month])
 
   const load = useCallback(async () => {
     if (!month) return
@@ -94,6 +96,12 @@ export default function CashBook() {
     setForm({ ...EMPTY, ledger: l, side: l === 'cash_in' ? 'in' : 'out', employee: holder && holder !== 'Bank' && holder !== 'Unassigned' ? holder : '',
       txn_date: month && month !== today().slice(0, 7) ? `${month}-01` : today() })
   }
+  // "Add cash book line" on the Dashboard opens the form straight away (?new=1)
+  const [params, setParams] = useSearchParams()
+  useEffect(() => {
+    if (params.get('new') && month) { openNew(); setParams({}, { replace: true }) }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params, month])
   function openEdit(t) {
     setErrs({}); setErr(''); setOk('')
     setForm({ ...EMPTY, ...Object.fromEntries(Object.entries(t).map(([k, v]) => [k, v ?? ''])), side: Number(t.cash_in) > 0 ? 'in' : 'out',
@@ -152,30 +160,30 @@ export default function CashBook() {
   if (accounts.err) return <LoadError message={accounts.err} onRetry={accounts.reload} />
   if (!accounts.rows.length) return <EmptyState title="The chart of accounts is not set up yet" description="Run supabase/finance_cashbook.sql in Supabase first." />
 
-  const lbtn = v => `px-3 py-1.5 text-sm font-semibold rounded-lg ${ledger === v ? 'bg-teal text-navy' : 'bg-white text-gray-700 border'}`
+  const lbtn = v => `px-3 min-h-[44px] sm:min-h-[36px] text-sm font-semibold rounded-lg ${ledger === v ? 'bg-teal text-navy' : 'bg-white text-gray-700 border'}`
   let bal = startBal
   return (
     <div className="space-y-4">
       <SuccessBanner>{ok}</SuccessBanner><ErrorBox>{err}</ErrorBox>
-      <div className="flex flex-wrap items-end gap-3">
-        <Input label="Month" type="month" value={month} onChange={e => e.target.value && setMonth(e.target.value)} />
+      <div className="flex flex-wrap gap-2">
+        <button className="btn-primary gap-1.5 flex-1 sm:flex-none" onClick={() => openNew()}><Plus size={18} /> Add line</button>
+        <button className="btn-outline gap-1.5 text-sm" onClick={() => { setErr(''); setOk(''); setPaste({ ledger: ledger === 'all' ? 'employee' : ledger, employee: '', project: 'Njeni', skipShareholder: true, text: '', result: null, existing: 0 }) }}>
+          <ClipboardPaste size={16} /> <span className="hidden sm:inline">Paste from spreadsheet</span><span className="sm:hidden">Paste</span></button>
+      </div>
+      <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-end gap-3">
+        <div className="col-span-2 sm:col-span-1"><MonthPicker ym={month} setYm={setMonth} closedYm={closedYm} /></div>
         <Select label="Cash holder" placeholder="Everyone" options={[...holderNames, 'Bank']} value={holder} onChange={e => setHolder(e.target.value)} />
-        <Input label="Search" placeholder="Description, notes, item…" value={search} onChange={e => setSearch(e.target.value)} />
-        <div className="flex gap-2 ml-auto pb-1">
-          <button className="btn-outline gap-1.5 text-sm" onClick={() => { setErr(''); setOk(''); setPaste({ ledger: ledger === 'all' ? 'employee' : ledger, employee: '', project: 'Njeni', skipShareholder: true, text: '', result: null, existing: 0 }) }}>
-            <ClipboardPaste size={16} /> Paste from spreadsheet</button>
-          <button className="btn-primary gap-1.5 text-sm" onClick={() => openNew()}><Plus size={16} /> Add line</button>
-        </div>
+        <div className="col-span-2 sm:col-span-1"><Input label="Search" placeholder="Description, notes, item…" value={search} onChange={e => setSearch(e.target.value)} /></div>
       </div>
 
-      {holderCards.length > 0 && <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      {holderCards.length > 0 && <div className="flex gap-3 overflow-x-auto scrollbar-hide -mx-4 px-4 lg:mx-0 lg:px-0 sm:grid sm:grid-cols-3 lg:grid-cols-6" aria-label="Cash holders">
         {holderCards.map(c => {
           const key = c.channel === 'bank' ? 'Bank' : c.holder
           return (
-            <button key={`${c.channel}${c.holder}`} onClick={() => setHolder(holder === key ? '' : key)} className={`card text-left p-3 ${holder === key ? 'ring-2 ring-navy' : ''}`}>
+            <button key={`${c.channel}${c.holder}`} onClick={() => setHolder(holder === key ? '' : key)} className={`card text-left p-3 shrink-0 w-44 sm:w-auto ${holder === key ? 'ring-2 ring-navy' : ''}`}>
               <p className="text-xs text-gray-600" data-no-translate={c.channel === 'cash' && c.holder !== 'Unassigned' ? '' : undefined}>{c.channel === 'bank' ? 'Bank' : c.holder}</p>
               <p className={`text-lg font-bold ${c.closing < 0 ? 'text-red-700' : 'text-navy'}`}>{usd(c.closing)}</p>
-              <p className="text-[11px] text-gray-500">{`Opening ${usd(c.opening)} · in ${usd(c.cash_in)} · out ${usd(c.cash_out)}`}</p>
+              <p className="text-xs text-gray-600">{`Opening ${usd(c.opening)} · in ${usd(c.cash_in)} · out ${usd(c.cash_out)}`}</p>
             </button>
           )
         })}
@@ -195,7 +203,14 @@ export default function CashBook() {
       ]} />}
       {rows === null ? <LoadingRecords /> : shown.length === 0
         ? <EmptyState title="No lines for this month" description="Add a line, or paste lines copied from the Expenses EMPL, Expenses Bank or Cash in sheet." />
-        : <Table exportName={`cash-book-${month}`} head={['Date', 'Sheet', 'Holder', 'Description', 'Budget item', { l: 'Cash in', r: 1 }, { l: 'Cash out', r: 1 },
+        : <Table rows={shown} cardFoot={<Parts items={[<>{shown.length} <span>lines</span></>, <><span>Cash in</span> {usd(tot.cin)}</>, <><span>Cash out</span> {usd(tot.cout)}</>]} />}
+            cards={t => ({ title: <span data-no-translate>{t.description}</span>, sub: <><DateText iso={t.txn_date} />{' · '}{t.channel === 'bank' ? <span>Bank</span> : <span data-no-translate>{t.employee || '—'}</span>}</>,
+              value: Number(t.cash_in) ? `+${usd(t.cash_in)}` : usd(t.cash_out), valueClass: Number(t.cash_in) ? 'text-green-700' : 'text-navy',
+              lines: [['Budget item', tree.label(t.account_code)], ['Receipt', t.receipt], ['Notes', t.notes]],
+              action: <div className="flex flex-col">
+                <button className="w-11 h-11 inline-flex items-center justify-center rounded hover:bg-gray-100" title="Edit line" aria-label="Edit line" onClick={() => openEdit(t)}><Pencil size={16} /></button>
+                <button className="w-11 h-11 inline-flex items-center justify-center rounded hover:bg-red-50 text-red-700" title="Delete line" aria-label="Delete line" onClick={() => setDel(t)}><Trash2 size={16} /></button></div> })}
+            exportName={`cash-book-${month}`} head={['Date', 'Sheet', 'Holder', 'Description', 'Budget item', { l: 'Cash in', r: 1 }, { l: 'Cash out', r: 1 },
             ...(running ? [{ l: 'Balance', r: 1 }] : []), 'Receipt', 'Notes', '']}
             foot={<tfoot><tr className="border-t font-bold"><td className="p-2" colSpan={5}>{`${shown.length} lines`}</td>
               <td className="p-2 text-right">{usd(tot.cin)}</td><td className="p-2 text-right">{usd(tot.cout)}</td>{running && <td className="p-2 text-right">{usd(r2(startBal + tot.cin - tot.cout))}</td>}<td colSpan={3} /></tr></tfoot>}>
@@ -208,9 +223,9 @@ export default function CashBook() {
                   <td className="p-2 text-xs">{ledgerOf(t.ledger).label}</td>
                   <td className="p-2" data-no-translate>{t.channel === 'bank' ? '' : (t.employee || '—')}</td>
                   <td className="p-2 max-w-[22rem]"><p data-no-translate>{t.description}</p>
-                    {(t.purpose_ru || t.category_ru) && <p className="text-xs text-gray-500" data-no-translate>{[t.purpose_ru, t.category_ru].filter(Boolean).join(' · ')}</p>}
+                    {(t.purpose_ru || t.category_ru) && <p className="text-xs text-gray-600" data-no-translate>{[t.purpose_ru, t.category_ru].filter(Boolean).join(' · ')}</p>}
                     {t.question && <p className="text-xs text-amber-700" data-no-translate>? {t.question}</p>}</td>
-                  <td className="p-2 text-xs">{tree.label(t.account_code)}<span className="text-gray-400"> · {t.project}</span></td>
+                  <td className="p-2 text-xs">{tree.label(t.account_code)}<span className="text-gray-600"> · {t.project}</span></td>
                   <td className="p-2 text-right text-green-700">{Number(t.cash_in) ? usd(t.cash_in) : ''}</td>
                   <td className="p-2 text-right">{Number(t.cash_out) ? usd(t.cash_out) : ''}</td>
                   {running && <td className="p-2 text-right font-semibold">{usd(bal)}</td>}

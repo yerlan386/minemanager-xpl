@@ -1,3 +1,4 @@
+import { TabBar, TabLink } from '../../components/ui/Tabs'
 import { NotFound } from '../system/SystemPages'
 import { Routes, Route, Link, useLocation, Navigate } from 'react-router-dom'
 import EmployeeRegister from './EmployeeRegister'
@@ -30,19 +31,12 @@ const tabsFor = user => ALL_TABS.filter(t => t.perm.some(p => can(user, p)))
 function HRNav({ tabs }) {
   const loc = useLocation()
   return (
-    <div className="flex gap-1 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-hide">
+    <TabBar label="HR sections">
       {tabs.map(t => {
         const active = t.exact ? loc.pathname === t.to : loc.pathname.startsWith(t.to)
-        return (
-          <Link key={t.to} to={t.to}
-            className={`shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition-colors ${
-              active ? 'bg-navy text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-            }`}>
-            {t.label}
-          </Link>
-        )
+        return <TabLink key={t.to} to={t.to} active={active}>{t.label}</TabLink>
       })}
-    </div>
+    </TabBar>
   )
 }
 
@@ -50,7 +44,7 @@ export default function HRPage() {
   const { user } = useAuth()
   const tabs = tabsFor(user)
   if (!tabs.length) {
-    return <div className="text-center py-16 text-gray-500">Access restricted.</div>
+    return <div className="text-center py-16 text-gray-600">Access restricted.</div>
   }
   const first = tabs[0].to
   const allowed = to => tabs.some(t => t.to === to)

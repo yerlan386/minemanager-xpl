@@ -1,4 +1,4 @@
-import { useRef, useState, Children, isValidElement, cloneElement } from 'react'
+import { Fragment, useRef, useState, Children, isValidElement, cloneElement } from 'react'
 import { DateText } from '../../components/ui/DateText'
 import { AlertTriangle } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
@@ -66,8 +66,10 @@ function sortValue(cell) {
  * Every list: tap a column heading to sort (again to reverse, a third time for the normal order).
  * Headings and the totals row stay in view while the list scrolls; on phones the first column stays put.
  * Rows with data-group (day subtotals) only show in the normal order.
+ * Phones: pass rows + cards(row) => { title, sub, value, lines: [[label, value]], action } and each row shows as a
+ * small card with the key figures instead of a wide table (cardFoot = the totals line under the cards).
  */
-export function Table({ head, children, foot, exportName }) {
+export function Table({ head, children, foot, exportName, rows: cardRows, cards, cardFoot }) {
   const ref = useRef(null)
   const [sort, setSort] = useState(null) // { i, dir }
   function download() {
@@ -91,11 +93,22 @@ export function Table({ head, children, foot, exportName }) {
       }).map(x => x.r)
   }
   const click = i => setSort(s => (!s || s.i !== i ? { i, dir: 'asc' } : s.dir === 'asc' ? { i, dir: 'desc' } : null))
+  const phoneCards = cards && cardRows
   return (
-    <div className="card p-0 relative">
+    <>
+    {phoneCards && (
+      <div className="sm:hidden space-y-2">
+        <div className="space-y-2" role="list">
+          {cardRows.map((r, i) => { const c = cards(r); return <PhoneCard key={r.id ?? r.key ?? i} {...c} /> })}
+        </div>
+        {cardFoot && <div className="card p-3 bg-slate text-sm font-semibold text-navy">{cardFoot}</div>}
+        <div className="flex justify-end"><button type="button" onClick={download} title="Download this list as a spreadsheet (CSV)"
+          className="inline-flex items-center text-xs font-semibold text-gray-600 hover:text-navy rounded px-3 min-h-[44px]">CSV</button></div>
+      </div>)}
+    <div className={`card p-0 relative ${phoneCards ? 'hidden sm:block' : ''}`}>
       <div className="flex justify-end px-2 pt-1 print:hidden">
         <button type="button" onClick={download} title="Download this list as a spreadsheet (CSV)"
-          className="text-[11px] font-semibold text-gray-500 hover:text-navy rounded px-1.5 py-0.5">CSV</button>
+          className="inline-flex items-center text-xs font-semibold text-gray-600 hover:text-navy rounded px-3 min-h-[44px] sm:min-h-[32px]">CSV</button>
       </div>
       <div className="overflow-auto max-h-[75vh] rounded-b-2xl">
         <table ref={ref} className="w-full text-sm mm-table">
@@ -107,13 +120,42 @@ export function Table({ head, children, foot, exportName }) {
                 {label === '' ? <span className="block p-2" /> : (
                   <button type="button" onClick={() => click(i)} title="Sort by this column"
                     className={`w-full p-2 font-semibold ${h.r ? 'text-right' : 'text-left'} hover:text-teal-dark ${on ? 'text-teal-dark' : ''}`}>
-                    {label}{on && <span aria-hidden="true" className="ml-1 text-[10px]">{sort.dir === 'asc' ? '▲' : '▼'}</span>}
+                    {label}{on && <span aria-hidden="true" className="ml-1 text-xs">{sort.dir === 'asc' ? '▲' : '▼'}</span>}
                   </button>)}
               </th>)
           })}</tr></thead>
           <tbody>{rows}</tbody>
           {foot && <FootWrap>{foot}</FootWrap>}
         </table>
+      </div>
+    </div>
+    </>
+  )
+}
+
+/** "Excavator · APATRON" as separate pieces, so the Russian switch can translate each word it knows. */
+export function Parts({ items }) {
+  return <>{items.filter(Boolean).map((p, i) => <Fragment key={i}>{i > 0 && ' · '}<span>{p}</span></Fragment>)}</>
+}
+
+/** One list row as a phone card: what it is, its main figure, then a few labelled details. */
+export function PhoneCard({ title, sub, value, valueClass = 'text-navy', lines = [], action, badge }) {
+  const shown = lines.filter(([, v]) => v !== null && v !== undefined && v !== '' && v !== '—')
+  return (
+    <div role="listitem" className="card p-3">
+      <div className="flex items-start gap-2">
+        <div className="flex-1 min-w-0">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="font-semibold text-navy truncate">{title}</p>
+            {value !== undefined && <p className={`font-bold whitespace-nowrap ${valueClass}`}>{value}</p>}
+          </div>
+          {(sub || badge) && <div className="flex items-center gap-2 mt-0.5">{sub && <p className="text-xs text-gray-600 truncate">{sub}</p>}{badge}</div>}
+          {shown.length > 0 && (
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-1 mt-2 text-xs">
+              {shown.map(([l, v]) => <div key={l} className="min-w-0"><dt className="text-gray-600">{l}</dt><dd className="font-semibold text-gray-900 break-words">{v}</dd></div>)}
+            </dl>)}
+        </div>
+        {action}
       </div>
     </div>
   )

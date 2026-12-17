@@ -111,7 +111,7 @@ export default function Stores() {
                 <table className="w-full text-xs"><tbody>
                   {moves.rows.filter(m => m.item_id === i.id).map(m => <tr key={m.id} className="border-t">
                     <td className="p-1"><DateText iso={m.date} /></td><td className="p-1 font-semibold">{m.kind}</td><td className="p-1 text-right">{m.kind === 'Issued' ? '-' : ''}{fmt(m.qty)}</td>
-                    <td className="p-1">{[m.person, m.equipment_id, m.reason].filter(Boolean).join(' · ')}</td><td className="p-1 text-right">{usd(m.value)}</td><td className="p-1 text-gray-500">{m.created_by}</td></tr>)}
+                    <td className="p-1">{[m.person, m.equipment_id, m.reason].filter(Boolean).join(' · ')}</td><td className="p-1 text-right">{usd(m.value)}</td><td className="p-1 text-gray-600">{m.created_by}</td></tr>)}
                 </tbody></table></td></tr>,
             ] })}
           </Table>}
@@ -136,7 +136,7 @@ export default function Stores() {
               <td className="p-2">{c && (c.signed_by ? <span className="text-xs">Signed by {c.signed_by}</span>
                 : (isFinance || isManager) && !sameName(c.counted_by, name) ? <button className="btn-primary text-xs py-1" disabled={Number(c.variance) !== 0 && !c.explanation}
                   onClick={() => run(() => opsUpdate('store_counts', { id: c.id }, { signed_by: name }), 'Count signed off. Stock set to the counted quantity.')}>Sign off</button>
-                : <span className="text-xs text-gray-500">Waiting for Finance</span>)}</td>
+                : <span className="text-xs text-gray-600">Waiting for Finance</span>)}</td>
             </tr>) })}
         </Table>
       </section>

@@ -186,7 +186,7 @@ function Washing() {
           {stockAfter !== null && stockAfter < 0 && isManager &&
             <Input label="Manager comment (stockpile would be negative)" required value={f.stockpile_comment} onChange={e => set('stockpile_comment', e.target.value)} error={errs.stockpile_comment} />}
           <ErrorBox>{err}</ErrorBox>
-          <div className="flex gap-2"><button onClick={save} className="btn-primary flex-1">Save entry</button><button onClick={() => setOpen(false)} className="btn-outline">Cancel</button></div>
+          <div className="flex gap-2"><button onClick={save} className="btn-primary flex-1">Save entry</button><button onClick={() => setOpen(false)} className="btn-cancel">Cancel</button></div>
         </div>
       )}
       {!open && <ErrorBox>{err}</ErrorBox>}

@@ -16,7 +16,7 @@ const STATUS_COLOR = {
   'In progress': { bar: 'bg-sky-200',   fill: 'bg-sky-600',   chip: 'bg-sky-100 text-sky-800' },
   'Blocked':     { bar: 'bg-red-200',   fill: 'bg-red-600',   chip: 'bg-red-100 text-red-700' },
   'Done':        { bar: 'bg-green-200', fill: 'bg-green-600', chip: 'bg-green-100 text-green-800' },
-  'Cancelled':   { bar: 'bg-gray-200',  fill: 'bg-gray-400',  chip: 'bg-gray-100 text-gray-500' },
+  'Cancelled':   { bar: 'bg-gray-200',  fill: 'bg-gray-400',  chip: 'bg-gray-100 text-gray-600' },
 }
 const ZOOM = { Week: 26, Month: 8 }           // px per day
 const ROW = 40
@@ -170,7 +170,7 @@ export default function PlanningPage() {
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
           <h1 className="text-xl font-bold text-navy">Njeni start-up plan</h1>
-          <p className="text-xs text-gray-500">Phases, tasks and milestones to start operations</p>
+          <p className="text-xs text-gray-600">Phases, tasks and milestones to start operations</p>
         </div>
         {canEdit && (
           <div className="flex gap-2">
@@ -182,27 +182,28 @@ export default function PlanningPage() {
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-        <div className="card"><p className="text-xs text-gray-500">Tasks done</p><p className="font-bold text-navy">{stats.done} / {stats.total}</p></div>
-        <div className="card"><p className="text-xs text-gray-500">Late / at risk</p><p className={`font-bold ${stats.late ? 'text-red-600' : 'text-navy'}`}>{stats.late}</p></div>
-        <div className="card col-span-2"><p className="text-xs text-gray-500">Next milestone</p>
-          <p className="font-bold text-navy truncate">{stats.next ? `${stats.next.title} · ${stats.next.start_date ? format(d(stats.next.start_date), 'd MMM yyyy') : 'no date'}` : '—'}</p></div>
+        <div className="card"><p className="text-xs text-gray-600">Tasks done</p><p className="font-bold text-navy">{stats.done} / {stats.total}</p></div>
+        <div className="card"><p className="text-xs text-gray-600">Late / at risk</p><p className={`font-bold ${stats.late ? 'text-red-600' : 'text-navy'}`}>{stats.late}</p></div>
+        <div className="card col-span-2"><p className="text-xs text-gray-600">Next milestone</p>
+          {stats.next ? <p className="font-bold text-navy truncate">{`${stats.next.title} · ${stats.next.start_date ? format(d(stats.next.start_date), 'EEE d MMM') : 'no date'}`}</p>
+            : <p className="text-sm text-gray-700">No milestones yet{canEdit && <> – <button type="button" onClick={() => open(null, 'Milestone')} className="font-semibold text-navy underline min-h-[44px] sm:min-h-0">add one</button></>}</p>}</div>
       </div>
 
       <div className="flex gap-2 flex-wrap items-center">
-        <div className="flex gap-1 bg-gray-100 rounded-xl p-1">
+        <div className="hidden sm:flex gap-1 bg-gray-100 rounded-xl p-1" role="group" aria-label="Chart scale">
           {Object.keys(ZOOM).map(z => (
-            <button key={z} onClick={() => setZoom(z)} className={`px-3 py-1 text-sm rounded-lg font-semibold ${zoom === z ? 'bg-white text-navy shadow-sm' : 'text-gray-500'}`}>{z === 'Week' ? 'Weeks' : 'Months'}</button>
+            <button key={z} onClick={() => setZoom(z)} aria-pressed={zoom === z} className={`px-3 min-h-[36px] text-sm rounded-lg font-semibold ${zoom === z ? 'bg-white text-navy shadow-sm' : 'text-gray-600'}`}>{z === 'Week' ? 'Weeks' : 'Months'}</button>
           ))}
         </div>
-        <select className="form-select w-auto text-sm" value={who} onChange={e => setWho(e.target.value)}>
+        <select aria-label="Show tasks for" className="form-select w-auto text-sm" value={who} onChange={e => setWho(e.target.value)}>
           <option value="">Everyone</option>
           {staff.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
-        <label className="text-sm text-gray-600 flex items-center gap-1">
-          <input type="checkbox" checked={hideDone} onChange={e => setHideDone(e.target.checked)} /> Hide done
+        <label className="text-sm text-gray-700 flex items-center gap-2 min-h-[44px] px-1">
+          <input type="checkbox" className="w-5 h-5" checked={hideDone} onChange={e => setHideDone(e.target.checked)} /> Hide done
         </label>
         <button onClick={() => scroller.current && (scroller.current.scrollLeft = Math.max(0, x(todayStr()) - 120))}
-          className="text-sm text-navy font-semibold flex items-center gap-1"><CalendarDays size={16} /> Today</button>
+          className="hidden sm:flex text-sm text-navy font-semibold items-center gap-1 min-h-[44px] px-2"><CalendarDays size={16} /> Today</button>
       </div>
 
       {loadError && (
@@ -213,26 +214,48 @@ export default function PlanningPage() {
       )}
 
       {!tasks.length && (loading || loadError) ? (
-        loadError ? null : <div className="card text-center py-12 text-gray-500">Loading the plan…</div>
+        loadError ? null : <div className="card text-center py-12 text-gray-600">Loading the plan…</div>
       ) : !tasks.length ? (
-        <div className="card text-center py-12 text-gray-500">
+        <div className="card text-center py-12 text-gray-600">
           <p className="font-semibold text-navy">No plan yet</p>
           <p className="text-sm mt-1">{canEdit ? 'Start with a phase (e.g. "Site establishment"), then add tasks and milestones under it.' : 'The Manager has not added the plan yet.'}</p>
         </div>
-      ) : (
-        <div className="card p-0 overflow-hidden">
+      ) : (<>
+        {/* Phones: the plan as a list grouped by phase (the chart needs a wider screen) */}
+        <div className="sm:hidden space-y-2" role="list" aria-label="Plan items">
+          {rows.map(({ t, depth }) => {
+            const isPhase = t.kind === 'Phase'
+            const s = isPhase ? null : t.status || 'Not started'
+            const dates = isPhase ? null : t.kind === 'Milestone' ? (t.start_date || t.end_date) : [t.start_date, t.end_date].filter(ok).map(v => format(d(v), 'd MMM')).join(' – ')
+            return (
+              <button key={t.id} role="listitem" onClick={() => open(t)}
+                className={`w-full text-left rounded-xl border px-3 py-2.5 min-h-[52px] ${isPhase ? 'bg-navy text-white border-navy mt-3' : 'bg-white border-gray-200'} ${depth ? 'ml-3 w-[calc(100%-0.75rem)]' : ''}`}>
+                {isPhase ? (
+                  <div className="flex items-center justify-between gap-2"><span className="font-bold">{t.title}</span><span className="text-xs text-white/80">{`${phaseProgress(t)}% complete`}</span></div>
+                ) : (<>
+                  <div className="flex items-start justify-between gap-2">
+                    <span className={`font-semibold text-navy ${s === 'Done' ? 'line-through text-gray-600' : ''}`}>{t.kind === 'Milestone' && '◆ '}{t.title}</span>
+                    <span className={`shrink-0 px-2 py-0.5 rounded text-xs font-semibold ${STATUS_COLOR[s]?.chip || ''}`}>{s}</span>
+                  </div>
+                  <p className="text-xs text-gray-600 mt-0.5">{[personName(t), t.kind === 'Milestone' && dates ? format(d(dates), 'd MMM') : dates, ok(t.deadline) ? `due ${format(d(t.deadline), 'd MMM')}` : null].filter(Boolean).join(' · ')}
+                    {late(t) && <span className="ml-1 font-semibold text-red-700">· late</span>}</p>
+                </>)}
+              </button>)
+          })}
+        </div>
+        <div className="card p-0 overflow-hidden hidden sm:block">
           <div className="flex">
             {/* Left: task list */}
             <div className="w-36 sm:w-56 lg:w-72 shrink-0 border-r border-gray-200 bg-white z-10">
-              <div className="h-10 border-b border-gray-200 bg-slate px-2 flex items-center text-xs font-semibold text-gray-500">Item · responsible</div>
+              <div className="h-10 border-b border-gray-200 bg-slate px-2 flex items-center text-xs font-semibold text-gray-600">Item · responsible</div>
               {rows.map(({ t, depth }) => (
                 <button key={t.id} onClick={() => open(t)} style={{ height: ROW }}
                   className={`w-full text-left px-2 border-b border-gray-100 flex items-center gap-1 hover:bg-slate ${t.kind === 'Phase' ? 'bg-navy/5' : ''}`}>
                   <span style={{ width: depth * 14 }} className="shrink-0" />
                   {t.kind === 'Milestone' && <Flag size={12} className="text-amber-600 shrink-0" />}
                   <div className="min-w-0 flex-1">
-                    <p className={`truncate text-xs ${t.kind === 'Phase' ? 'font-bold text-navy' : 'font-semibold text-gray-800'} ${t.status === 'Done' ? 'line-through text-gray-400' : ''}`}>{t.title}</p>
-                    <p className="truncate text-[10px] text-gray-400">
+                    <p className={`truncate text-xs ${t.kind === 'Phase' ? 'font-bold text-navy' : 'font-semibold text-gray-800'} ${t.status === 'Done' ? 'line-through text-gray-600' : ''}`}>{t.title}</p>
+                    <p className="truncate text-[10px] text-gray-600">
                       {t.kind === 'Phase' ? `${phaseProgress(t)}% complete` : personName(t) || 'Unassigned'}
                       {t.deadline && t.kind !== 'Phase' ? ` · due ${format(d(t.deadline), 'd MMM')}` : ''}
                     </p>
@@ -248,7 +271,7 @@ export default function PlanningPage() {
               <div style={{ width }} className="relative">
                 <div className="h-10 border-b border-gray-200 bg-slate relative">
                   {ticks.map(tk => (
-                    <div key={tk.at} style={{ left: tk.at }} className="absolute top-0 h-full border-l border-gray-200 pl-1 text-[10px] text-gray-500 pt-3 whitespace-nowrap">{tk.label}</div>
+                    <div key={tk.at} style={{ left: tk.at }} className="absolute top-0 h-full border-l border-gray-200 pl-1 text-[10px] text-gray-600 pt-3 whitespace-nowrap">{tk.label}</div>
                   ))}
                 </div>
                 <div className="relative" style={{ height: rows.length * ROW }}>
@@ -302,9 +325,9 @@ export default function PlanningPage() {
             </div>
           </div>
         </div>
-      )}
+      </>)}
 
-      <div className="flex flex-wrap gap-2 text-xs text-gray-500">
+      <div className="hidden sm:flex flex-wrap gap-2 text-xs text-gray-600">
         {STATUSES.map(s => <span key={s} className={`px-2 py-0.5 rounded ${STATUS_COLOR[s].chip}`}>{s}</span>)}
         <span className="flex items-center gap-1"><span className="w-3 h-3 rotate-45 bg-amber-500 inline-block" /> milestone</span>
         <span className="flex items-center gap-1"><span className="w-0.5 h-3 bg-red-500 inline-block" /> deadline</span>
@@ -354,7 +377,7 @@ export default function PlanningPage() {
                         <input type="checkbox" checked={form.depends_on.includes(o.id)}
                           onChange={e => setForm(p => ({ ...p, depends_on: e.target.checked ? [...p.depends_on, o.id] : p.depends_on.filter(x => x !== o.id) }))} />
                         <span className="truncate">{o.title}</span>
-                        {o.end_date && <span className="text-xs text-gray-400 shrink-0">ends {format(d(o.end_date), 'd MMM')}</span>}
+                        {o.end_date && <span className="text-xs text-gray-600 shrink-0">ends {format(d(o.end_date), 'd MMM')}</span>}
                       </label>
                     ))}
                   </div>
@@ -367,7 +390,7 @@ export default function PlanningPage() {
             {canEdit && (
               <div className="flex gap-3 pt-2">
                 {form.id && canDelete && <button type="button" onClick={del} className="btn-outline text-red-600 px-3"><Trash2 size={16} /></button>}
-                <button type="button" onClick={() => setForm(null)} className="btn-outline flex-1">Cancel</button>
+                <button type="button" onClick={() => setForm(null)} className="btn-cancel">Cancel</button>
                 <button type="button" onClick={save} disabled={saving} className="btn-primary flex-1">{saving ? '…' : 'Save'}</button>
               </div>
             )}

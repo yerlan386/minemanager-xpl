@@ -2,6 +2,7 @@
 // payments, contractor pivots and summary (Njeni Equipment Tracker V3), reports.
 import { useMemo, useState } from 'react'
 import { NavLink, Routes, Route, Link, Navigate } from 'react-router-dom'
+import { TabBar, TabLink } from '../../components/ui/Tabs'
 import { differenceInDays, differenceInHours, format, parseISO } from 'date-fns'
 import { useRows } from '../../hooks/useRows'
 import { Badge } from '../../components/ui/Badge'
@@ -16,18 +17,17 @@ import { Payments, ContractorPivots, Summary } from './Money'
 import { statusColor, fmt, money, Table, PRIORITIES } from './common'
 
 function SubTabs() {
-  const cls = ({ isActive }) => `px-3 py-1.5 text-sm font-semibold rounded-lg ${isActive ? 'bg-navy text-white' : 'bg-white text-gray-700 border'}`
   return (
-    <div className="flex flex-wrap gap-2">
-      <NavLink to="/fleet" end className={cls}>Fleet</NavLink>
-      <NavLink to="/fleet/hours" className={cls}>Hour log</NavLink>
-      <NavLink to="/fleet/condition" className={cls}>Condition</NavLink>
-      <NavLink to="/fleet/fuel" className={cls}>Fuel</NavLink>
-      <NavLink to="/fleet/payments" className={cls}>Payments</NavLink>
-      <NavLink to="/fleet/contractors" className={cls}>Contractors</NavLink>
-      <NavLink to="/fleet/summary" className={cls}>Summary</NavLink>
-      <NavLink to="/fleet/reports" className={cls}>Reports</NavLink>
-    </div>
+    <TabBar label="Yellow fleet sections">
+      <TabLink to="/fleet" end>Fleet</TabLink>
+      <TabLink to="/fleet/hours">Hour log</TabLink>
+      <TabLink to="/fleet/condition">Condition</TabLink>
+      <TabLink to="/fleet/fuel">Fuel</TabLink>
+      <TabLink to="/fleet/payments">Payments</TabLink>
+      <TabLink to="/fleet/contractors">Contractors</TabLink>
+      <TabLink to="/fleet/summary">Summary</TabLink>
+      <TabLink to="/fleet/reports">Reports</TabLink>
+    </TabBar>
   )
 }
 

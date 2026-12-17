@@ -12,6 +12,7 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { LoadingRecords, LoadError, SuccessBanner } from '../../components/ui/States'
 import { ErrorBox, Table, num } from '../fleet/common'
 import { useMoneyRole, useSettings, usd, moneyColor, sameName, CURRENCIES } from './common'
+import { showDate } from '../../lib/dates'
 
 const EMPTY_EXP = { date: today(), currency: 'USD', original_amount: '', exchange_rate: '', category: '', supplier: '', purpose: '',
   block_id: '', equipment_id: '', is_setup: false, receipt: [], no_receipt_reason: '' }
@@ -127,19 +128,19 @@ export default function FieldCash() {
             {!x.receipt.length && !(usdPreview > receiptLimit) && <Input label="Reason there is no receipt" required value={x.no_receipt_reason} onChange={e => setX(p => ({ ...p, no_receipt_reason: e.target.value }))} error={errs.no_receipt_reason} />}
             {dup && dupOf && <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
               Possible duplicate: {usd(dupOf.amount)} to {dupOf.supplier} on {dupOf.date} is already recorded. Press Save again only if this is a second, real payment.</div>}
-            <div className="flex gap-2"><button onClick={saveExpense} className="btn-primary flex-1">{dup ? 'Save anyway' : 'Save expense'}</button><button onClick={() => setX(null)} className="btn-outline">Cancel</button></div>
+            <div className="flex gap-2"><button onClick={saveExpense} className="btn-primary flex-1">{dup ? 'Save anyway' : 'Save expense'}</button><button onClick={() => setX(null)} className="btn-cancel">Cancel</button></div>
           </div>}
           {myExp.length === 0 ? <EmptyState title="No expenses on this float" description="Each expense needs a receipt photo above the limit." /> : (
             <Table head={['Date', 'Supplier / purpose', 'Category', { l: 'USD', r: 1 }, 'Original', 'Receipt', 'Status', '']}>
               {myExp.map(e => (
                 <tr key={e.id} className="border-t align-top">
                   <td className="p-2 whitespace-nowrap">{e.date}{e.is_correction && <Badge color="gray" className="ml-1">Correction</Badge>}</td>
-                  <td className="p-2"><p className="font-semibold">{e.supplier}</p><p className="text-gray-600">{e.purpose}</p><p className="text-xs text-gray-500">by {e.created_by}</p></td>
-                  <td className="p-2">{catName(e.category)}{e.is_setup && <span className="text-xs text-gray-500"> · set-up</span>}</td>
+                  <td className="p-2"><p className="font-semibold">{e.supplier}</p><p className="text-gray-600">{e.purpose}</p><p className="text-xs text-gray-600">by {e.created_by}</p></td>
+                  <td className="p-2">{catName(e.category)}{e.is_setup && <span className="text-xs text-gray-600"> · set-up</span>}</td>
                   <td className="p-2 text-right font-semibold">{usd(e.amount)}</td>
                   <td className="p-2 text-xs">{e.currency === 'USD' ? '—' : `${e.currency} ${e.original_amount} @ ${e.exchange_rate} (${e.rate_set_by})`}</td>
                   <td className="p-2 text-xs">{e.receipt_photo ? 'Photo' : <span title={e.no_receipt_reason}>None: {e.no_receipt_reason}</span>}</td>
-                  <td className="p-2"><Badge color={moneyColor(e.status)}>{e.status}</Badge>{e.query_note && <p className="text-xs text-red-700">{e.query_note}</p>}{e.checked_by && <p className="text-xs text-gray-500">{e.checked_by}</p>}</td>
+                  <td className="p-2"><Badge color={moneyColor(e.status)}>{e.status}</Badge>{e.query_note && <p className="text-xs text-red-700">{e.query_note}</p>}{e.checked_by && <p className="text-xs text-gray-600">{e.checked_by}</p>}</td>
                   <td className="p-2">{(isFinance || isManager) && e.status !== 'Checked' && !sameName(e.created_by, name) && (
                     <div className="flex flex-col gap-1 min-w-[9rem]">
                       <button className="btn-primary text-xs py-1" onClick={() => run(() => opsUpdate('cash_expenses', { id: e.id }, { status: 'Checked' }), 'Expense checked.')}>Check</button>
@@ -196,8 +197,8 @@ export default function FieldCash() {
               }}>Save count</button><button className="btn-outline" onClick={() => setCnt(null)}>Cancel</button></div>
             </div>}
             {(counts.rows || []).filter(c => c.float_id === fl.id).map(c => (
-              <div key={c.id} className="card text-sm"><p className="font-semibold">{c.date}: counted {usd(c.cash_counted)}, book {usd(c.expected)}, difference <span className={Number(c.difference) ? 'text-red-700' : 'text-green-700'}>{usd(c.difference)}</span></p>
-                {c.explanation && <p className="text-xs text-gray-600">{c.explanation}</p>}<p className="text-xs text-gray-500">by {c.counted_by}</p></div>
+              <div key={c.id} className="card text-sm"><p className="font-semibold">{showDate(c.date)}: counted {usd(c.cash_counted)}, book {usd(c.expected)}, difference <span className={Number(c.difference) ? 'text-red-700' : 'text-green-700'}>{usd(c.difference)}</span></p>
+                {c.explanation && <p className="text-xs text-gray-600">{c.explanation}</p>}<p className="text-xs text-gray-600">by {c.counted_by}</p></div>
             ))}
           </div>
         </section>
