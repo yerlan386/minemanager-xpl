@@ -5,6 +5,7 @@ import { goldSelect, g } from '../../lib/gold'
 import { LoadingRecords } from '../../components/ui/States'
 import { NotFound } from '../system/SystemPages'
 import { BackHeader, Row, StatusPill } from './common'
+import { showDate } from '../../lib/dates'
 
 export function ItemTrace() {
   const { id } = useParams()
@@ -33,7 +34,7 @@ export function ItemTrace() {
         <Row label="Seal">{item.seal_no}{item.seal_hold && <span className="ml-2 text-red-700 font-semibold">on hold</span>}</Row>
         <Row label="Weight" strong>{g(item.weight_g)}</Row>
         <Row label="With">{item.holder}</Row>
-        {cleanup && <Row label="From clean-up"><Link className="underline" to={`/goldroom/cleanups/${cleanup.id}`}>{cleanup.date} · {cleanup.goldroom_person}, witness {cleanup.witness}</Link></Row>}
+        {cleanup && <Row label="From clean-up"><Link className="underline" to={`/goldroom/cleanups/${cleanup.id}`}>{showDate(cleanup.date)} · {cleanup.goldroom_person}, witness {cleanup.witness}</Link></Row>}
         {pour && <Row label={item.kind === 'Bar' ? 'Poured' : 'Poured into bar'}><Link className="underline" to={`/goldroom/pours/${pour.id}`}>{pour.date_of_pour} · bar {pour.bar_number}</Link></Row>}
         {sources.length > 0 && <Row label="Made from">{sources.map(s => <Link key={s.id} className="underline mr-2" to={`/goldroom/item/${s.id}`}>{s.number}</Link>)}</Row>}
         {sale && <Row label="Sold"><Link className="underline" to={`/goldroom/sales/${sale.id}`}>{sale.sale_date} · {sale.buyer}</Link></Row>}
@@ -49,7 +50,7 @@ export function ItemTrace() {
             {m.vehicle && <p className="text-xs text-gray-600">{m.vehicle}, driver {m.driver}, escort {m.escort} to {m.destination}
               {m.arrival_confirmed_at ? ` · arrived ${new Date(m.arrival_confirmed_at).toLocaleString()}` : ' · arrival not confirmed'}</p>}
             {m.note && <p className="text-xs">{m.note}</p>}
-            <p className="text-[11px] text-gray-500">Recorded by {m.recorded_by || '—'}</p>
+            <p className="text-xs text-gray-600">Recorded by {m.recorded_by || '—'}</p>
           </li>
         ))}
       </ol>

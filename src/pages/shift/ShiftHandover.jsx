@@ -246,7 +246,7 @@ export default function ShiftHandover() {
           <h3 className="font-bold text-amber-900 text-sm">Open actions from earlier shifts ({openActions.length})</h3>
           {openActions.map(a => (
             <div key={a.id} className="border-t pt-2 space-y-1">
-              <p className="text-sm">{a.action} <span className="text-xs text-gray-500">· since {new Date(a.created_at).toLocaleDateString()}</span></p>
+              <p className="text-sm">{a.action} <span className="text-xs text-gray-600">· since {new Date(a.created_at).toLocaleDateString()}</span></p>
               {canWrite && <div className="flex gap-2">
                 <input className="form-input flex-1" placeholder="How was it done?" aria-label={`Done comment for ${a.action}`} value={doneText[a.id] || ''}
                   onChange={e => setDoneText(p => ({ ...p, [a.id]: e.target.value }))} />

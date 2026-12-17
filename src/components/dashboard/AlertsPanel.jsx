@@ -47,9 +47,9 @@ export function AlertsPanel({ extra = [] }) {
                 <p className={`text-sm font-medium ${red ? 'text-red-800' : 'text-amber-900'}`}>{a.message}</p>
                 <p className="text-xs text-gray-600">{a.area}{a.owner ? ` · owner ${a.owner}` : ''}{a.due ? ` · due ${format(parseISO(a.due), 'd MMM')}` : ''}</p>
               </div>
-              {a.link && <Link to={a.link} className="text-xs font-semibold text-navy underline shrink-0 mt-0.5">Open</Link>}
+              {a.link && <Link to={a.link} className="inline-flex items-center justify-center min-h-[44px] min-w-[52px] -my-2 px-2 text-sm font-semibold text-navy underline shrink-0">Open</Link>}
               {!a.local && <button aria-label="Dismiss alert" title="Close with a reason" onClick={() => { setClosing(closing === a.key ? null : a.key); setReason('') }}
-                className="text-gray-500 hover:text-navy shrink-0"><X size={16} /></button>}
+                className="inline-flex items-center justify-center w-11 h-11 -my-2 -mr-2 ml-1 rounded-full text-gray-600 hover:text-navy hover:bg-white/60 shrink-0"><X size={18} /></button>}
             </div>
             {closing === a.key && (
               <div className="flex gap-2 mt-2">

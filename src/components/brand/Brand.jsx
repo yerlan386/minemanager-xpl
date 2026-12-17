@@ -8,7 +8,8 @@ export const TEAL = '#1FB5A0'
 export function BrandMark({ size = 40, tone = 'onLight', className = '', title = 'XPL MineManager' }) {
   const main = tone === 'onDark' ? '#FFFFFF' : tone === 'teal' ? TEAL : NAVY
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" fill="none" role="img" aria-label={title} className={className}>
+    <svg width={size} height={size} viewBox="0 0 100 100" fill="none" className={className}
+      {...(title ? { role: 'img', 'aria-label': title } : { 'aria-hidden': true, focusable: 'false' })}>
       <path d="M50 7 L87 28.5 L87 71.5 L50 93 L13 71.5 L13 28.5 Z" stroke={main} strokeWidth="7" strokeLinejoin="round" />
       <path d="M13 48 L13 71.5 L33 83" stroke={TEAL} strokeWidth="7" strokeLinejoin="round" strokeLinecap="round" />
       <rect x="29" y="62" width="6" height="16" rx="1.5" fill={TEAL} />
@@ -46,7 +47,9 @@ export function StatusBadge({ online }) {
       <BrandMark size={18} tone="onDark" title="" />
       <span className="hidden sm:inline font-display">MineManager</span>
       <span className={`hidden sm:inline w-1 h-1 rounded-full ${online ? 'bg-teal' : 'bg-alert'}`} />
-      <span className={`px-2 py-0.5 rounded-full text-[10px] tracking-wider font-bold ${online ? 'bg-teal text-navy' : 'bg-alert text-navy'}`}>
+      {/* Phones show a coloured dot only, so the header fits in every language */}
+      <span className={`sm:hidden w-2.5 h-2.5 rounded-full mr-0.5 ${online ? 'bg-teal' : 'bg-alert'}`} role="img" aria-label={online ? 'Online' : 'Offline'} title={online ? 'Online' : 'Offline'} />
+      <span className={`hidden sm:inline px-2 py-0.5 rounded-full text-xs tracking-wider font-bold ${online ? 'bg-teal text-navy' : 'bg-alert text-navy'}`}>
         {online ? 'ONLINE' : 'OFFLINE'}
       </span>
     </span>

@@ -4,18 +4,20 @@
 // Reworked 17 Dec 2026 (Earl: "add metrics or graphs to look more professional"):
 // period switch, running totals, per-section / per-machine breakdowns, month-by-month
 // finance graphs, and new HR, Gold room and Safety panels.
-import { useMemo } from 'react'
+import { Children, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { format, startOfMonth, subDays, subMonths, parseISO, differenceInCalendarDays } from 'date-fns'
-import { Mountain, Waves, Truck, Banknote, ChevronRight, Users, Lock, ShieldCheck } from 'lucide-react'
+import { Mountain, Waves, Truck, Banknote, ChevronRight, ChevronDown, Users, Lock, ShieldCheck } from 'lucide-react'
 import { useLang } from '../../i18n/LanguageContext'
+import { useAuth } from '../../context/AuthContext'
+import { stripKeys } from './HeadlineKpis'
 import { m3 } from '../../lib/ops'
 import { earthmovingKpis } from '../../pages/earthmoving/EarthmovingKpis'
 import { useClosedMonth } from '../../pages/finance/period'
 import { buildTree, cashFlow, monthsBetween, monthLabel } from '../../pages/finance/cashbook'
 import { contractorPivots, sumBy } from '../../pages/fleet/tracker'
 import { showDate } from '../../lib/dates'
-import { monthShort, CH, n0, iso, num, usd0, lastDays, daily, useDash, TrendBars, CumulativeArea, MonthBars, RankBars } from './charts'
+import { monthShort, dayShort, CH, n0, iso, num, usd0, lastDays, daily, useDash, TrendBars, CumulativeArea, MonthBars, RankBars } from './charts'
 
 export { lastDays }
 
@@ -77,16 +79,28 @@ export function financeMonths(tree, totals, ym, now = new Date()) {
 // ---------------------------------------------------------------------------
 // Building blocks
 // ---------------------------------------------------------------------------
-function Section({ icon: Icon, title, to, linkText, children, wide }) {
+// Phones: each panel starts folded, showing its title and one key figure (summary); tap to open.
+// Wider screens: always open.
+const wideScreen = () => typeof window === 'undefined' || !window.matchMedia || window.matchMedia('(min-width: 640px)').matches
+function Section({ icon: Icon, title, to, linkText, children, wide, summary }) {
+  const [open, setOpen] = useState(wideScreen)
   return (
-    <section className={`card space-y-4 min-w-0 ${wide ? 'xl:col-span-2' : ''}`} aria-label={title}>
-      <div className="flex items-center justify-between gap-2 border-b border-gray-100 pb-2 -mx-4 px-4">
-        <h2 className="font-bold text-navy font-display flex items-center gap-2 min-w-0">
-          <span className="grid place-items-center w-7 h-7 rounded-lg bg-navy text-teal shrink-0"><Icon size={16} /></span>
-          <span className="min-w-0">{title}</span></h2>
-        {to && <Link to={to} className="text-sm font-semibold text-navy hover:underline flex items-center shrink-0">{linkText}<ChevronRight size={16} /></Link>}
+    <section className={`card space-y-4 min-w-0 ${wide ? 'xl:col-span-2' : ''} ${open ? '' : 'pb-2'}`} aria-label={title}>
+      <div className={`flex items-center justify-between gap-2 -mx-4 px-4 ${open ? 'border-b border-gray-100 pb-2' : ''}`}>
+        <h2 className="font-bold text-navy font-display min-w-0 flex-1">
+          <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
+            className="flex items-center gap-2 min-w-0 w-full text-left min-h-[44px] sm:min-h-0 sm:cursor-default" tabIndex={wideScreen() ? -1 : 0}>
+            <span className="grid place-items-center w-7 h-7 rounded-lg bg-navy text-teal shrink-0"><Icon size={16} /></span>
+            <span className="min-w-0">
+              <span className="block">{title}</span>
+              {!open && summary && <span className="block text-sm font-sans font-semibold text-gray-700">{summary}</span>}
+            </span>
+            <ChevronDown size={18} aria-hidden="true" className={`sm:hidden ml-auto shrink-0 text-gray-600 transition-transform ${open ? 'rotate-180' : ''}`} />
+          </button>
+        </h2>
+        {to && <Link to={to} className="text-sm font-semibold text-navy hover:underline flex items-center shrink-0 min-h-[44px] sm:min-h-0">{linkText}<ChevronRight size={16} /></Link>}
       </div>
-      {children}
+      {open && children}
     </section>
   )
 }
@@ -95,7 +109,7 @@ function Tile({ label, value, sub, tone, notLogged }) {
   if (notLogged) {
     return (
       <div className="rounded-xl bg-amber-50 border-l-4 border-l-alert px-3 py-2 min-w-0">
-        <p className="text-[11px] font-semibold text-gray-600 uppercase tracking-wide leading-tight">{label}</p>
+        <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide leading-tight">{label}</p>
         <p className="text-base font-bold text-amber-900 mt-0.5 leading-tight">Not logged yet today</p>
         <p className="text-xs text-gray-700 leading-snug">{notLogged}</p>
       </div>
@@ -104,7 +118,7 @@ function Tile({ label, value, sub, tone, notLogged }) {
   const edge = { red: 'border-l-red-500', amber: 'border-l-alert', teal: 'border-l-teal' }[tone] || 'border-l-navy/20'
   return (
     <div className={`rounded-xl bg-slate border-l-4 ${edge} px-3 py-2 min-w-0`}>
-      <p className="text-[11px] font-semibold text-gray-600 uppercase tracking-wide leading-tight">{label}</p>
+      <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide leading-tight">{label}</p>
       <p className="text-lg 2xl:text-xl font-bold text-navy mt-0.5 break-words leading-tight">{value}</p>
       {sub && <p className="text-xs text-gray-600 leading-snug">{sub}</p>}
     </div>
@@ -118,8 +132,19 @@ function Facts({ items }) {
   return <p className="text-xs text-gray-600 flex flex-wrap gap-x-3 gap-y-0.5 border-t border-gray-100 pt-2">{list.map(t => <span key={t}>{t}</span>)}</p>
 }
 
+/** A panel whose area has no entries at all: one line and the button to start, instead of zeros and empty graphs. */
+function EmptyPanel({ text, to, action }) {
+  return (
+    <div className="rounded-xl bg-slate px-4 py-6 text-center space-y-3">
+      <p className="text-sm text-gray-700">{text}</p>
+      {to && <Link to={to} className="btn-primary text-sm">{action}</Link>}
+    </div>
+  )
+}
+
 const lastSeen = last => (last ? `Last entry ${showDate(last.date)}` : 'No entries yet')
-const Tiles = ({ children }) => <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">{children}</div>
+const COLS = { 1: 'sm:grid-cols-1', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3', 4: 'sm:grid-cols-4' }
+const Tiles = ({ children }) => <div className={`grid grid-cols-2 ${COLS[Children.toArray(children).filter(Boolean).length] || 'sm:grid-cols-4'} gap-2`}>{children}</div>
 const Two = ({ children }) => <div className="grid gap-4 md:grid-cols-2">{children}</div>
 const perDay = r => `per day, last ${r} days`
 
@@ -133,7 +158,13 @@ function rankBy(rows, field, value, top = 6) {
 // ---------------------------------------------------------------------------
 // Sections
 // ---------------------------------------------------------------------------
+/** True when the headline strip at the top already shows this figure (then the panel leaves it out). */
+function useInStrip() {
+  const { user } = useAuth()
+  return useMemo(() => { const s = stripKeys(user); return k => s.has(k) }, [user])
+}
 export function EarthmovingSection({ range = 30 }) {
+  const inStrip = useInStrip()
   const list = useDash('earthmoving_entries', { order: 'date', select: 'date,section,stripping_m3,gravel_m3' })
   const k = useMemo(() => earthmovingKpis(list.rows || []), [list.rows])
   const days = useMemo(() => lastDays(range), [range])
@@ -141,11 +172,16 @@ export function EarthmovingSection({ range = 30 }) {
   const bySection = useMemo(() => rankBy((list.rows || []).filter(r => r.date >= days[0]), 'section', r => n0(r.stripping_m3) + n0(r.gravel_m3)), [list.rows, days])
   if (list.rows === null || list.err) return null
   const split = s => `Topsoil ${m3(s.topsoil)} · Gravel ${m3(s.gravel)}`
+  if (!list.rows.length) {
+    return <Section icon={Mountain} title="Earthmoving: topsoil and gravel" to="/earthmoving" linkText="Earthmoving" summary="Nothing logged yet">
+      <EmptyPanel text="No earthmoving logged yet. Figures and graphs appear here after the first entry." to="/earthmoving?new=1" action="Log earthmoving" /></Section>
+  }
   return (
-    <Section icon={Mountain} title="Stripping and earthmoving" to="/earthmoving" linkText="Earthmoving">
+    <Section icon={Mountain} title="Earthmoving: topsoil and gravel" to="/earthmoving" linkText="Earthmoving"
+      summary={k.loggedToday ? `Today ${m3(k.today.total)}` : 'Not logged yet today'}>
       <Tiles>
         <Tile label="Today" value={m3(k.today.total)} sub={split(k.today)} tone="teal" notLogged={k.loggedToday ? null : lastSeen(k.last)} />
-        <Tile label="This week" value={m3(k.week.total)} sub={split(k.week)} />
+        {!inStrip('moved') && <Tile label="This week" value={m3(k.week.total)} sub={split(k.week)} />}
         <Tile label="This month" value={m3(k.month.total)} sub={split(k.month)} />
         <Tile label="Since start" value={m3(k.all.total)} sub={k.first ? `from ${showDate(k.first, { weekday: false })}` : 'No entries yet'} />
       </Tiles>
@@ -157,7 +193,7 @@ export function EarthmovingSection({ range = 30 }) {
       </Two>
       <Facts items={[
         k.last ? `Last entry ${showDate(k.last.date)} · ${k.last.section}` : 'No entries yet',
-        k.ratio !== null && `Strip ratio this month: ${k.ratio.toFixed(2)}`,
+        k.ratio !== null && `Strip ratio · this month: ${k.ratio.toFixed(2)}`,
         k.month.days > 0 && `Average per working day: ${m3(k.perWorkDay)}`,
       ]} />
     </Section>
@@ -165,17 +201,23 @@ export function EarthmovingSection({ range = 30 }) {
 }
 
 export function WashingSection({ range = 30 }) {
+  const inStrip = useInStrip()
   const list = useDash('washing_entries', { order: 'date', select: 'date,plant_hours,washed_m3' })
   const k = useMemo(() => washingKpis(list.rows || []), [list.rows])
   const data = useMemo(() => daily(list.rows, ['washed_m3', 'plant_hours'], lastDays(range)), [list.rows, range])
   if (list.rows === null || list.err) return null
   const rate = s => (s.rate === null ? '—' : `${num(s.rate)} m³/h`)
   const sub = s => `Plant ${num(s.hours)} h · ${rate(s)}`
+  if (!list.rows.length) {
+    return <Section icon={Waves} title="Washing" to="/washing" linkText="Washing log" summary="Nothing logged yet">
+      <EmptyPanel text="No washing logged yet. Figures and graphs appear here after the first entry." to="/washing?new=1" action="Log washing" /></Section>
+  }
   return (
-    <Section icon={Waves} title="Washing" to="/washing" linkText="Washing log">
+    <Section icon={Waves} title="Washing" to="/washing" linkText="Washing log"
+      summary={k.loggedToday ? `Washed today ${m3(k.today.washed)}` : 'Not logged yet today'}>
       <Tiles>
         <Tile label="Washed today" value={m3(k.today.washed)} sub={sub(k.today)} tone="teal" notLogged={k.loggedToday ? null : lastSeen(k.last)} />
-        <Tile label="Last 7 days" value={m3(k.week.washed)} sub={sub(k.week)} />
+        {!inStrip('washed') && <Tile label="Last 7 days" value={m3(k.week.washed)} sub={sub(k.week)} />}
         <Tile label="This month" value={m3(k.month.washed)} sub={sub(k.month)} />
         <Tile label="Washing rate this month" value={rate(k.month)} sub={`${k.month.days} days the plant ran`} />
       </Tiles>
@@ -194,6 +236,7 @@ export function WashingSection({ range = 30 }) {
 }
 
 export function FleetSection({ money, range = 30 }) {
+  const inStrip = useInStrip()
   const eq = useDash('equipment', { order: 'id', ascending: true })
   const logs = useDash('equipment_daily_log', { order: 'date' })
   const fuel = useDash('fuel_log', { order: 'date' })
@@ -209,13 +252,18 @@ export function FleetSection({ money, range = 30 }) {
   const byMachine = useMemo(() => rankBy((logs.rows || []).filter(l => l.date >= days[0]), 'equipment_id', 'hours_worked'), [logs.rows, days])
   const fuelBy = useMemo(() => rankBy((fuel.rows || []).filter(l => l.date >= days[0]), 'equipment_id', 'litres'), [fuel.rows, days])
   if (loading || eq.err) return null
+  if (!eq.rows.length || !logs.rows.length) {
+    return <Section icon={Truck} title="Yellow fleet" to="/fleet" linkText="Yellow fleet" summary="Nothing logged yet">
+      <EmptyPanel text={eq.rows.length ? 'No machine hours logged yet. Figures and graphs appear here after the first day is logged.' : 'No machines in the register yet.'}
+        to={eq.rows.length ? '/fleet/hours?new=1' : '/fleet'} action={eq.rows.length ? 'Log machine hours' : 'Add machines'} /></Section>
+  }
   return (
-    <Section icon={Truck} title="Yellow fleet" to="/fleet" linkText="Yellow fleet">
+    <Section icon={Truck} title="Yellow fleet" to="/fleet" linkText="Yellow fleet"
+      summary={k.down.length ? `Down now: ${k.down.map(m => m.id).join(', ')}` : `Hours this month ${num(k.monthHours)} h`}>
       <Tiles>
-
-          <Tile label="Machines available" value={k.availability === null ? '—' : `${k.availability}%`}
+          {!inStrip('avail') && <Tile label="Machines available" value={k.availability === null ? '—' : `${k.availability}%`}
             sub={k.down.length ? `Down now: ${k.down.map(m => m.id).join(', ')}` : `${k.working} working of ${k.onSite} on site`}
-            tone={k.down.length ? 'red' : 'teal'} />
+            tone={k.down.length ? 'red' : 'teal'} />}
           <Tile label="Hours this month" value={`${num(k.monthHours)} h`} sub={`Last 7 days ${num(k.weekHours)} h · downtime ${num(k.monthDowntime)} h`} />
           <Tile label="Fuel this month" value={`${num(k.monthLitres, 0)} L`}
             sub={[k.litresPerHour !== null ? `${num(k.litresPerHour)} L per machine hour` : null, money && k.monthFuelCost ? usd0(k.monthFuelCost) : null].filter(Boolean).join(' · ') || null} />
@@ -259,7 +307,7 @@ export function FinanceSection() {
   let spendYm = cur, items = top(cur)
   if (!items.length && closed) { spendYm = ym; items = top(ym) }
   return (
-    <Section icon={Banknote} title={`Finance · ${monthLabel(cur)} so far`} to="/finance" linkText="Finance">
+    <Section icon={Banknote} title={`Finance · ${monthLabel(cur)} so far`} to="/finance" linkText="Finance" summary={`Spent ${usd0(now.disposal)}`}>
       <Tiles>
         <Tile label="Cash on hand" value={usd0(cash.closing)} sub="Today, from the cash book" tone="teal" />
         <Tile label="Bank balance" value={usd0(bank.closing)} sub="Today, from the cash book" />
@@ -282,13 +330,14 @@ export function FinanceSection() {
 
 /** Attendance per day: present and absent people, plus the rate. */
 export function attendanceDaily(rows, days) {
-  const by = Object.fromEntries(days.map(d => [d, { date: d, d: `${d.slice(8)}.${d.slice(5, 7)}`, present: 0, absent: 0 }]))
+  const by = Object.fromEntries(days.map(d => [d, { date: d, d: dayShort(d), present: 0, absent: 0 }]))
   for (const r of rows || []) { const b = by[r.date]; if (!b) continue; if (r.status === 'Absent') b.absent += 1; else b.present += 1 }
   return days.map(d => by[d])
 }
 const rateOf = rows => { const p = rows.filter(r => r.status !== 'Absent').length; return rows.length ? (p / rows.length) * 100 : null }
 
 export function HrSection({ range = 30 }) {
+  const inStrip = useInStrip()
   const emps = useDash('employees', { order: 'name', ascending: true, select: 'id,name,status,crew' })
   const att = useDash('attendance', { order: 'date', select: 'date,employee_id,status,hours,overtime_hours' })
   const calc = useMemo(() => {
@@ -314,14 +363,19 @@ export function HrSection({ range = 30 }) {
   const names = Object.fromEntries(emps.rows.map(e => [e.id, e.name]))
   const presentToday = calc.today.filter(r => r.status !== 'Absent').length
   const monthName = calc.lastYm ? monthLabel(calc.lastYm) : ''
+  if (!att.rows.length) {
+    return <Section icon={Users} title="People and attendance" to="/hr" linkText="HR" summary={`Active staff ${active.length}`}>
+      <EmptyPanel text="No attendance recorded yet. Figures and graphs appear here after the first day is marked." to="/hr/attendance" action="Open attendance" /></Section>
+  }
   return (
-    <Section icon={Users} title="People and attendance" to="/hr" linkText="HR">
+    <Section icon={Users} title="People and attendance" to="/hr" linkText="HR"
+      summary={calc.today.length ? `Present today ${presentToday} / ${calc.today.length}` : `Active staff ${active.length}`}>
       <Tiles>
         <Tile label="Active staff" value={num(active.length, 0)} sub={`${emps.rows.length} on the register`} tone="teal" />
         <Tile label="Present today" value={calc.today.length ? `${presentToday} / ${calc.today.length}` : '—'}
           sub={calc.today.length ? null : (calc.lastDate ? `Last attendance ${showDate(calc.lastDate)}` : 'No attendance yet')} />
-        <Tile label={monthName ? `Attendance rate · ${monthName}` : 'Attendance rate'} value={calc.rate === null ? '—' : `${Math.round(calc.rate)}%`}
-          sub={calc.prevRate !== null ? `Month before: ${Math.round(calc.prevRate)}%` : null} tone={calc.rate !== null && calc.rate < 85 ? 'amber' : undefined} />
+        {!inStrip('att') && <Tile label={monthName ? `Attendance rate · ${monthName}` : 'Attendance rate'} value={calc.rate === null ? '—' : `${Math.round(calc.rate)}%`}
+          sub={calc.prevRate !== null ? `Month before: ${Math.round(calc.prevRate)}%` : null} tone={calc.rate !== null && calc.rate < 85 ? 'amber' : undefined} />}
         <Tile label={monthName ? `Absent days · ${monthName}` : 'Absent days'} value={num(calc.month.filter(r => r.status === 'Absent').length, 0)}
           sub={calc.ot > 0 ? `Overtime ${num(calc.ot)} h` : null} />
       </Tiles>
@@ -337,6 +391,7 @@ export function HrSection({ range = 30 }) {
 }
 
 export function GoldSection() {
+  const inStrip = useInStrip()
   const { lang } = useLang()
   const cleanups = useDash('goldroom_cleanups', { order: 'date', select: 'date,expected_gold_g,cleaned_gold_g,status' })
   const pours = useDash('goldroom_pours', { order: 'date_of_pour', select: 'date_of_pour,bar_weight_g,loss_g,status' })
@@ -364,10 +419,10 @@ export function GoldSection() {
   if (loading || cleanups.err) return null
   const g = v => `${num(v, 2)} g`
   return (
-    <Section icon={Lock} title="Gold room" to="/goldroom" linkText="Gold Room">
+    <Section icon={Lock} title="Gold room" to="/goldroom" linkText="Gold Room" summary={`Gold in safe ${g(k.safeG)}`}>
       <Tiles>
-        <Tile label="Gold in safe" value={g(k.safeG)} sub={`Sealed items in safe: ${k.inSafe.length}`} tone="teal" />
-        <Tile label="Recovered this month" value={g(k.rec)} sub={k.exp > 0 ? `Expected ${g(k.exp)} · ${Math.round((k.rec / k.exp) * 100)}%` : `Clean-ups this month: ${k.cleanCount}`} />
+        {!inStrip('gold') && <Tile label="Gold in safe" value={g(k.safeG)} sub={`Sealed items in safe: ${k.inSafe.length}`} tone="teal" />}
+        {!inStrip('gold') && <Tile label="Recovered this month" value={g(k.rec)} sub={k.exp > 0 ? `Expected ${g(k.exp)} · ${Math.round((k.rec / k.exp) * 100)}%` : `Clean-ups this month: ${k.cleanCount}`} />}
         <Tile label="Poured this month" value={g(k.poured)} sub={`Gold bars poured: ${k.bars}`} />
         <Tile label="Sold this month" value={usd0(k.sold)} sub={k.soldG ? g(k.soldG) : null} />
       </Tiles>
@@ -378,6 +433,7 @@ export function GoldSection() {
 }
 
 export function SafetySection() {
+  const inStrip = useInStrip()
   const { lang } = useLang()
   const inc = useDash('incidents', { order: 'date', select: 'date,type,severity,status' })
   const si = useDash('si91_log', { order: 'date', select: 'date' })
@@ -399,9 +455,9 @@ export function SafetySection() {
   }, [inc.rows, si.rows, lang])
   if (!k || inc.err) return null
   return (
-    <Section icon={ShieldCheck} title="Safety" to="/compliance/hse" linkText="HSE">
+    <Section icon={ShieldCheck} title="Safety" to="/compliance/hse" linkText="HSE" summary={k.open ? `Open incidents ${k.open}` : 'No open incidents'}>
       <Tiles>
-        <Tile label="Days since last incident" value={k.since === null ? '—' : num(k.since, 0)} sub={k.last ? `Last incident ${showDate(k.last)}` : 'No incidents recorded'} tone="teal" />
+        {!inStrip('safety') && <Tile label="Days since last incident" value={k.since === null ? '—' : num(k.since, 0)} sub={k.last ? `Last incident ${showDate(k.last)}` : 'No incidents recorded'} tone="teal" />}
         <Tile label="Incidents this month" value={num(k.month, 0)} tone={k.month ? 'amber' : undefined} />
         <Tile label="Open incidents" value={num(k.open, 0)} tone={k.open ? 'red' : undefined} />
         <Tile label="SI 91 confirmed this month" value={`${k.siDays} / ${k.elapsed}`} sub="days confirmed" tone={k.siDays < k.elapsed ? 'amber' : undefined} />

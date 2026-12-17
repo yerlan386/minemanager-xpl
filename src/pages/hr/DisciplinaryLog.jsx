@@ -8,6 +8,7 @@ import { Badge } from '../../components/ui/Badge'
 import { Modal } from '../../components/ui/Modal'
 import { DISCIPLINARY_TYPES } from '../../data/constants'
 import { DateText } from '../../components/ui/DateText'
+import { showDate } from '../../lib/dates'
 
 const EMPTY = {
   employee_id: '', date: format(new Date(), 'yyyy-MM-dd'),
@@ -60,10 +61,10 @@ export default function DisciplinaryLog() {
                     <p className="font-semibold text-sm text-navy">{empName(r.employee_id)}</p>
                     <Badge color={typeColor[r.type] || 'gray'}>{r.type}</Badge>
                   </div>
-                  <p className="text-xs text-gray-500 mb-1"><DateText iso={r.date} /></p>
+                  <p className="text-xs text-gray-600 mb-1"><DateText iso={r.date} /></p>
                   <p className="text-sm text-gray-700">{r.description}</p>
                   {r.manager_name && (
-                    <p className="text-xs text-gray-400 mt-1.5">Sign-off: {r.manager_name} · {r.manager_date}</p>
+                    <p className="text-xs text-gray-600 mt-1.5">Sign-off: {r.manager_name} · {showDate(r.manager_date)}</p>
                   )}
                 </div>
               </div>
@@ -87,7 +88,7 @@ export default function DisciplinaryLog() {
             <Input label="Sign-off Date" type="date" value={form.manager_date} onChange={set('manager_date')} />
           </div>
           <div className="flex gap-3 pt-2">
-            <button onClick={() => setModal(false)} className="btn-outline flex-1">Cancel</button>
+            <button onClick={() => setModal(false)} className="btn-cancel">Cancel</button>
             <button onClick={handleSave} disabled={saving} className="btn-primary flex-1">{saving ? '…' : 'Save'}</button>
           </div>
         </div>

@@ -1,7 +1,9 @@
 // Yellow fleet hour log, laid out like the Daily Log sheet of the Njeni Equipment Tracker:
 // one row per machine per day - day hours, night hours, shifts (tippers), downtime, work done / area,
 // rates from the register and the equipment cost for the day.
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { FormActions } from '../../components/ui/FormActions'
 import { Link } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { useRows } from '../../hooks/useRows'
@@ -14,7 +16,7 @@ import { PeriodFilter } from '../../components/ui/PeriodFilter'
 import { SummaryCards } from '../../components/ui/SummaryCards'
 import { DateText } from '../../components/ui/DateText'
 import { defaultFrom, showDate } from '../../lib/dates'
-import { useFleetRole, ErrorBox, fmt, money, Table } from './common'
+import { useFleetRole, ErrorBox, fmt, money, Table, Parts } from './common'
 import { dayCost, dailyRows, contractorOf, sumBy } from './tracker'
 
 const blank = () => ({ date: today(), equipment_id: '', day: '', night: '', shifts: '', downtime: '', work_done: '', operator: '', notes: '' })
@@ -51,6 +53,11 @@ export function HourLog() {
   const [from, setFrom] = useState(defaultFrom()); const [to, setTo] = useState(today())
   const [mach, setMach] = useState(''); const [con, setCon] = useState('')
   const set = k => e => setF(p => ({ ...p, [k]: e.target.value }))
+  // "Log machine hours" on the Dashboard opens the form straight away (?new=1)
+  const [params, setParams] = useSearchParams()
+  useEffect(() => {
+    if (params.get('new') && canWrite) { setF(blank()); setErrs({}); setParams({}, { replace: true }) }
+  }, [params, canWrite, setParams])
 
   const machine = f && (eq.rows || []).find(m => m.id === f.equipment_id)
   const daily = useMemo(() => dailyRows(logs.rows || [], eq.rows || []), [logs.rows, eq.rows])
@@ -81,7 +88,7 @@ export function HourLog() {
     <div className="space-y-4">
       <SuccessBanner>{ok}</SuccessBanner>
       {logs.err && <LoadError message={logs.err} onRetry={logs.reload} />}
-      {canWrite && !f && <button onClick={() => { setF(blank()); setErrs({}) }} className="btn-primary gap-1.5"><Plus size={16} /> Log hours</button>}
+      {canWrite && !f && <button onClick={() => { setF(blank()); setErrs({}) }} className="btn-primary gap-1.5 w-full sm:w-auto"><Plus size={18} /> Log hours</button>}
       {f && (
         <div className="card space-y-3">
           <h3 className="font-bold text-navy">Hour log: one row per machine per day</h3>
@@ -108,7 +115,7 @@ export function HourLog() {
           </div>
           {errs.duplicate && <p className="text-sm text-red-700">{f.equipment_id} already has {errs.duplicate.toLowerCase()} hours on {f.date}. <Link className="underline font-semibold" to={`/fleet/machine/${f.equipment_id}`}>Open the machine</Link></p>}
           <ErrorBox>{err}</ErrorBox>
-          <div className="flex gap-2"><button onClick={save} className="btn-primary flex-1">Save hours</button><button onClick={() => setF(null)} className="btn-outline">Cancel</button></div>
+          <FormActions onSave={save} saveLabel="Save hours" onCancel={() => setF(null)} />
         </div>
       )}
       {!f && <ErrorBox>{err}</ErrorBox>}
@@ -125,7 +132,11 @@ export function HourLog() {
         { label: 'Hire cost', value: money(sumBy(shown, 'cost')), sub: `${new Set(shown.map(r => r.date)).size} days · ${new Set(shown.map(r => r.equipment_id)).size} machines` },
       ]} />
       {shown.length === 0 ? <EmptyState title={logs.rows.length ? 'No hours in these dates' : 'No hours logged yet'} description="Fill one row per machine every evening. The cost for the day works itself out." /> : (
-        <Table exportName="hour-log" head={['Date', 'Equipment ID', 'Type', 'Contractor / owner', { l: 'Day hours', r: 1 }, { l: 'Night hours', r: 1 }, { l: 'Shifts', r: 1 }, { l: 'Downtime h', r: 1 },
+        <Table rows={shown} cardFoot={`Total: ${fmt(sumBy(shown, 'day') + sumBy(shown, 'night'))} h · ${fmt(sumBy(shown, 'shifts'))} shifts · ${money(sumBy(shown, 'cost'))}`}
+          cards={r => ({ title: <><DateText iso={r.date} /> · {r.equipment_id}</>, sub: <Parts items={[r.type, r.contractor]} />,
+            value: r.ownership === 'Owned' ? 'Owned' : money(r.cost),
+            lines: [['Hours', r.day || r.night ? `${fmt(r.day + r.night)} h` : null], ['Shifts', r.shifts ? fmt(r.shifts) : null], ['Downtime', r.downtime ? `${fmt(r.downtime)} h` : null], ['Work done', r.work.join('; ')], ['Notes', r.notes.join('; ')]] })}
+          exportName="hour-log" head={['Date', 'Equipment ID', 'Type', 'Contractor / owner', { l: 'Day hours', r: 1 }, { l: 'Night hours', r: 1 }, { l: 'Shifts', r: 1 }, { l: 'Downtime h', r: 1 },
           'Work done / area', { l: 'Day rate', r: 1 }, { l: 'Night rate', r: 1 }, { l: 'Shift rate', r: 1 }, { l: 'Cost for the day', r: 1 }, 'Notes']}
           foot={<tfoot><tr className="border-t font-semibold bg-slate"><td className="p-2" colSpan={4}>TOTALS</td>
             <td className="p-2 text-right">{fmt(sumBy(shown, 'day'))}</td><td className="p-2 text-right">{fmt(sumBy(shown, 'night'))}</td>
@@ -139,7 +150,7 @@ export function HourLog() {
               <td className="p-2 text-right">{r.shifts ? fmt(r.shifts) : ''}</td><td className="p-2 text-right">{r.downtime ? fmt(r.downtime) : ''}</td>
               <td className="p-2 text-xs min-w-[10rem]">{r.work.join('; ') || '—'}</td>
               <td className="p-2 text-right">{rate(r, r.day_rate)}</td><td className="p-2 text-right">{rate(r, r.night_rate)}</td><td className="p-2 text-right">{rate(r, r.shift_rate)}</td>
-              <td className="p-2 text-right font-semibold">{r.ownership === 'Owned' ? <span className="text-gray-500 font-normal" data-sort="0">Owned</span> : money(r.cost)}</td><td className="p-2 text-xs">{r.notes.join('; ') || ''}</td>
+              <td className="p-2 text-right font-semibold">{r.ownership === 'Owned' ? <span className="text-gray-600 font-normal" data-sort="0">Owned</span> : money(r.cost)}</td><td className="p-2 text-xs">{r.notes.join('; ') || ''}</td>
             </tr>),
             list.length > 1 && <tr key={`${date}-sub`} data-group="1" className="border-t bg-slate/60 text-xs font-semibold text-gray-700">
               <td className="p-2" colSpan={4}><span>Day total</span> · <DateText iso={date} /></td>

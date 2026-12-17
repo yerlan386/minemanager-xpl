@@ -107,7 +107,7 @@ export default function UserManagement() {
 
       {users === null ? <LoadingRecords /> : users.length === 0 && !loadErr ? (
         <div className="card text-center py-10">
-          <Shield size={32} className="text-gray-400 mx-auto mb-3" />
+          <Shield size={32} className="text-gray-500 mx-auto mb-3" />
           <p className="text-gray-700 font-semibold">No user accounts yet</p>
           <p className="text-xs text-gray-600 mt-1 mb-4">Add a user so they can sign in.</p>
           <button onClick={() => setForm({ ...EMPTY })} className="btn-primary text-sm">Add user</button>
@@ -121,9 +121,9 @@ export default function UserManagement() {
                   {(u.name || '?').charAt(0).toUpperCase()}
                 </div>
                 <div className="min-w-0">
-                  <p className="font-bold text-navy text-sm truncate">{u.name}{u.id === me.id && <span className="text-gray-500 font-normal"> (you)</span>}</p>
+                  <p className="font-bold text-navy text-sm truncate">{u.name}{u.id === me.id && <span className="text-gray-600 font-normal"> (you)</span>}</p>
                   <p className="text-xs text-gray-600 truncate">{u.email}</p>
-                  <p className="text-[11px] text-gray-500">
+                  <p className="text-xs text-gray-600">
                     {u.employee_id && staffName(u.employee_id) ? `Staff: ${staffName(u.employee_id)} · ` : ''}
                     {u.last_sign_in_at ? `Last sign-in ${format(parseISO(u.last_sign_in_at), 'd MMM yyyy HH:mm')}` : 'Never signed in'}
                   </p>
@@ -173,7 +173,7 @@ export default function UserManagement() {
             )}
             {errors.form && <p role="alert" className="text-sm text-red-700 bg-red-50 rounded-xl px-3 py-2">{errors.form}</p>}
             <div className="flex gap-3 pt-2">
-              <button onClick={() => setForm(null)} className="btn-outline flex-1">Cancel</button>
+              <button onClick={() => setForm(null)} className="btn-cancel">Cancel</button>
               <button onClick={save} disabled={saving} className="btn-primary flex-1">{saving ? 'Saving…' : form.id ? 'Save' : 'Add user'}</button>
             </div>
           </div>
@@ -186,7 +186,7 @@ export default function UserManagement() {
             <p className="text-sm text-gray-700">For <strong>{pwFor.name}</strong> ({pwFor.email}). Their other sessions are signed out. Tell them the password in person; they should change it after signing in.</p>
             <Input label="Temporary password" type="text" value={tempPw} onChange={e => setTempPw(e.target.value)} error={errors.pw} autoComplete="off" />
             <div className="flex gap-3 pt-2">
-              <button onClick={() => setPwFor(null)} className="btn-outline flex-1">Cancel</button>
+              <button onClick={() => setPwFor(null)} className="btn-cancel">Cancel</button>
               <button onClick={setPassword} disabled={saving} className="btn-primary flex-1">{saving ? 'Saving…' : 'Set password'}</button>
             </div>
           </div>

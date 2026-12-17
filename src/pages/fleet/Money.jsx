@@ -79,13 +79,16 @@ export function Payments() {
           <div className="bg-slate rounded-xl p-3 text-sm" aria-live="polite"><p className="text-gray-600">Balance on invoice</p>
             <p className="text-lg font-bold text-navy">{money(Number(f.amount_invoiced || 0) - Number(f.amount_paid || 0))}</p></div>
           <ErrorBox>{err}</ErrorBox>
-          <div className="flex gap-2"><button onClick={save} className="btn-primary flex-1">Save</button><button onClick={() => setF(null)} className="btn-outline">Cancel</button></div>
+          <div className="flex gap-2"><button onClick={save} className="btn-primary flex-1">Save</button><button onClick={() => setF(null)} className="btn-cancel">Cancel</button></div>
         </div>}
         {!f && <ErrorBox>{err}</ErrorBox>}
         <div className="card grid grid-cols-2 sm:grid-cols-4 gap-3"><div><label htmlFor="pay-who" className="form-label">Contractor</label>
           <select id="pay-who" className="form-select" value={who} onChange={e => setWho(e.target.value)}><option value="">All</option>{names.map(x => <option key={x}>{x}</option>)}</select></div></div>
         {shown.length === 0 ? <EmptyState title="No invoices or payments yet" /> : (
-          <Table exportName="contractor-payments" head={['Date', 'Contractor / provider', 'Invoice no.', 'Period covered', 'Used for', { l: 'Invoiced', r: 1 }, { l: 'Paid', r: 1 }, { l: 'Balance on invoice', r: 1 }, 'How paid', 'Notes']}
+          <Table rows={shown} cardFoot={`Invoiced ${money(sumBy(shown, 'amount_invoiced'))} · paid ${money(sumBy(shown, 'amount_paid'))}`}
+            cards={p => ({ title: p.contractor, sub: <><DateText iso={p.date} />{p.invoice_no ? ` · ${p.invoice_no}` : ''}</>, value: money(p.amount_paid),
+              lines: [['Invoiced', money(p.amount_invoiced)], ['Balance', money(Number(p.amount_invoiced || 0) - Number(p.amount_paid || 0))], ['Period', p.period_covered], ['Used for', p.description], ['How paid', p.method], ['Notes', p.notes]] })}
+            exportName="contractor-payments" head={['Date', 'Contractor / provider', 'Invoice no.', 'Period covered', 'Used for', { l: 'Invoiced', r: 1 }, { l: 'Paid', r: 1 }, { l: 'Balance on invoice', r: 1 }, 'How paid', 'Notes']}
             foot={<tfoot><tr className="border-t font-semibold bg-slate"><td className="p-2" colSpan={5}>TOTALS</td>
               <td className="p-2 text-right">{money(sumBy(shown, 'amount_invoiced'))}</td><td className="p-2 text-right">{money(sumBy(shown, 'amount_paid'))}</td>
               <td className="p-2 text-right">{money(sumBy(shown, 'amount_invoiced') - sumBy(shown, 'amount_paid'))}</td><td colSpan={2} /></tr></tfoot>}>

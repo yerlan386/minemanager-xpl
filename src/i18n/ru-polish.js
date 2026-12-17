@@ -1,0 +1,57 @@
+// Russian text for the Dec 2026 UX/UI fixes: phone cards, shared tabs and forms, month picker,
+// roster code picker, dashboard empty states and section summaries.
+export const polishExact = {
+  'Strip ratio · these dates': 'Коэф. вскрыши · эти даты', 'Strip ratio · this month': 'Коэф. вскрыши · этот месяц',
+  'More figures': 'Больше цифр', 'Fewer figures': 'Меньше цифр', 'This month': 'Этот месяц', 'Quick months': 'Быстрый выбор месяца',
+  'Clear this day': 'Очистить этот день', 'Unknown code': 'Неизвестный код',
+  'Tap a day to pick its code. With a mouse, each click moves to the next code.': 'Нажмите на день, чтобы выбрать код. Мышью каждый щелчок переключает на следующий код.',
+  Paste: 'Вставить', 'Hide done': 'Скрыть выполненные', 'No milestones yet': 'Вех пока нет', 'add one': 'добавьте',
+  'No milestones yet – add one': 'Вех пока нет – добавьте', late: 'просрочено',
+  'Log machine hours': 'Внести моточасы', 'Add cash book line': 'Строка в кассовую книгу', 'New clean-up': 'Новая съёмка',
+  'Report incident': 'Сообщить об инциденте', 'Nothing logged yet': 'Пока ничего не внесено', 'Add machines': 'Добавить технику',
+  'Open attendance': 'Открыть табель', 'No earthmoving logged yet': 'Земляные работы ещё не внесены',
+  'No washing logged yet': 'Промывка ещё не внесена', 'Pick other dates above, or log a new entry.': 'Выберите другие даты выше или внесите новую запись.',
+  'No entries in these dates': 'Нет записей за эти даты', 'No open incidents': 'Открытых инцидентов нет',
+  'Earthmoving: topsoil and gravel': 'Земляные работы: вскрыша и песок', 'Toolbox talks': 'Инструктажи', 'First aid': 'Первая помощь',
+  Regulatory: 'Разрешения', Rate: 'Ставка', 'Make / model': 'Марка / модель', Online: 'В сети', Offline: 'Нет связи',
+  Cancel: 'Отмена', 'Save hours': 'Сохранить часы', 'Saving…': 'Сохранение…', 'Save entry': 'Сохранить запись',
+  'Save and add next': 'Сохранить и добавить ещё', hour: 'час', shift: 'смена', 'Show tasks for': 'Показать задачи для',
+  'Roster month': 'Месяц графика', 'Add a person to this month': 'Добавить человека в этот месяц', Month: 'Месяц', Year: 'Год',
+  'New earthmoving entry': 'Новая запись земляных работ', 'Log earthmoving': 'Внести земляные работы', 'Log washing': 'Внести промывку',
+  'Nothing logged in these dates yet.': 'За эти даты пока ничего не внесено.',
+  'Manager · Finance · Goldroom only. Nothing here can be deleted.': 'Только Менеджер · Финансы · Золотая комната. Здесь ничего нельзя удалить.',
+}
+export const polishTemplates = [
+  ['Last closed: {}', 'Последний закрытый: {}'],
+  ['{}% complete', 'Выполнено {}%'],
+  ['About {}', 'О разделе «{}»'],
+  ['Today {}', 'Сегодня {}'],
+  ['Washed today {}', 'Промыто сегодня {}'],
+  ['Down now: {}', 'Сейчас в простое: {}'],
+  ['Hours this month {} h', 'Часы за месяц {} ч'],
+  ['Spent {}', 'Израсходовано {}'],
+  ['Present today {} / {}', 'Сегодня на месте {} / {}'],
+  ['Active staff {}', 'Работников {}'],
+  ['Gold in safe {}', 'Золото в сейфе {}'],
+  ['Open incidents {}', 'Открытых инцидентов {}'],
+  ['Total: {} h · {} shifts · {}', 'Итого: {} ч · смен {} · {}'],
+  ['Invoiced {} · paid {}', 'Выставлено {} · оплачено {}'],
+  ['Service: {}', 'ТО: {}'],
+  ['Clean-up {}', 'Съёмка {}'],
+  ['Sale {}', 'Продажа {}'],
+]
+Object.assign(polishExact, {
+  'Start – stop': 'Пуск – стоп', Bank: 'Банк',
+  'No earthmoving logged yet. Figures and graphs appear here after the first entry.': 'Земляные работы ещё не внесены. Цифры и графики появятся здесь после первой записи.',
+  'No washing logged yet. Figures and graphs appear here after the first entry.': 'Промывка ещё не внесена. Цифры и графики появятся здесь после первой записи.',
+  'No machine hours logged yet. Figures and graphs appear here after the first day is logged.': 'Моточасы ещё не внесены. Цифры и графики появятся здесь после первого дня.',
+  'No machines in the register yet.': 'В реестре пока нет техники.',
+  'No attendance recorded yet. Figures and graphs appear here after the first day is marked.': 'Табель ещё не заполнен. Цифры и графики появятся здесь после первого отмеченного дня.',
+  'Log the first entry: pick the block and type the topsoil and gravel moved. The figures and charts appear here once there are entries.': 'Внесите первую запись: выберите блок и укажите объём вскрыши и песков. Цифры и графики появятся здесь, когда будут записи.',
+  'Log the first entry: how long the plant ran and how much gravel was washed. Totals and the list appear here once there are entries.': 'Внесите первую запись: сколько работала установка и сколько песков промыто. Итоги и список появятся здесь, когда будут записи.',
+  'Moved · last 7 days': 'Перемещено · 7 дней', 'Washed · last 7 days': 'Промыто · 7 дней', 'Machine hours · last 7 days': 'Моточасы · 7 дней',
+  'Fleet availability': 'Готовность техники', 'Open the Cash book': 'Открыть кассовую книгу',
+})
+polishTemplates.push(['Strip ratio · this month: {}', 'Коэф. вскрыши · этот месяц: {}'], ['Strip ratio · these dates: {}', 'Коэф. вскрыши · эти даты: {}'])
+Object.assign(polishExact, { Loader: 'Погрузчик' })
+Object.assign(polishExact, { lines: 'строк' })

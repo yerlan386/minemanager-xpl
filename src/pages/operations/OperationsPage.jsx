@@ -23,7 +23,7 @@ function OpsNav() {
         return (
           <Link key={t.to} to={t.to}
             className={`flex-1 py-2 text-sm font-semibold rounded-xl text-center transition-colors ${
-              active ? 'bg-white text-navy shadow-sm' : 'text-gray-500'
+              active ? 'bg-white text-navy shadow-sm' : 'text-gray-600'
             }`}>{t.label}</Link>
         )
       })}
@@ -42,7 +42,7 @@ function FleetRedirect() {
 export default function OperationsPage() {
   const { user } = useAuth()
   if (!can(user, 'operations') && !can(user, 'procurement_request')) {
-    return <div className="text-center py-16 text-gray-500">Access restricted.</div>
+    return <div className="text-center py-16 text-gray-600">Access restricted.</div>
   }
   return (
     <div className="space-y-4">

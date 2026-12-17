@@ -92,7 +92,7 @@ export default function Camp() {
         {rooms.rows.length === 0 ? <EmptyState title="No camp rooms yet" description="Add each room with its number of beds, then allocate beds to people." /> : (
           <Table head={['Room', 'Beds', 'In it now', '']}>
             {rooms.rows.map(r => { const occ = current.filter(a => a.room_id === r.id); return <tr key={r.id} className="border-t">
-              <td className="p-2 font-semibold">{r.name}{!r.active && <span className="text-gray-500"> (closed)</span>}</td>
+              <td className="p-2 font-semibold">{r.name}{!r.active && <span className="text-gray-600"> (closed)</span>}</td>
               <td className="p-2">{occ.length} / {r.beds}</td>
               <td className="p-2">{occ.map(a => <span key={a.id} className="inline-flex items-center gap-1 mr-2">{a.employee_id ? empName(a.employee_id) : `${a.guest_name} (visitor)`}
                 {canEdit && <button className="text-xs text-teal-700 underline" onClick={() => run(() => opsUpdate('camp_allocations', { id: a.id }, { to_date: d }), 'Checked out today.', allocs)}>out</button>}</span>)}</td>

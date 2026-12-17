@@ -37,7 +37,7 @@ export function PhotoField({ label, folder, paths = [], onChange, disabled, erro
             <input type="file" accept="image/*" capture="environment" multiple className="sr-only" onChange={pick} disabled={busy} />
           </label>
         )}
-        {disabled && !paths.length && <p className="text-sm text-gray-500">No photo</p>}
+        {disabled && !paths.length && <p className="text-sm text-gray-600">No photo</p>}
       </div>
       {(error || upErr) && <p role="alert" className="text-sm font-medium text-red-700">{upErr || error}</p>}
     </div>

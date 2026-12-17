@@ -62,13 +62,13 @@ export default function Leave() {
             <td className="p-2 font-semibold">{name(l.employee_id)}</td><td className="p-2">{l.leave_type}</td>
             <td className="p-2 whitespace-nowrap">{l.start_date} to {l.end_date}</td><td className="p-2">{l.days_taken}</td>
             <td className="p-2">{l.reason}{l.reject_reason && <p className="text-xs text-red-700">{l.reject_reason}</p>}</td>
-            <td className="p-2"><Badge color={color(l.status)}>{l.status}</Badge>{l.approved_by && <p className="text-xs text-gray-500">{l.approved_by}</p>}</td>
+            <td className="p-2"><Badge color={color(l.status)}>{l.status}</Badge>{l.approved_by && <p className="text-xs text-gray-600">{l.approved_by}</p>}</td>
             <td className="p-2">
               {l.status === 'Requested' && isManager && <div className="flex flex-col gap-1 min-w-[9rem]">
                 <button className="btn-primary text-xs py-1" onClick={() => run(() => opsUpdate('leave_records', { id: l.id }, { status: 'Approved' }), 'Leave approved. The roster now shows it.')}>Approve</button>
                 <input className="form-input text-xs py-1" placeholder="Reason to reject" value={why[l.id] || ''} onChange={e => setWhy(w => ({ ...w, [l.id]: e.target.value }))} />
                 <button className="btn-outline text-xs py-1" onClick={() => run(() => opsUpdate('leave_records', { id: l.id }, { status: 'Rejected', reject_reason: why[l.id] || '' }), 'Leave rejected.')}>Reject</button></div>}
-              {l.status === 'Requested' && !isManager && <span className="text-xs text-gray-500">Waiting for the Manager</span>}
+              {l.status === 'Requested' && !isManager && <span className="text-xs text-gray-600">Waiting for the Manager</span>}
               {l.status === 'Approved' && canRecord && <button className="btn-outline text-xs py-1" onClick={() => run(() => opsUpdate('leave_records', { id: l.id }, { status: 'Cancelled' }), 'Leave cancelled. Future roster days cleared.')}>Cancel</button>}
             </td>
           </tr>)}

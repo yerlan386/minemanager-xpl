@@ -97,15 +97,15 @@ export default function Attendance() {
       <Table head={['Person', 'Roster', 'Status', 'Shift', 'In', 'Out', 'Hours', 'Reason / note', '']}>
         {rows.map(x => { const locked = x.a?.approved || !canEnter; const h = hoursOf(x.d); return (
           <tr key={x.e.id} className="border-t align-top">
-            <td className="p-2"><p className="font-semibold">{x.e.name}</p><p className="text-xs text-gray-500">{x.e.role}</p></td>
-            <td className="p-2">{x.r ? <span className={`px-1.5 py-0.5 rounded text-xs font-bold ${CODES[x.r.code]?.cls}`}>{x.r.code}</span> : <span className="text-xs text-gray-400">—</span>}</td>
+            <td className="p-2"><p className="font-semibold">{x.e.name}</p><p className="text-xs text-gray-600">{x.e.role}</p></td>
+            <td className="p-2">{x.r ? <span className={`px-1.5 py-0.5 rounded text-xs font-bold ${CODES[x.r.code]?.cls}`}>{x.r.code}</span> : <span className="text-xs text-gray-600">—</span>}</td>
             <td className="p-2"><select aria-label={`${x.e.name} status`} disabled={locked} className="form-select py-1 text-sm" value={x.d.status} onChange={ev => setD(x.e.id, 'status', ev.target.value, x.d)}>
               <option value="">—</option>{ATT_STATUSES.map(s => <option key={s}>{s}</option>)}</select></td>
             <td className="p-2"><select aria-label={`${x.e.name} shift`} disabled={locked} className="form-select py-1 text-sm" value={x.d.shift} onChange={ev => setD(x.e.id, 'shift', ev.target.value, x.d)}><option>Day</option><option>Night</option></select></td>
             <td className="p-2"><input aria-label={`${x.e.name} check-in`} type="time" disabled={locked || !['Present', 'Half day'].includes(x.d.status)} className="form-input py-1 text-sm w-28" value={x.d.check_in} onChange={ev => setD(x.e.id, 'check_in', ev.target.value, x.d)} /></td>
             <td className="p-2"><input aria-label={`${x.e.name} check-out`} type="time" disabled={locked || !['Present', 'Half day'].includes(x.d.status)} className="form-input py-1 text-sm w-28" value={x.d.check_out} onChange={ev => setD(x.e.id, 'check_out', ev.target.value, x.d)} /></td>
             <td className="p-2 text-right">{x.a ? <>{x.a.hours}{Number(x.a.overtime_hours) > 0 && <span className="text-xs text-blue-700"> +{x.a.overtime_hours} OT</span>}</> : h ?? ''}</td>
-            <td className="p-2">{x.d.status === 'Absent' ? <input aria-label={`${x.e.name} reason`} disabled={locked} className="form-input py-1 text-sm" placeholder="Reason" value={x.d.absent_reason} onChange={ev => setD(x.e.id, 'absent_reason', ev.target.value, x.d)} /> : <span className="text-xs text-gray-500">{x.a?.notes || ''}</span>}</td>
+            <td className="p-2">{x.d.status === 'Absent' ? <input aria-label={`${x.e.name} reason`} disabled={locked} className="form-input py-1 text-sm" placeholder="Reason" value={x.d.absent_reason} onChange={ev => setD(x.e.id, 'absent_reason', ev.target.value, x.d)} /> : <span className="text-xs text-gray-600">{x.a?.notes || ''}</span>}</td>
             <td className="p-2">{x.a?.approved ? <div><Badge color={statusColor(x.a.status)}>Approved</Badge>
               {canEnter && <button className="block text-xs underline text-navy mt-1" onClick={() => setCorr({ a: x.a, name: x.e.name, new_status: x.a.status, new_shift: x.a.shift, new_check_in: '', new_check_out: '', new_absent_reason: '', reason: '' })}>Request correction</button>}</div>
               : x.a ? <Badge color="amber">Not approved</Badge> : null}</td>
@@ -134,7 +134,7 @@ export default function Attendance() {
             <td className="p-2 text-xs">{c.requested_by}<br />{format(new Date(c.created_at), 'd MMM HH:mm')}</td>
             <td className="p-2">to {c.new_status}{c.new_check_in ? ` ${c.new_check_in.slice(0, 5)}–${(c.new_check_out || '').slice(0, 5)}` : ''}</td>
             <td className="p-2">{c.reason}</td>
-            <td className="p-2"><Badge color={{ Approved: 'green', Rejected: 'red' }[c.status] || 'amber'}>{c.status}</Badge>{c.decided_by && <p className="text-xs text-gray-500">{c.decided_by}</p>}</td>
+            <td className="p-2"><Badge color={{ Approved: 'green', Rejected: 'red' }[c.status] || 'amber'}>{c.status}</Badge>{c.decided_by && <p className="text-xs text-gray-600">{c.decided_by}</p>}</td>
             <td className="p-2">{c.status === 'Requested' && isFinance && !sameName(c.requested_by, name) && <div className="flex gap-1">
               <button className="btn-primary text-xs py-1" onClick={() => run(() => opsUpdate('attendance_changes', { id: c.id }, { status: 'Approved' }), 'Correction approved and applied.')}>Approve</button>
               <button className="btn-outline text-xs py-1" onClick={() => run(() => opsUpdate('attendance_changes', { id: c.id }, { status: 'Rejected' }), 'Correction rejected.')}>Reject</button></div>}</td>

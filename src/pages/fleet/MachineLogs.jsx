@@ -119,7 +119,7 @@ export function MachineLogs() {
           <PhotoField label="Meter photo" folder="meters" bucket="ops-photos" paths={f.meter_photo} onChange={p => setF(x => ({ ...x, meter_photo: p.slice(-1) }))} />
           {errs.duplicate && <p className="text-sm text-red-700">There is already a log for {f.equipment_id} on this date and shift. <Link className="underline font-semibold" to={`/fleet/machine/${f.equipment_id}`}>Open the machine</Link></p>}
           <ErrorBox>{err}</ErrorBox>
-          <div className="flex gap-2"><button onClick={save} className="btn-primary flex-1">Save log</button><button onClick={() => setOpen(false)} className="btn-outline">Cancel</button></div>
+          <div className="flex gap-2"><button onClick={save} className="btn-primary flex-1">Save log</button><button onClick={() => setOpen(false)} className="btn-cancel">Cancel</button></div>
         </div>
       )}
       <div className="card grid grid-cols-2 sm:grid-cols-4 gap-3 items-end">

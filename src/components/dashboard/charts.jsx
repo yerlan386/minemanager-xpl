@@ -64,7 +64,7 @@ export function lastDays(n, now = new Date()) {
 }
 /** One row per day with the given keys summed: [{ date, d: '08.12', ...keys }]. */
 export function daily(rows, keys, days, dateKey = 'date') {
-  const by = Object.fromEntries(days.map(d => [d, { date: d, d: `${d.slice(8)}.${d.slice(5, 7)}`, ...Object.fromEntries(keys.map(k => [k, 0])) }]))
+  const by = Object.fromEntries(days.map(d => [d, { date: d, d: dayShort(d), ...Object.fromEntries(keys.map(k => [k, 0])) }]))
   for (const r of rows || []) { const b = by[String(r[dateKey] || '').slice(0, 10)]; if (b) for (const k of keys) b[k] += n0(r[k]) }
   return days.map(d => by[d])
 }
@@ -81,7 +81,9 @@ export function windowPair(rows, key, n = 7, now = new Date(), dateKey = 'date')
 /** "Thu 17 Dec" in the chosen language (the RU switch patches toLocaleDateString). */
 export const longDay = d => parseISO(d).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
 /** "Dec 26" / "дек. 26" for month axes. */
-export const monthShort = ym => { const d = parseISO(`${ym.slice(0, 7)}-01`); return `${d.toLocaleDateString(undefined, { month: 'short' })} ${String(d.getFullYear()).slice(2)}` }
+export const monthShort = ym => { const d = parseISO(`${ym.slice(0, 7)}-01`); return `${d.toLocaleDateString(undefined, { month: 'short' })} ${d.getFullYear()}` }
+/** "18 Nov" for chart axes, in the chosen language. */
+export function dayShort(d) { return parseISO(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) }
 /** Percent change, or null when there is nothing to compare with. */
 export const pctChange = (cur, prev) => (prev > 0 ? ((cur - prev) / prev) * 100 : null)
 
@@ -95,7 +97,7 @@ export function RangeTabs({ value, onChange }) {
     <div role="group" aria-label="Graph period" className="inline-flex rounded-lg bg-white/10 p-0.5">
       {RANGES.map(r => (
         <button key={r} type="button" onClick={() => onChange(r)} aria-pressed={value === r}
-          className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors ${value === r ? 'bg-teal text-navy' : 'text-white/80 hover:text-white'}`}>
+          className={`px-3 min-h-[40px] sm:min-h-[30px] text-xs font-semibold rounded-md transition-colors ${value === r ? 'bg-teal text-navy' : 'text-white/80 hover:text-white'}`}>
           <span>{`${r} days`}</span>
         </button>))}
     </div>
@@ -104,7 +106,7 @@ export function RangeTabs({ value, onChange }) {
 
 /** ▲ 12% / ▼ 8% against the previous period. up = good unless lowerIsBetter. */
 export function TrendBadge({ pct, lowerIsBetter = false, label = 'vs previous 7 days' }) {
-  if (pct === null || pct === undefined || !Number.isFinite(pct)) return <p className="text-xs text-gray-500">{'No earlier period to compare'}</p>
+  if (pct === null || pct === undefined || !Number.isFinite(pct)) return <p className="text-xs text-gray-600">{'No earlier period to compare'}</p>
   const flat = Math.abs(pct) < 0.5
   const good = flat ? null : (pct > 0) !== lowerIsBetter
   const Icon = flat ? Minus : pct > 0 ? TrendingUp : TrendingDown
@@ -141,7 +143,7 @@ export function KpiCard({ icon: Icon, label, value, sub, trend, spark, color = C
     <div className="card p-3 sm:p-4 flex flex-col gap-1 min-w-0">
       <div className="flex items-center gap-2 min-w-0">
         {Icon && <span className="grid place-items-center w-7 h-7 rounded-lg shrink-0" style={{ background: `${color}1A`, color }}><Icon size={16} /></span>}
-        <p className="text-[11px] font-semibold text-gray-600 uppercase tracking-wide leading-tight line-clamp-2">{label}</p>
+        <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide leading-tight line-clamp-2">{label}</p>
       </div>
       <p className="text-2xl font-bold text-navy font-display leading-tight break-words">{value}</p>
       {sub && <p className="text-xs text-gray-600 leading-snug">{sub}</p>}
@@ -169,7 +171,7 @@ export function ChartBlock({ title, series, empty, emptyText,  height = 'h-40', 
         <p className="text-xs font-semibold text-gray-700">{title}</p>
         {right || <Legend series={series} />}
       </div>
-      {empty ? <p className="text-xs text-gray-500 py-8 text-center bg-slate rounded-lg">{emptyText || 'No entries in this period.'}</p>
+      {empty ? <p className="text-xs text-gray-600 py-8 text-center bg-slate rounded-lg">{emptyText || 'No entries in this period.'}</p>
         : <div className={height} data-no-translate>{children}</div>}
     </div>
   )
@@ -251,7 +253,7 @@ export function RankBars({ title, items, fmt = v => num(v), color = CH.blue, emp
   return (
     <div className="min-w-0">
       <p className="text-xs font-semibold text-gray-700 mb-1.5">{title}</p>
-      {!items.length ? <p className="text-xs text-gray-500 py-6 text-center bg-slate rounded-lg">{emptyText}</p> : (
+      {!items.length ? <p className="text-xs text-gray-600 py-6 text-center bg-slate rounded-lg">{emptyText}</p> : (
         <ul className="space-y-1.5">
           {items.map(i => (
             <li key={i.key || i.name} className="text-sm" title={i.title}>

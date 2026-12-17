@@ -1,8 +1,9 @@
 // Earthmoving: one record per section per shift - section name, hours worked,
 // equipment used, stripping removed and gravel removed (Earl, 9 Dec 2026).
 // Replaces the old truck-load stripping form under Shift -> Volumes.
-import { useMemo, useState } from 'react'
-import { NavLink, Routes, Route } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { Routes, Route, useSearchParams } from 'react-router-dom'
+import { TabBar, TabLink } from '../../components/ui/Tabs'
 import { format, addDays, parseISO } from 'date-fns'
 import { Plus, Trash2, ChevronDown, ChevronUp } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
@@ -15,11 +16,12 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { LoadingRecords, LoadError, SuccessBanner } from '../../components/ui/States'
 import { NotFound } from '../system/SystemPages'
 import { Blocks } from '../shift/Volumes'
-import { ErrorBox, Table, fmt } from '../fleet/common'
+import { ErrorBox, Table, Parts, fmt } from '../fleet/common'
 import { EarthmovingKpis } from './EarthmovingKpis'
 import { PeriodFilter } from '../../components/ui/PeriodFilter'
 import { DateText } from '../../components/ui/DateText'
 import { useConfirm } from '../../components/ui/Modal'
+import { FormActions } from '../../components/ui/FormActions'
 import { defaultFrom, showDate } from '../../lib/dates'
 
 const blank = (keep = {}) => ({ date: today(), shift: 'Day', section: '', block_id: '', equipment_ids: [], hours_worked: '', stripping_m3: '', gravel_m3: '', notes: '', ...keep })
@@ -45,13 +47,12 @@ function useEarthmovingRole() {
 }
 
 function Tabs() {
-  const cls = ({ isActive }) => `px-3 py-1.5 text-sm font-semibold rounded-lg ${isActive ? 'bg-navy text-white' : 'bg-white text-gray-700 border'}`
   return (
-    <div className="flex flex-wrap gap-2">
-      <NavLink to="/earthmoving" end className={cls}>Daily log</NavLink>
-      <NavLink to="/earthmoving/sections" className={cls}>By block</NavLink>
-      <NavLink to="/earthmoving/blocks" className={cls}>Blocks</NavLink>
-    </div>
+    <TabBar label="Earthmoving sections">
+      <TabLink to="/earthmoving" end>Daily log</TabLink>
+      <TabLink to="/earthmoving/sections">By block</TabLink>
+      <TabLink to="/earthmoving/blocks">Blocks</TabLink>
+    </TabBar>
   )
 }
 
@@ -60,12 +61,15 @@ function Totals({ rows }) {
   const strip = rows.reduce((s, r) => s + n0(r.stripping_m3), 0)
   const gravel = rows.reduce((s, r) => s + n0(r.gravel_m3), 0)
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-      <div className="card"><p className="text-sm text-gray-600">Hours worked</p><p className="text-2xl font-bold text-navy">{fmt(hours)} h</p></div>
-      <div className="card"><p className="text-sm text-gray-600">Topsoil removed</p><p className="text-2xl font-bold text-navy">{m3(strip)}</p></div>
-      <div className="card"><p className="text-sm text-gray-600">Gravel removed</p><p className="text-2xl font-bold text-navy">{m3(gravel)}</p></div>
-      <div className="card"><p className="text-sm text-gray-600">Strip ratio (topsoil ÷ gravel)</p><p className="text-2xl font-bold text-navy">{ratio(strip, gravel)}</p></div>
-    </div>
+    <section aria-label="Totals for these dates" className="space-y-2">
+      <h3 className="text-xs font-semibold text-gray-600 uppercase tracking-wide">Totals for these dates</h3>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="card"><p className="text-sm text-gray-600">Hours worked</p><p className="text-2xl font-bold text-navy">{fmt(hours)} h</p></div>
+        <div className="card"><p className="text-sm text-gray-600">Topsoil removed</p><p className="text-2xl font-bold text-navy">{m3(strip)}</p></div>
+        <div className="card"><p className="text-sm text-gray-600">Gravel removed</p><p className="text-2xl font-bold text-navy">{m3(gravel)}</p></div>
+        <div className="card"><p className="text-sm text-gray-600">Strip ratio · these dates</p><p className="text-2xl font-bold text-navy">{ratio(strip, gravel)}</p></div>
+      </div>
+    </section>
   )
 }
 
@@ -86,6 +90,11 @@ function DailyLog() {
   const [from, setFrom] = useState(defaultFrom()); const [to, setTo] = useState(today()); const [sec, setSec] = useState('')
   const set = k => e => setF(p => ({ ...p, [k]: e.target.value }))
   const [ask, confirmBox] = useConfirm()
+  // "Log earthmoving" on the Dashboard opens the form straight away (?new=1)
+  const [params, setParams] = useSearchParams()
+  useEffect(() => {
+    if (params.get('new') && canWrite) { setF(blank()); setErrs({}); setMore(false); setParams({}, { replace: true }) }
+  }, [params, canWrite, setParams])
 
   const sections = useMemo(() => [...new Set([...(list.rows || []).map(r => r.section), ...(blocks.rows || []).map(b => b.name)])].sort(), [list.rows, blocks.rows])
   // hours the picked machines logged on the Yellow fleet hour log for this date and shift
@@ -137,8 +146,7 @@ function DailyLog() {
       {confirmBox}
       <SuccessBanner>{ok}</SuccessBanner>
       {list.err && <LoadError message={list.err} onRetry={list.reload} />}
-      <EarthmovingKpis rows={list.rows} />
-      {canWrite && !f && <button onClick={() => { setF(blank()); setErrs({}); setMore(false) }} className="btn-primary gap-1.5"><Plus size={16} /> New earthmoving entry</button>}
+      {canWrite && !f && <button onClick={() => { setF(blank()); setErrs({}); setMore(false) }} className="btn-primary gap-1.5 w-full sm:w-auto"><Plus size={18} /> New earthmoving entry</button>}
       {f && (
         <div className="card space-y-3">
           <h3 className="font-bold text-navy">Earthmoving entry</h3>
@@ -183,31 +191,36 @@ function DailyLog() {
             <div><p className="text-gray-600">Total moved</p><p className="text-lg font-bold text-navy">{m3(n0(f.stripping_m3) + n0(f.gravel_m3))}</p></div>
           </div>
           <ErrorBox>{err}</ErrorBox>
-          <div className="flex flex-wrap gap-2">
-            <button onClick={() => save(false)} disabled={f.block_id === NEW_BLOCK} className="btn-primary flex-1">Save entry</button>
-            <button onClick={() => save(true)} disabled={f.block_id === NEW_BLOCK} className="btn-outline" title="Save, then start the next day for the same block">Save and next day</button>
-            <button onClick={() => setF(null)} className="btn-outline">Cancel</button></div>
+          <FormActions onSave={() => save(false)} onSaveNext={() => save(true)} nextLabel="Save and next day" nextTitle="Save, then start the next day for the same block"
+            disabled={f.block_id === NEW_BLOCK} onCancel={() => setF(null)} />
         </div>
       )}
+      {!f && (list.rows.length ? <EarthmovingKpis rows={list.rows} />
+        : <EmptyState title="No earthmoving logged yet" description="Log the first entry: pick the block and type the topsoil and gravel moved. The figures and charts appear here once there are entries." />)}
       {!f && <ErrorBox>{err}</ErrorBox>}
       <DateFilter from={from} to={to} setFrom={setFrom} setTo={setTo}>
         <div><label htmlFor="em-sec" className="form-label">Block / area</label><select id="em-sec" className="form-select" value={sec} onChange={e => setSec(e.target.value)}>
           <option value="">All</option>{sections.map(s => <option key={s}>{s}</option>)}</select></div>
       </DateFilter>
-      <Totals rows={shown} />
-      {shown.length === 0 ? <EmptyState title={list.rows.length ? 'No entries in these dates' : 'No earthmoving entries yet'} description="Pick the block and type the topsoil and gravel moved. Hours and machines are optional." /> : (
-        <Table exportName="earthmoving" head={['Date', 'Shift', 'Block / area', 'Equipment used', { l: 'Hours', r: 1 }, { l: 'Topsoil m³', r: 1 }, { l: 'Gravel m³', r: 1 }, { l: 'Strip ratio', r: 1 }, 'Notes', '']}
+      {list.rows.length > 0 && shown.length > 0 && <Totals rows={shown} />}
+      {list.rows.length > 0 && shown.length === 0 && <EmptyState title="No entries in these dates" description="Pick other dates above, or log a new entry." />}
+      {shown.length > 0 && (
+        <Table exportName="earthmoving" head={['Date', 'Shift', 'Block / area', 'Equipment used', { l: 'Hours', r: 1 }, { l: 'Topsoil m³', r: 1 }, { l: 'Gravel m³', r: 1 }, 'Notes', '']}
+          cards={r => ({ title: <DateText iso={r.date} />, sub: <Parts items={[r.section, r.shift]} />, value: m3(n0(r.stripping_m3) + n0(r.gravel_m3)),
+            lines: [['Topsoil', m3(r.stripping_m3)], ['Gravel', m3(r.gravel_m3)], ['Hours', r.hours_worked ? `${fmt(r.hours_worked)} h` : '—'], ['Machines', r.equipment_ids?.join(', ') || '—'], ['Notes', r.notes]],
+            action: isManager && <button onClick={() => remove(r)} className="w-11 h-11 inline-flex items-center justify-center text-gray-600 hover:text-red-700" title="Delete entry" aria-label="Delete entry"><Trash2 size={16} /></button> })}
+          rows={shown}
           foot={<tfoot><tr className="border-t font-semibold bg-slate"><td className="p-2" colSpan={4}>Totals</td>
             <td className="p-2 text-right">{fmt(shown.reduce((s, r) => s + n0(r.hours_worked), 0))}</td>
             <td className="p-2 text-right">{fmt(shown.reduce((s, r) => s + n0(r.stripping_m3), 0))}</td>
             <td className="p-2 text-right">{fmt(shown.reduce((s, r) => s + n0(r.gravel_m3), 0))}</td>
-            <td className="p-2 text-right">{ratio(shown.reduce((s, r) => s + n0(r.stripping_m3), 0), shown.reduce((s, r) => s + n0(r.gravel_m3), 0))}</td><td colSpan={2} /></tr></tfoot>}>
+            <td colSpan={2} /></tr></tfoot>}>
           {shown.map(r => <tr key={r.id} className="border-t">
             <td className="p-2"><DateText iso={r.date} /></td><td className="p-2">{r.shift}</td><td className="p-2 font-semibold">{r.section}</td>
             <td className="p-2 text-xs">{r.equipment_ids?.length ? r.equipment_ids.join(', ') : '—'}</td>
             <td className="p-2 text-right">{fmt(r.hours_worked)}</td><td className="p-2 text-right">{fmt(r.stripping_m3)}</td><td className="p-2 text-right">{fmt(r.gravel_m3)}</td>
-            <td className="p-2 text-right">{ratio(n0(r.stripping_m3), n0(r.gravel_m3))}</td><td className="p-2 text-xs">{r.notes || '—'}</td>
-            <td className="p-2">{isManager && <button onClick={() => remove(r)} className="text-gray-500 hover:text-red-700" title="Delete entry" aria-label="Delete entry"><Trash2 size={15} /></button>}</td>
+            <td className="p-2 text-xs">{r.notes || '—'}</td>
+            <td className="p-2">{isManager && <button onClick={() => remove(r)} className="text-gray-600 hover:text-red-700" title="Delete entry" aria-label="Delete entry"><Trash2 size={15} /></button>}</td>
           </tr>)}
         </Table>)}
     </div>

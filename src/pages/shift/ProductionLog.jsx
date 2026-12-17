@@ -183,7 +183,7 @@ function ProductionList() {
                     <strong>{hrs(downtimeMinutes(l.downtime_entries))} h</strong> down{l.created_by ? ` · ${l.created_by}` : ''}
                   </p>
                 </div>
-                <ChevronRight size={18} className="text-gray-500 shrink-0" />
+                <ChevronRight size={18} className="text-gray-600 shrink-0" />
               </Link>
             ))}
           </div>
@@ -482,7 +482,7 @@ function ProductionForm() {
 
       {errors.form && <p role="alert" className="text-sm text-red-700 bg-red-50 rounded-xl px-3 py-2">{errors.form}</p>}
       <div className="flex gap-3 pb-2">
-        <button onClick={cancel} className="btn-outline flex-1">Cancel</button>
+        <button onClick={cancel} className="btn-cancel">Cancel</button>
         <button onClick={() => save(false)} disabled={saving} className="btn-outline flex-1">Save draft</button>
         <button onClick={() => save(true)} disabled={saving} className="btn-primary flex-1">{saving ? 'Saving…' : 'Submit'}</button>
       </div>

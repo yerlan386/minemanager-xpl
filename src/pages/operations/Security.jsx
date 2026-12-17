@@ -7,6 +7,7 @@ import { rules, assertValid, friendlyError } from '../../lib/validate'
 import { Modal } from '../../components/ui/Modal'
 import { useAuth } from '../../context/AuthContext'
 import { can } from '../../lib/roles'
+import { showDate } from '../../lib/dates'
 
 // Mirrors the "Security Roster" workbook: daily guard/dog/weapon counts,
 // pro-rata cost (quantity x monthly rate / calendar days in month), payments and balance.
@@ -93,10 +94,10 @@ export default function Security() {
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        <div className="card"><p className="text-xs text-gray-500">Guards</p><p className="font-bold text-navy">{money(accrued.guards)}</p></div>
-        <div className="card"><p className="text-xs text-gray-500">Dogs</p><p className="font-bold text-navy">{money(accrued.dogs)}</p></div>
-        <div className="card"><p className="text-xs text-gray-500">Weapons</p><p className="font-bold text-navy">{money(accrued.weapons)}</p></div>
-        <div className="card"><p className="text-xs text-gray-500">Month total</p><p className="font-bold text-navy">{money(accrued.total)}</p></div>
+        <div className="card"><p className="text-xs text-gray-600">Guards</p><p className="font-bold text-navy">{money(accrued.guards)}</p></div>
+        <div className="card"><p className="text-xs text-gray-600">Dogs</p><p className="font-bold text-navy">{money(accrued.dogs)}</p></div>
+        <div className="card"><p className="text-xs text-gray-600">Weapons</p><p className="font-bold text-navy">{money(accrued.weapons)}</p></div>
+        <div className="card"><p className="text-xs text-gray-600">Month total</p><p className="font-bold text-navy">{money(accrued.total)}</p></div>
       </div>
       {canPay && (
         <div className="card flex justify-between text-sm">
@@ -121,7 +122,7 @@ export default function Security() {
       {tab === 'daily' && (
         <div className="card overflow-x-auto p-0">
           <table className="w-full text-sm">
-            <thead className="bg-slate text-gray-500 text-xs">
+            <thead className="bg-slate text-gray-600 text-xs">
               <tr><th className="p-2 text-left">Date</th><th className="p-2">Day</th><th className="p-2">Night</th><th className="p-2">Dogs</th><th className="p-2">Weapons</th><th className="p-2 text-right">Cost</th></tr>
             </thead>
             <tbody>
@@ -135,7 +136,7 @@ export default function Security() {
                   <td className="p-2 text-right font-semibold">{money(dayCost(r, rates).total)}</td>
                 </tr>
               ))}
-              {!monthRows.length && <tr><td colSpan={6} className="p-6 text-center text-gray-400"><Shield className="inline mr-1" size={16} />No days logged this month</td></tr>}
+              {!monthRows.length && <tr><td colSpan={6} className="p-6 text-center text-gray-500"><Shield className="inline mr-1" size={16} />No days logged this month</td></tr>}
             </tbody>
           </table>
         </div>
@@ -147,7 +148,7 @@ export default function Security() {
             <button key={p.id} onClick={() => open('payments', p)} className="card w-full text-left flex justify-between">
               <div>
                 <p className="font-semibold text-sm text-navy">{p.paid_to}</p>
-                <p className="text-xs text-gray-500">{p.date} · {p.payment_for}{p.method ? ` · ${p.method}` : ''}</p>
+                <p className="text-xs text-gray-600">{showDate(p.date)} · {p.payment_for}{p.method ? ` · ${p.method}` : ''}</p>
               </div>
               <p className="font-bold text-navy">{money(p.amount)}</p>
             </button>
@@ -155,7 +156,7 @@ export default function Security() {
         </div>
       )}
 
-      <p className="text-xs text-gray-400">
+      <p className="text-xs text-gray-600">
         Daily cost = quantity × monthly rate ÷ days in the month. Rates: guard {money(rateOn(rates, 'Guard', month + '-28'))},
         dog {money(rateOn(rates, 'Dog', month + '-28'))}, weapon {money(rateOn(rates, 'Weapon', month + '-28'))} per month.
       </p>
@@ -186,7 +187,7 @@ export default function Security() {
           </>}
           {err && <p className="text-sm text-red-600">{err}</p>}
           <div className="flex gap-3 pt-2">
-            <button onClick={() => setModal(null)} className="btn-outline flex-1">Cancel</button>
+            <button onClick={() => setModal(null)} className="btn-cancel">Cancel</button>
             <button onClick={save} disabled={saving} className="btn-primary flex-1">{saving ? '…' : 'Save'}</button>
           </div>
         </div>

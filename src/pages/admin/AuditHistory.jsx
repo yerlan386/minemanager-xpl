@@ -99,9 +99,9 @@ export default function AuditHistory() {
                 </p>
                 <span className="text-xs text-gray-600 shrink-0">{format(parseISO(r.at), 'd MMM HH:mm')}</span>
               </div>
-              {r.device && <p className="text-[11px] text-gray-500">{r.device}</p>}
+              {r.device && <p className="text-xs text-gray-600">{r.device}</p>}
               {open === r.id && (r.old_data || r.new_data) && (
-                <pre className="mt-2 text-[11px] bg-slate rounded-lg p-2 overflow-x-auto whitespace-pre-wrap">
+                <pre className="mt-2 text-xs bg-slate rounded-lg p-2 overflow-x-auto whitespace-pre-wrap">
 {r.old_data && 'Before: ' + JSON.stringify(r.old_data, null, 1) + '\n'}{r.new_data && 'After: ' + JSON.stringify(r.new_data, null, 1)}
                 </pre>
               )}

@@ -10,6 +10,7 @@ import { NotFound } from '../system/SystemPages'
 import { Prestart } from './MachineLogs'
 import { JobCardList, JobCardDetail, Services, isOverdue } from './JobCards'
 import { useFleetRole, statusColor, fmt, Table } from './common'
+import { showDate } from '../../lib/dates'
 
 function SubTabs() {
   const { canWrite } = useFleetRole()
@@ -58,10 +59,10 @@ function Overview() {
           <td className="p-2"><Badge color={statusColor(m.status)}>{m.status}</Badge>
             {m.down_since && <span className="block text-xs text-gray-600">down {differenceInHours(new Date(), parseISO(m.down_since))} h</span>}</td>
           <td className="p-2 text-right">{fmt(m.current_meter)}</td>
-          <td className="p-2 text-xs">{p ? <>{p.date} · {p.failed_items?.length ? <span className={p.critical_fail ? 'text-red-700 font-semibold' : 'text-amber-800'}>failed: {p.failed_items.join(', ')}</span> : <span className="text-green-700">all OK</span>}</> : 'None yet'}</td>
+          <td className="p-2 text-xs">{p ? <>{showDate(p.date)} · {p.failed_items?.length ? <span className={p.critical_fail ? 'text-red-700 font-semibold' : 'text-amber-800'}>failed: {p.failed_items.join(', ')}</span> : <span className="text-green-700">all OK</span>}</> : 'None yet'}</td>
           <td className="p-2 text-xs">{open.length ? open.map(j => <Link key={j.id} className="block underline text-navy" to={`/fleet/condition/jobs/${j.id}`}>#{j.number} {j.fault}</Link>) : '—'}</td>
           <td className="p-2 text-xs">{s ? <Badge color={statusColor(s.service_status)}>{s.service_status}</Badge> : '—'}</td>
-          <td className="p-2 text-xs">{d.length ? d.map(x => <span key={x.id} className="block text-amber-800">{x.kind} {x.expiry_date}</span>) : '—'}</td>
+          <td className="p-2 text-xs">{d.length ? d.map(x => <span key={x.id} className="block text-amber-800">{x.kind} {showDate(x.expiry_date)}</span>) : '—'}</td>
         </tr>)}
       </Table>
       <p className="text-xs text-gray-600">Down or overdue: machine down or in the workshop, a safety item failed on the last pre-start, a job card past its time, or a service overdue. Needs attention: open job cards, failed pre-start items, a service due within 14 days or a document expiring within 30 days.</p>

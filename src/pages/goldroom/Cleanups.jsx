@@ -13,6 +13,7 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { LoadingRecords, LoadError, SuccessBanner } from '../../components/ui/States'
 import { NotFound } from '../system/SystemPages'
 import { useGoldRows, useGoldRow, useGoldWriter, useDateFilter, Filters, BackHeader, Row, StatusPill, ErrorBox, PersonSelect } from './common'
+import { showDate } from '../../lib/dates'
 
 const VARIANCE_LIMIT = 25
 
@@ -74,11 +75,11 @@ export function CleanupList() {
           {shown.map(r => (
             <li key={r.id}><Link to={`/goldroom/cleanups/${r.id}`} className="card flex items-center gap-3 hover:shadow-md">
               <div className="flex-1 min-w-0">
-                <p className="font-semibold text-navy">{r.date} · {blockName(r.block_id)} {r.container_no && `· ${r.container_no}`}</p>
+                <p className="font-semibold text-navy">{showDate(r.date)} · {blockName(r.block_id)} {r.container_no && `· ${r.container_no}`}</p>
                 <p className="text-sm text-gray-600">{g(r.cleaned_gold_g)} · grade {r.recovered_grade_g_m3 ?? '—'} g/m³ · variance {pct(r.variance_pct)}</p>
               </div>
               {r.review_needed && !r.reviewed_at && <span className="text-xs font-semibold text-red-700 bg-red-50 px-2 py-0.5 rounded-full">Needs review</span>}
-              <StatusPill status={r.status} /><ChevronRight size={18} className="text-gray-400" />
+              <StatusPill status={r.status} /><ChevronRight size={18} className="text-gray-500" />
             </Link></li>
           ))}
         </ul>
@@ -195,13 +196,13 @@ export function CleanupForm() {
       {f._saved && <SuccessBanner>Draft saved.</SuccessBanner>}
       <div className="card space-y-3">
         <h3 className="font-bold text-navy">1. Before starting</h3>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Input label="Date" type="date" value={f.date} max={today()} onChange={set('date')} required error={errors.date} />
           <Select label="Block" value={f.block_id} onChange={set('block_id')} required error={errors.block_id} placeholder="Pick a block…"
             options={(blocks || []).filter(b => b.active).map(b => ({ value: b.id, label: b.name }))} />
         </div>
         {!(blocks || []).length && <p className="text-sm text-amber-800">No blocks yet. The Manager or Engineer adds them in Earthmoving → Blocks.</p>}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <PersonSelect label="Goldroom person" value={f.goldroom_person} onChange={set('goldroom_person')} staff={staff} error={errors.goldroom_person} />
           <PersonSelect label="Witness" value={f.witness} onChange={set('witness')} staff={staff} error={errors.witness} exclude={f.goldroom_person} />
         </div>
@@ -209,7 +210,7 @@ export function CleanupForm() {
 
       <div className="card space-y-3">
         <h3 className="font-bold text-navy">2. Mats and concentrate</h3>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Select label="Mat condition" value={f.mat_condition} onChange={set('mat_condition')} options={MAT_CONDITIONS} placeholder="Pick…" />
           <Select label="Drying and cleaning method" value={f.method} onChange={set('method')} options={CLEAN_METHODS} placeholder="Pick…" />
         </div>
@@ -290,7 +291,7 @@ export function CleanupDetail() {
 
   return (
     <div className="space-y-4">
-      <BackHeader to="/goldroom" title={`Clean-up ${r.date}`}>
+      <BackHeader to="/goldroom" title={`Clean-up ${showDate(r.date)}`}>
         <StatusPill status={r.status} />
         {r.status === 'Draft' && canWrite && <Link to={`/goldroom/cleanups/${r.id}/edit`} className="btn-outline py-2 px-3 text-sm">Edit draft</Link>}
       </BackHeader>

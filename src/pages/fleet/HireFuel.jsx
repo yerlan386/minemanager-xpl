@@ -5,7 +5,7 @@ import { useRows } from '../../hooks/useRows'
 import { DateText } from '../../components/ui/DateText'
 import { PeriodFilter } from '../../components/ui/PeriodFilter'
 import { SummaryCards } from '../../components/ui/SummaryCards'
-import { defaultFrom } from '../../lib/dates'
+import { showDate, defaultFrom } from '../../lib/dates'
 import { opsInsert, opsUpdate, opsRpc } from '../../lib/ops'
 import { today } from '../../lib/validate'
 import { Input, Select, NumberInput } from '../../components/ui/FormField'
@@ -77,7 +77,7 @@ export function Hire({ part = 'all' } = {}) {
               <div><p className="text-gray-600">Difference</p><p className={`font-bold text-lg ${preview.diff && Math.abs(preview.diff) > 0.01 ? 'text-red-700' : 'text-green-700'}`}>{preview.diff === null ? '—' : money(preview.diff)}</p></div>
             </div>}
             {preview?.diff && Math.abs(preview.diff) > 0.01 ? <Input label="Explanation for the difference" value={n.explanation} onChange={e => setN(p => ({ ...p, explanation: e.target.value }))} hint="Payment also needs Manager approval." /> : null}
-            <div className="flex gap-2"><button onClick={addInvoice} className="btn-primary flex-1">Save invoice</button><button onClick={() => setN(null)} className="btn-outline">Cancel</button></div>
+            <div className="flex gap-2"><button onClick={addInvoice} className="btn-primary flex-1">Save invoice</button><button onClick={() => setN(null)} className="btn-cancel">Cancel</button></div>
           </div>
         )}
         {inv.rows.length === 0 ? <EmptyState title="No hire invoices yet" description="Finance records each supplier invoice; the app matches it to logged hours." /> : (
@@ -118,7 +118,7 @@ export function Hire({ part = 'all' } = {}) {
           <Select label="Rate unit" options={['Hour', 'Shift', 'Day', 'Month', 'Job']} value={c.rate_unit} onChange={e => setC(p => ({ ...p, rate_unit: e.target.value }))} />
           <Input label="Contract start" type="date" value={c.contract_start} onChange={e => setC(p => ({ ...p, contract_start: e.target.value }))} />
           <Input label="Contract end" type="date" value={c.contract_end} onChange={e => setC(p => ({ ...p, contract_end: e.target.value }))} error={errs.contract_end} />
-        </div><div className="flex gap-2"><button onClick={addContractor} className="btn-primary flex-1">Save contractor</button><button onClick={() => setC(null)} className="btn-outline">Cancel</button></div></div>}
+        </div><div className="flex gap-2"><button onClick={addContractor} className="btn-primary flex-1">Save contractor</button><button onClick={() => setC(null)} className="btn-cancel">Cancel</button></div></div>}
         {con.rows.length === 0 ? <p className="text-sm text-gray-600">No contractors recorded.</p> : (
           <Table head={['Company', 'Contact', 'Work', 'Rate', 'Contract', 'Machines']}>
             {con.rows.map(k => <tr key={k.id} className="border-t"><td className="p-2 font-semibold">{k.company}</td><td className="p-2">{[k.contact, k.phone].filter(Boolean).join(' · ') || '—'}</td>
@@ -214,7 +214,7 @@ export function Fuel() {
         <div><p className="text-gray-600">Litres per m³ washed</p><p className="font-semibold">{washedMonth > 0 ? `${fmt(issuedMonth / washedMonth, 2)} L/m³` : '—'}</p></div>
       </div>
       {dips.rows.some(x => x.over_limit && !x.explanation) && <div className="rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
-        Fuel gap over the limit on {dips.rows.filter(x => x.over_limit && !x.explanation).map(x => `${x.date} (${fmt(x.gap_l)} L)`).join(', ')}. Manager and Finance must explain it.</div>}
+        Fuel gap over the limit on {dips.rows.filter(x => x.over_limit && !x.explanation).map(x => `${showDate(x.date)} (${fmt(x.gap_l)} L)`).join(', ')}. Manager and Finance must explain it.</div>}
       <div className="flex flex-wrap gap-2">
         {canWrite && <button onClick={() => { setMode('issue'); setD({ date: today(), equipment_id: '', litres: '', meter_reading: '', fuelled_by: '', time: '', paid_by: 'Mine', price: '', notes: '' }); setErrs({}) }} className="btn-primary gap-1.5"><Plus size={16} /> Fuelling</button>}
         {(canWrite || isFinance) && <button onClick={() => { setMode('delivery'); setD({ date: today(), supplier: '', litres: '', price_per_litre: '', dip_before_l: '', dip_after_l: '', note_no: '', photo: [] }); setErrs({}) }} className="btn-outline gap-1.5"><Plus size={16} /> Delivery</button>}
@@ -233,7 +233,7 @@ export function Fuel() {
           <NumberInput label="Hour-meter" value={d.meter_reading} onChange={e => setD(p => ({ ...p, meter_reading: e.target.value }))} error={errs.meter_reading} />
           <Input label="Fuelled by (name)" value={d.fuelled_by} onChange={e => setD(p => ({ ...p, fuelled_by: e.target.value }))} />
           <Input label="Notes" value={d.notes} onChange={e => setD(p => ({ ...p, notes: e.target.value }))} />
-        </div><div className="flex gap-2"><button onClick={saveIssue} className="btn-primary flex-1">Save issue</button><button onClick={() => setMode(null)} className="btn-outline">Cancel</button></div></div>}
+        </div><div className="flex gap-2"><button onClick={saveIssue} className="btn-primary flex-1">Save issue</button><button onClick={() => setMode(null)} className="btn-cancel">Cancel</button></div></div>}
       {mode === 'delivery' && <div className="card space-y-3"><h3 className="font-bold text-navy">Fuel delivery</h3>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <Input label="Date" type="date" required max={today()} value={d.date} onChange={e => setD(p => ({ ...p, date: e.target.value }))} error={errs.date} />
@@ -246,13 +246,13 @@ export function Fuel() {
           <Input label="Delivery note no" value={d.note_no} onChange={e => setD(p => ({ ...p, note_no: e.target.value }))} />
         </div>
         <PhotoField label="Delivery note photo" folder="fuel" bucket="ops-photos" paths={d.photo || []} onChange={p => setD(x => ({ ...x, photo: p.slice(-1) }))} />
-        <div className="flex gap-2"><button onClick={saveDelivery} className="btn-primary flex-1">Save delivery</button><button onClick={() => setMode(null)} className="btn-outline">Cancel</button></div></div>}
+        <div className="flex gap-2"><button onClick={saveDelivery} className="btn-primary flex-1">Save delivery</button><button onClick={() => setMode(null)} className="btn-cancel">Cancel</button></div></div>}
       {mode === 'dip' && <div className="card space-y-3"><h3 className="font-bold text-navy">Daily tank dip</h3>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           <Input label="Date" type="date" required max={today()} value={d.date} onChange={e => setD(p => ({ ...p, date: e.target.value }))} error={errs.date} />
           <NumberInput label="Measured" suffix="L" required value={d.measured_l} onChange={e => setD(p => ({ ...p, measured_l: e.target.value }))} error={errs.measured_l} hint={`Calculated now: ${fmt(balance)} L`} />
           <Input label="Explanation (if a gap)" value={d.explanation} onChange={e => setD(p => ({ ...p, explanation: e.target.value }))} />
-        </div><div className="flex gap-2"><button onClick={saveDip} className="btn-primary flex-1">Save dip</button><button onClick={() => setMode(null)} className="btn-outline">Cancel</button></div></div>}
+        </div><div className="flex gap-2"><button onClick={saveDip} className="btn-primary flex-1">Save dip</button><button onClick={() => setMode(null)} className="btn-cancel">Cancel</button></div></div>}
 
       <h3 className="font-bold text-navy">Daily reconciliation</h3>
       {dips.rows.length === 0 ? <p className="text-sm text-gray-600">No dips recorded yet.</p> :
@@ -277,7 +277,10 @@ export function Fuel() {
         { label: 'Paid by contractors', value: `${fmt(sumBy(fuelShown.filter(x => fuelPaidBy(x) === 'Contractor'), 'litres'), 0)} L` },
       ]} />
       {fuelShown.length === 0 ? <EmptyState title={iss.rows.length ? 'No fuellings in these dates' : 'No fuellings yet'} description="Record every fuelling: litres, price per litre, and who paid for the fuel." /> :
-        <Table exportName="fuel-log" head={['Date', 'Equipment ID', 'Type', 'Contractor / owner', { l: 'Litres issued', r: 1 }, { l: 'Price per litre', r: 1 }, { l: 'Fuel cost', r: 1 }, 'Fuel paid by',
+        <Table rows={fuelShown} cardFoot={`Total: ${fmt(sumBy(fuelShown, 'litres'))} L · ${money(sumBy(fuelShown, 'cost'))}`}
+          cards={x => ({ title: <><DateText iso={x.date} /> · {x.equipment_id}</>, sub: [byId[x.equipment_id]?.type, contractorOf(byId[x.equipment_id])].filter(Boolean).join(' · '), value: `${fmt(x.litres)} L`,
+            lines: [['Fuel cost', x.cost ? money(x.cost) : null], ['Paid by', fuelPaidBy(x)], ['Meter', x.meter_reading ? fmt(x.meter_reading) : null], ['Fuelled by', x.fuelled_by], ['Notes', x.source_log_id ? 'From hour log' : x.notes]] })}
+          exportName="fuel-log" head={['Date', 'Equipment ID', 'Type', 'Contractor / owner', { l: 'Litres issued', r: 1 }, { l: 'Price per litre', r: 1 }, { l: 'Fuel cost', r: 1 }, 'Fuel paid by',
           { l: 'Hour meter / odometer', r: 1 }, 'Fuelled by', 'Notes']}
           foot={<tfoot><tr className="border-t font-semibold bg-slate"><td className="p-2" colSpan={4}>TOTALS</td><td className="p-2 text-right">{fmt(sumBy(fuelShown, 'litres'))}</td><td />
             <td className="p-2 text-right">{money(sumBy(fuelShown, 'cost'))}</td><td colSpan={4} /></tr></tfoot>}>

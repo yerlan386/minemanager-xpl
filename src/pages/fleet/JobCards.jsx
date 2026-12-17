@@ -12,6 +12,7 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { LoadingRecords, LoadError, SuccessBanner } from '../../components/ui/States'
 import { JOB_STATUSES, PRIORITIES, CAUSES, PRIORITY_DAYS, useFleetRole, ErrorBox, statusColor, num, fmt, money, Table } from './common'
 import { DateText } from '../../components/ui/DateText'
+import { showDate } from '../../lib/dates'
 
 const local = ts => (ts ? format(parseISO(ts), "yyyy-MM-dd'T'HH:mm") : '')
 export const isOverdue = j => j.status !== 'Closed' && j.status !== 'Done' && differenceInDays(new Date(), parseISO(j.created_at)) > (PRIORITY_DAYS[j.priority] ?? 7)
@@ -64,7 +65,7 @@ export function JobCardList() {
           </div>
           <Input label="Fault" required value={n.fault} onChange={e => setN(p => ({ ...p, fault: e.target.value }))} error={errs.fault} />
           <ErrorBox>{err}</ErrorBox>
-          <div className="flex gap-2"><button onClick={add} className="btn-primary flex-1">Open job card</button><button onClick={() => setN(null)} className="btn-outline">Cancel</button></div>
+          <div className="flex gap-2"><button onClick={add} className="btn-primary flex-1">Open job card</button><button onClick={() => setN(null)} className="btn-cancel">Cancel</button></div>
         </div>
       )}
       <div className="card grid grid-cols-3 gap-3">
@@ -213,14 +214,14 @@ export function Services() {
           </div>
           <Input label="Work done" required value={n.work_done} onChange={e => setN(p => ({ ...p, work_done: e.target.value }))} error={errs.work_done} />
           <ErrorBox>{err}</ErrorBox>
-          <div className="flex gap-2"><button onClick={add} className="btn-primary flex-1">Save service</button><button onClick={() => setN(null)} className="btn-outline">Cancel</button></div>
+          <div className="flex gap-2"><button onClick={add} className="btn-primary flex-1">Save service</button><button onClick={() => setN(null)} className="btn-cancel">Cancel</button></div>
         </div>
       )}
       <Table head={['Machine', { l: 'Meter now', r: 1 }, 'Last service', 'Next due', 'Status']}>
         {[...due.rows].sort((a, b) => order[a.service_status] - order[b.service_status]).map(s => <tr key={s.equipment_id} className="border-t">
           <td className="p-2"><Link to={`/fleet/machine/${s.equipment_id}`} className="underline text-navy">{s.equipment_id}</Link> · {s.type}</td>
           <td className="p-2 text-right">{fmt(s.current_meter)}</td>
-          <td className="p-2">{s.last_service_date ? `${s.last_service_date} at ${fmt(s.last_service_meter)} h` : 'none recorded'}</td>
+          <td className="p-2">{s.last_service_date ? `${showDate(s.last_service_date)} at ${fmt(s.last_service_meter)} h` : 'none recorded'}</td>
           <td className="p-2">{[s.due_meter != null && `${fmt(s.due_meter)} h`, s.due_date].filter(Boolean).join(' or ') || '—'}</td>
           <td className="p-2"><Badge color={statusColor(s.service_status)}>{s.service_status}</Badge></td></tr>)}
       </Table>

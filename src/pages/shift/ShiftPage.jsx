@@ -116,7 +116,7 @@ function HandoverList() {
                 <p className="text-xs text-gray-700 truncate">{name(h.outgoing_supervisor_id)} → {name(h.incoming_supervisor_id)}</p>
                 {(h.plant_status || h.machines_down) && <p className="text-xs text-gray-600 mt-1 truncate">{h.plant_status}{h.machines_down ? ` · Down: ${h.machines_down}` : ''}</p>}
               </div>
-              <ChevronRight size={18} className="text-gray-500 shrink-0" />
+              <ChevronRight size={18} className="text-gray-600 shrink-0" />
             </Link>
           ))}
         </div>
