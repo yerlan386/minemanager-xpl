@@ -3,6 +3,8 @@
 // finance - with today / week / month figures and a 14-day graph. Shift, Operations and
 // Compliance widgets were dropped with those menu items; each role still gets its own
 // server cards (HR, Goldroom, HSE, Engineer checks) under "Other checks".
+// 17 Dec 2026: headline KPI strip with trends and sparklines, one period switch for every
+// graph (14 / 30 / 90 days), and People, Gold room and Safety panels for the roles that see them.
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { format } from 'date-fns'
@@ -10,8 +12,10 @@ import { CheckCircle2, Circle, Mountain, Waves, Truck, BookOpen, GanttChart, Loc
 import { useAuth } from '../context/AuthContext'
 import { AlertsPanel } from '../components/dashboard/AlertsPanel'
 import { RoleCards } from '../components/dashboard/RoleCards'
-import { EarthmovingSection, WashingSection, FleetSection, FinanceSection } from '../components/dashboard/Sections'
-import { can } from '../lib/roles'
+import { EarthmovingSection, WashingSection, FleetSection, FinanceSection, HrSection, GoldSection, SafetySection } from '../components/dashboard/Sections'
+import { HeadlineKpis } from '../components/dashboard/HeadlineKpis'
+import { DashDataProvider, RangeTabs, RANGES } from '../components/dashboard/charts'
+import { can, seesGold } from '../lib/roles'
 import { dbUpsert, dbSelect } from '../lib/supabase'
 
 /** SI 91 daily confirmation, as one slim line. */
@@ -50,6 +54,8 @@ function QuickLink({ to, icon: Icon, label }) {
   )
 }
 
+const RANGE_KEY = 'mm_dash_range'
+
 export default function Dashboard() {
   const { user } = useAuth()
   const hour = new Date().getHours()
@@ -57,12 +63,21 @@ export default function Dashboard() {
   const earth = can(user, 'earthmoving')
   const fleet = can(user, 'equipment')
   const money = can(user, 'finance')
+  const [range, setRangeState] = useState(() => { const v = Number(localStorage.getItem(RANGE_KEY)); return RANGES.includes(v) ? v : 30 })
+  const setRange = v => { setRangeState(v); localStorage.setItem(RANGE_KEY, String(v)) }
 
   return (
+    <DashDataProvider>
     <div className="space-y-4">
-      <div className="bg-navy rounded-2xl px-4 py-3 text-white flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <p className="text-lg font-bold font-display">{format(new Date(), 'EEEE, d MMMM yyyy')}</p>
-        <p className="text-sm"><span className="text-teal font-semibold">{shift}</span> <span className="text-white/70">·</span> <span>{user?.role}</span></p>
+      <div className="bg-navy rounded-2xl px-4 py-3 text-white flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0">
+          <p className="text-lg font-bold font-display leading-tight">{format(new Date(), 'EEEE, d MMMM yyyy')}</p>
+          <p className="text-sm"><span className="text-teal font-semibold">{shift}</span> <span className="text-white/70">·</span> <span>{user?.role}</span></p>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-white/70">Graphs</span>
+          <RangeTabs value={range} onChange={setRange} />
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -77,16 +92,22 @@ export default function Dashboard() {
 
       {can(user, 'hse') && <Si91Strip user={user} />}
 
+      <HeadlineKpis user={user} />
+
       <AlertsPanel />
 
       <div className="grid gap-4 xl:grid-cols-2">
-        {earth && <EarthmovingSection />}
-        {earth && <WashingSection />}
-        {fleet && <FleetSection money={money} />}
+        {earth && <EarthmovingSection range={range} />}
+        {earth && <WashingSection range={range} />}
+        {fleet && <FleetSection money={money} range={range} />}
         {money && <FinanceSection />}
+        {can(user, 'hr_full') && <HrSection range={range} />}
+        {seesGold(user) && <GoldSection />}
+        {can(user, 'hse') && <SafetySection />}
       </div>
 
       {user?.role !== 'Finance' && <RoleCards />}
     </div>
+    </DashDataProvider>
   )
 }

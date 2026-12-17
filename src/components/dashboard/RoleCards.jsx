@@ -7,7 +7,8 @@ import { opsRpc } from '../../lib/ops'
 // Cards now shown by the Dashboard's own panels (earthmoving, washing, fleet, finance),
 // or tied to hidden screens, are left out here so nothing appears twice.
 const SHOWN_ELSEWHERE = new Set(['Gravel washed today', 'Stripping progress', 'Machines down', 'Fuel used today',
-  'Field cash spent this month', 'Red alerts', 'Block progress (stripped)', 'Plant hours today', 'Stock below minimum', 'Inspections due'])
+  'Field cash spent this month', 'Red alerts', 'Block progress (stripped)', 'Plant hours today', 'Stock below minimum', 'Inspections due',
+  'Safe contents', 'Open incidents'])
 
 const edge = { red: 'border-l-red-500', amber: 'border-l-alert' }
 
