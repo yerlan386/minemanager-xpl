@@ -15,6 +15,7 @@ import { LoadingRecords, LoadError, SuccessBanner } from '../../components/ui/St
 import { ErrorBox, Table } from '../fleet/common'
 import { useMoneyRole, usd } from '../finance/common'
 import { monthLabel } from './PayInputs'
+import { DateText } from '../../components/ui/DateText'
 
 const today = () => format(new Date(), 'yyyy-MM-dd')
 
@@ -120,7 +121,7 @@ export default function Camp() {
         {nights.rows.length === 0 ? <EmptyState title="No nights recorded yet" description="Count the people sleeping in camp each night and the meals served." /> : (
           <Table head={['Night', 'People', 'Beds allocated', 'Breakfast', 'Lunch', 'Dinner', 'Note']}>
             {nights.rows.slice(0, 31).map(n => <tr key={n.id} className="border-t">
-              <td className="p-2">{n.date}</td><td className="p-2 font-semibold">{n.people}</td>
+              <td className="p-2"><DateText iso={n.date} /></td><td className="p-2 font-semibold">{n.people}</td>
               <td className="p-2">{n.allocated}{n.allocated !== n.people && <Badge color="amber"> differs</Badge>}</td>
               <td className="p-2">{n.breakfasts}</td><td className="p-2">{n.lunches}</td><td className="p-2">{n.dinners}</td>
               <td className="p-2 text-gray-600">{n.difference_reason || ''}</td>

@@ -11,6 +11,7 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { LoadingRecords, LoadError, SuccessBanner } from '../../components/ui/States'
 import { ErrorBox, Table, num, fmt } from '../fleet/common'
 import { useMoneyRole, usd, sameName } from '../finance/common'
+import { DateText } from '../../components/ui/DateText'
 
 const KINDS = ['Received', 'Issued', 'Returned']
 
@@ -109,7 +110,7 @@ export default function Stores() {
               sel === i.id && <tr key={i.id + 'm'}><td colSpan={7} className="bg-slate p-2">
                 <table className="w-full text-xs"><tbody>
                   {moves.rows.filter(m => m.item_id === i.id).map(m => <tr key={m.id} className="border-t">
-                    <td className="p-1">{m.date}</td><td className="p-1 font-semibold">{m.kind}</td><td className="p-1 text-right">{m.kind === 'Issued' ? '-' : ''}{fmt(m.qty)}</td>
+                    <td className="p-1"><DateText iso={m.date} /></td><td className="p-1 font-semibold">{m.kind}</td><td className="p-1 text-right">{m.kind === 'Issued' ? '-' : ''}{fmt(m.qty)}</td>
                     <td className="p-1">{[m.person, m.equipment_id, m.reason].filter(Boolean).join(' · ')}</td><td className="p-1 text-right">{usd(m.value)}</td><td className="p-1 text-gray-500">{m.created_by}</td></tr>)}
                 </tbody></table></td></tr>,
             ] })}

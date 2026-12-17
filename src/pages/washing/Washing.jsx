@@ -2,7 +2,6 @@
 // Saves to washing_entries (no truck, m³ typed directly), so the Dashboard, daily report,
 // clean-up due and cost per m³ count these figures too.
 import { useMemo, useState } from 'react'
-import { format, subDays } from 'date-fns'
 import { Plus, Trash2 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useRows } from '../../hooks/useRows'
@@ -13,6 +12,10 @@ import { Input, Select, NumberInput } from '../../components/ui/FormField'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { LoadingRecords, LoadError, SuccessBanner } from '../../components/ui/States'
 import { ErrorBox, Table, fmt } from '../fleet/common'
+import { PeriodFilter } from '../../components/ui/PeriodFilter'
+import { DateText } from '../../components/ui/DateText'
+import { useConfirm } from '../../components/ui/Modal'
+import { defaultFrom, showDate } from '../../lib/dates'
 
 const blank = () => ({ date: today(), shift: 'Day', plant_start: '', plant_stop: '', plant_hours: '', washed_m3: '', block_id: '', notes: '' })
 const n0 = v => Number(v || 0)
@@ -41,8 +44,9 @@ export default function Washing() {
   const blocks = useRows('mine_blocks', { order: 'name', ascending: true })
   const [f, setF] = useState(null)
   const [errs, setErrs] = useState({}); const [err, setErr] = useState(''); const [ok, setOk] = useState('')
-  const [from, setFrom] = useState(format(subDays(new Date(), 30), 'yyyy-MM-dd')); const [to, setTo] = useState(today())
+  const [from, setFrom] = useState(defaultFrom()); const [to, setTo] = useState(today())
   const set = k => e => setF(p => ({ ...p, [k]: e.target.value }))
+  const [ask, confirmBox] = useConfirm()
 
   const timed = f && f.plant_start && f.plant_stop ? plantHours(f.plant_start, f.plant_stop) : null
   const hours = f ? (timed ?? (f.plant_hours === '' ? null : Number(f.plant_hours))) : null
@@ -61,7 +65,9 @@ export default function Washing() {
     } catch (x) { setErr(x.message) }
   }
   async function remove(r) {
-    if (!window.confirm(`Delete the washing entry for ${r.date}?`)) return
+    const yes = await ask({ title: 'Delete this washing entry?', rows: [['Date', showDate(r.date)], ['Shift', r.shift], ['Run hours', r.plant_hours == null ? '—' : `${fmt(r.plant_hours)} h`],
+      ['Gravel washed', m3(r.washed_m3)], ['Block', (blocks.rows || []).find(b => b.id === r.block_id)?.name], ['Notes', r.notes]] })
+    if (!yes) return
     setErr(''); setOk('')
     try { await opsDelete('washing_entries', { id: r.id }); setOk('Entry deleted.'); list.reload() } catch (x) { setErr(x.message) }
   }
@@ -76,6 +82,7 @@ export default function Washing() {
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold text-navy">Washing</h1>
+      {confirmBox}
       <SuccessBanner>{ok}</SuccessBanner>
       {list.err && <LoadError message={list.err} onRetry={list.reload} />}
       {canWrite && !f && <button onClick={() => { setF(blank()); setErrs({}) }} className="btn-primary gap-1.5"><Plus size={16} /> New washing entry</button>}
@@ -103,10 +110,7 @@ export default function Washing() {
         </div>
       )}
       {!f && <ErrorBox>{err}</ErrorBox>}
-      <div className="card grid grid-cols-2 sm:grid-cols-4 gap-3 items-end">
-        <div><label htmlFor="wl-from" className="form-label">From</label><input id="wl-from" type="date" className="form-input" value={from} max={to} onChange={e => setFrom(e.target.value)} /></div>
-        <div><label htmlFor="wl-to" className="form-label">To</label><input id="wl-to" type="date" className="form-input" value={to} min={from} onChange={e => setTo(e.target.value)} /></div>
-      </div>
+      <PeriodFilter id="wl" from={from} to={to} setFrom={setFrom} setTo={setTo} />
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="card"><p className="text-sm text-gray-600">Plant run hours</p><p className="text-2xl font-bold text-navy">{fmt(totH)} h</p></div>
         <div className="card"><p className="text-sm text-gray-600">Gravel washed</p><p className="text-2xl font-bold text-navy">{m3(totM)}</p></div>
@@ -118,7 +122,7 @@ export default function Washing() {
           foot={<tfoot><tr className="border-t font-semibold bg-slate"><td className="p-2" colSpan={4}>Totals</td>
             <td className="p-2 text-right">{fmt(totH)}</td><td className="p-2 text-right">{fmt(totM)}</td><td className="p-2 text-right">{rate(totM, totH)}</td><td colSpan={3} /></tr></tfoot>}>
           {shown.map(r => <tr key={r.id} className="border-t">
-            <td className="p-2 whitespace-nowrap">{r.date}</td><td className="p-2">{r.shift}</td>
+            <td className="p-2"><DateText iso={r.date} /></td><td className="p-2">{r.shift}</td>
             <td className="p-2">{hhmm(r.plant_start)}</td><td className="p-2">{hhmm(r.plant_stop)}</td>
             <td className="p-2 text-right">{r.plant_hours == null ? '—' : fmt(r.plant_hours)}</td><td className="p-2 text-right font-semibold">{fmt(r.washed_m3)}</td>
             <td className="p-2 text-right">{rate(n0(r.washed_m3), n0(r.plant_hours))}</td>

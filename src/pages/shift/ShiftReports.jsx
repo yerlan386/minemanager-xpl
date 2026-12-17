@@ -14,6 +14,7 @@ import { Badge } from '../../components/ui/Badge'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { LoadingRecords, LoadError, SuccessBanner } from '../../components/ui/States'
 import { logStatus } from './ProductionLog'
+import { DateText } from '../../components/ui/DateText'
 
 function useTable(table) {
   const [rows, setRows] = useState(null)
@@ -134,7 +135,7 @@ export function DowntimeList() {
           <table className="w-full text-sm"><thead className="bg-slate text-left"><tr>
             <th className="p-2">Date</th><th className="p-2">Shift</th><th className="p-2">What stopped</th><th className="p-2">Time</th><th className="p-2 text-right">Minutes</th><th className="p-2">Reason</th></tr></thead>
             <tbody>{rows.map(d => <tr key={d.key} className="border-t">
-              <td className="p-2"><Link to={`/shift/production/${d.log_id}`} className="text-navy underline">{d.date}</Link></td><td className="p-2">{d.shift}</td>
+              <td className="p-2"><Link to={`/shift/production/${d.log_id}`} className="text-navy underline"><DateText iso={d.date} /></Link></td><td className="p-2">{d.shift}</td>
               <td className="p-2">{d.what || '—'}</td><td className="p-2">{d.start_time}–{d.end_time}</td><td className="p-2 text-right">{d.minutes}</td>
               <td className="p-2">{d.reason || <span className="text-red-700 font-semibold">Missing</span>}</td></tr>)}</tbody>
             <tfoot><tr className="border-t font-semibold"><td className="p-2" colSpan={4}>Total</td><td className="p-2 text-right">{sum(rows, d => d.minutes)}</td><td /></tr></tfoot>

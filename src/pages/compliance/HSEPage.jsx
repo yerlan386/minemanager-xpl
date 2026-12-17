@@ -7,6 +7,9 @@ import { Select, Input, VoiceTextarea, NumberInput } from '../../components/ui/F
 import { StatusBadge, Badge } from '../../components/ui/Badge'
 import { Modal } from '../../components/ui/Modal'
 import { EmptyState } from '../../components/ui/EmptyState'
+import { LoadingRecords, LoadError, SuccessBanner } from '../../components/ui/States'
+import { ErrorBox } from '../fleet/common'
+import { showDate } from '../../lib/dates'
 import { INCIDENT_TYPES, SEVERITY_LEVELS, INCIDENT_STATUSES, PPE_ITEMS, SHIFT_TYPES } from '../../data/constants'
 
 const INCIDENT_EMPTY = {
@@ -34,10 +37,12 @@ const PPE_EMPTY = {
 }
 
 export default function HSEPage() {
-  const { rows: incidents, upsert: upsertIncident } = useLocalData('incidents')
-  const { rows: toolbox, upsert: upsertToolbox } = useLocalData('toolbox_talks')
-  const { rows: firstaid, upsert: upsertFirstAid } = useLocalData('first_aid_log')
-  const { rows: ppe, upsert: upsertPPE } = useLocalData('ppe_issuance')
+  const inc = useLocalData('incidents'), tbx = useLocalData('toolbox_talks'), fa = useLocalData('first_aid_log'), pp = useLocalData('ppe_issuance')
+  // Newest first, by the date on the record (not the order it was typed in).
+  const newest = (rows, k = 'date', t) => [...rows].sort((a, b) => `${b[k] || ''} ${t ? b[t] || '' : ''}`.localeCompare(`${a[k] || ''} ${t ? a[t] || '' : ''}`))
+  const incidents = newest(inc.rows, 'date', 'time'), toolbox = newest(tbx.rows), firstaid = newest(fa.rows), ppe = newest(pp.rows, 'date_issued')
+  const upsertIncident = inc.upsert, upsertToolbox = tbx.upsert, upsertFirstAid = fa.upsert, upsertPPE = pp.upsert
+  const [saveErr, setSaveErr] = useState(''); const [ok, setOk] = useState('')
   const { employees, active: activeEmps, empName } = useEmployees()
   const [tab, setTab] = useState('incidents')
   const [modal, setModal] = useState(false)
@@ -45,10 +50,10 @@ export default function HSEPage() {
   const [saving, setSaving] = useState(false)
 
   const tabs = [
-    { key: 'incidents', label: 'Incidents', icon: AlertTriangle },
-    { key: 'toolbox',   label: 'Toolbox',   icon: Shield },
-    { key: 'firstaid',  label: 'First Aid', icon: HeartPulse },
-    { key: 'ppe',       label: 'PPE',       icon: Package }
+    { key: 'incidents', label: 'Incidents', icon: AlertTriangle, src: inc },
+    { key: 'toolbox',   label: 'Toolbox',   icon: Shield, src: tbx },
+    { key: 'firstaid',  label: 'First Aid', icon: HeartPulse, src: fa },
+    { key: 'ppe',       label: 'PPE',       icon: Package, src: pp }
   ]
 
   function set(f) { return e => setForm(p => ({ ...p, [f]: e.target.value })) }
@@ -58,24 +63,33 @@ export default function HSEPage() {
       tab === 'toolbox' ? TOOLBOX_EMPTY :
       tab === 'firstaid' ? FIRSTAID_EMPTY : PPE_EMPTY
     setForm(empty)
+    setSaveErr('')
     setModal(true)
   }
 
   async function handleSave() {
-    setSaving(true)
+    setSaving(true); setSaveErr(''); setOk('')
     const upsert = tab === 'incidents' ? upsertIncident :
       tab === 'toolbox' ? upsertToolbox :
       tab === 'firstaid' ? upsertFirstAid : upsertPPE
-    await upsert({ ...form, id: form.id || crypto.randomUUID() })
+    try {
+      await upsert({ ...form, id: form.id || crypto.randomUUID() })
+      setModal(false)
+      setOk('Saved.')
+    } catch (e) { setSaveErr(e.message || 'Could not save. Check your signal and try again.') }
     setSaving(false)
-    setModal(false)
   }
 
   const sevColor = { Low: 'gray', Medium: 'amber', High: 'orange', Critical: 'red' }
   const openIncidents = incidents.filter(i => i.status === 'Open')
 
+  const cur = tabs.find(t => t.key === tab).src
+  const busy = cur.loading && cur.rows.length === 0
   return (
     <div className="space-y-4">
+      <p className="text-sm text-gray-600">Incidents, toolbox talks, first aid and PPE issued, newest first.</p>
+      <SuccessBanner>{ok}</SuccessBanner>
+      {cur.error && <LoadError message={cur.error} onRetry={cur.reload} />}
       {openIncidents.length > 0 && (
         <div className="bg-red-50 border border-red-200 rounded-2xl px-4 py-3 flex items-center gap-2">
           <AlertTriangle size={18} className="text-red-600 shrink-0" />
@@ -84,30 +98,31 @@ export default function HSEPage() {
       )}
 
       <div className="flex gap-1 overflow-x-auto pb-1 -mx-1 px-1">
-        {tabs.map(({ key, label }) => (
+        {tabs.map(({ key, label, src }) => (
           <button key={key} onClick={() => setTab(key)}
             className={`shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition-colors ${
               tab === key ? 'bg-navy text-white' : 'bg-gray-100 text-gray-600'
-            }`}>{label}</button>
+            }`}>{label}{!src.loading && !src.error && <span className="ml-1.5 opacity-70">{src.rows.length}</span>}</button>
         ))}
       </div>
 
-      <button onClick={openNew} className="btn-primary w-full gap-2">
+      <button onClick={openNew} className="btn-primary w-full sm:w-auto gap-2">
         <Plus size={18} /> {tab === 'incidents' ? 'Report Incident / Near-Miss' : tab === 'toolbox' ? 'Log Toolbox Talk' : tab === 'firstaid' ? 'Log First Aid' : 'Issue PPE'}
       </button>
 
       {/* Incidents list */}
-      {tab === 'incidents' && (
+      {tab === 'incidents' && busy && <LoadingRecords />}
+      {tab === 'incidents' && !busy && !cur.error && (
         <div className="space-y-2">
           {incidents.length === 0 ? (
             <EmptyState icon={Shield} title="No incidents recorded" description="All clear. Log any incidents or near-misses here." />
-          ) : [...incidents].reverse().map(inc => (
-            <button key={inc.id} onClick={() => { setForm(inc); setModal(true) }}
+          ) : incidents.map(inc => (
+            <button key={inc.id} onClick={() => { setForm(inc); setSaveErr(''); setModal(true) }}
               className="card w-full text-left hover:shadow-md transition-shadow">
               <div className="flex items-start justify-between gap-2 mb-1">
                 <div>
                   <p className="font-semibold text-sm text-navy">{inc.type}</p>
-                  <p className="text-xs text-gray-500">{inc.date} {inc.time} · {inc.location}</p>
+                  <p className="text-xs text-gray-500">{showDate(inc.date)} {inc.time} · {inc.location}</p>
                 </div>
                 <div className="flex gap-1.5 shrink-0">
                   <Badge color={sevColor[inc.severity] || 'gray'}>{inc.severity}</Badge>
@@ -121,17 +136,18 @@ export default function HSEPage() {
       )}
 
       {/* Toolbox talks */}
-      {tab === 'toolbox' && (
+      {tab === 'toolbox' && busy && <LoadingRecords />}
+      {tab === 'toolbox' && !busy && !cur.error && (
         <div className="space-y-2">
           {toolbox.length === 0 ? (
             <EmptyState icon={Shield} title="No toolbox talks recorded" />
-          ) : [...toolbox].reverse().map(t => (
+          ) : toolbox.map(t => (
             <div key={t.id} className="card">
               <div className="flex items-center justify-between mb-1">
                 <p className="font-semibold text-sm text-navy">{t.topic}</p>
                 <span className="text-xs bg-navy/10 text-navy px-2 py-0.5 rounded-full">{t.shift} Shift</span>
               </div>
-              <p className="text-xs text-gray-500">{t.date} · {t.supervisor}</p>
+              <p className="text-xs text-gray-500">{showDate(t.date)} · {t.supervisor}</p>
               {t.attendees?.length > 0 && (
                 <p className="text-xs text-gray-500 mt-1">{t.attendees.length} attendees</p>
               )}
@@ -141,14 +157,15 @@ export default function HSEPage() {
       )}
 
       {/* First aid */}
-      {tab === 'firstaid' && (
+      {tab === 'firstaid' && busy && <LoadingRecords />}
+      {tab === 'firstaid' && !busy && !cur.error && (
         <div className="space-y-2">
           {firstaid.length === 0 ? (
             <EmptyState icon={HeartPulse} title="No first aid records" />
-          ) : [...firstaid].reverse().map(r => (
+          ) : firstaid.map(r => (
             <div key={r.id} className="card">
               <p className="font-semibold text-sm text-navy">{empName(r.employee_id)}</p>
-              <p className="text-xs text-gray-500">{r.date} · Treated by: {r.treated_by}</p>
+              <p className="text-xs text-gray-500">{showDate(r.date)} · Treated by: {r.treated_by}</p>
               <p className="text-sm text-gray-600 mt-1">{r.nature}</p>
               {r.referred_to_hospital === 'Yes' && (
                 <Badge color="red" className="mt-1">Referred to Hospital</Badge>
@@ -159,11 +176,12 @@ export default function HSEPage() {
       )}
 
       {/* PPE */}
-      {tab === 'ppe' && (
+      {tab === 'ppe' && busy && <LoadingRecords />}
+      {tab === 'ppe' && !busy && !cur.error && (
         <div className="space-y-2">
           {ppe.length === 0 ? (
             <EmptyState icon={Package} title="No PPE records" />
-          ) : [...ppe].reverse().map(r => (
+          ) : ppe.map(r => (
             <div key={r.id} className="card">
               <div className="flex items-center justify-between">
                 <div>
@@ -172,7 +190,7 @@ export default function HSEPage() {
                 </div>
                 <Badge color={r.condition === 'New' ? 'green' : 'amber'}>{r.condition}</Badge>
               </div>
-              <p className="text-xs text-gray-400 mt-1">{r.date_issued} · Issued by: {r.issued_by}</p>
+              <p className="text-xs text-gray-400 mt-1">{showDate(r.date_issued)} · Issued by: {r.issued_by}</p>
             </div>
           ))}
         </div>
@@ -255,6 +273,7 @@ export default function HSEPage() {
             </div>
           </>}
 
+          <ErrorBox>{saveErr}</ErrorBox>
           <div className="flex gap-3 pt-2">
             <button onClick={() => setModal(false)} className="btn-outline flex-1">Cancel</button>
             <button onClick={handleSave} disabled={saving} className="btn-primary flex-1">{saving ? '…' : 'Save'}</button>

@@ -53,3 +53,10 @@
 ::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+
+/* Lists on phones: the first column (date or name) stays in view while the table scrolls sideways. */
+@media (max-width: 1023px) {
+  .mm-table th:first-child, .mm-table td:first-child { position: sticky; left: 0; z-index: 5; background: #fff; box-shadow: 1px 0 0 #e5e7eb; }
+  .mm-table thead th:first-child, .mm-table tfoot td:first-child { background: #F3F5F7; z-index: 15; }
+  .mm-table tr[data-group] td:first-child { background: #F3F5F7; }
+}

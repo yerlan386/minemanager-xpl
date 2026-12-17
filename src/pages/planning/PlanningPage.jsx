@@ -4,7 +4,8 @@ import { Plus, Flag, Layers, CalendarDays, AlertTriangle, Trash2 } from 'lucide-
 import { useLocalData } from '../../hooks/useLocalData'
 import { useStaff } from '../../hooks/useStaff'
 import { Input, Select, NumberInput } from '../../components/ui/FormField'
-import { Modal } from '../../components/ui/Modal'
+import { Modal, useConfirm } from '../../components/ui/Modal'
+import { showDate } from '../../lib/dates'
 import { useAuth } from '../../context/AuthContext'
 import { can } from '../../lib/roles'
 
@@ -40,6 +41,7 @@ export default function PlanningPage() {
   const [who, setWho] = useState('')
   const [hideDone, setHideDone] = useState(false)
   const [form, setForm] = useState(null)
+  const [ask, confirmBox] = useConfirm()
   const [saving, setSaving] = useState(false)
   const [err, setErr] = useState('')
   const scroller = useRef(null)
@@ -152,7 +154,9 @@ export default function PlanningPage() {
 
   async function del() {
     if (!form?.id) return
-    if (!window.confirm(`Delete “${form.title}”?`)) return
+    const yes = await ask({ title: 'Delete this plan item?', rows: [['Item', form.title], ['Type', form.kind], ['Start', form.start_date ? showDate(form.start_date) : null],
+      ['End', form.end_date ? showDate(form.end_date) : null], ['Deadline', form.deadline ? showDate(form.deadline) : null]] })
+    if (!yes) return
     await remove(form.id)
     setForm(null)
   }
@@ -162,6 +166,7 @@ export default function PlanningPage() {
 
   return (
     <div className="space-y-4">
+      {confirmBox}
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
           <h1 className="text-xl font-bold text-navy">Njeni start-up plan</h1>

@@ -11,6 +11,7 @@ import { Table } from '../fleet/common'
 import { usd } from './common'
 import { useClosedMonth } from './period'
 import { buildTree, cashFlow, monthsBetween, monthLabel, loadTransactions, ledgerOf, r2 } from './cashbook'
+import { DateText } from '../../components/ui/DateText'
 
 const amt = v => (v ? usd(v) : '–')
 
@@ -104,7 +105,7 @@ function Drill({ acc, tree, from, to, onClose }) {
         <Table exportName={`cf-line-${acc.code}`} head={['Date', 'Sheet', 'Holder', 'Description', 'Budget item', { l: 'Cash in', r: 1 }, { l: 'Cash out', r: 1 }]}
           foot={<tfoot><tr className="border-t font-bold"><td className="p-2" colSpan={5}>{`${list.length} lines`}</td><td className="p-2 text-right">{usd(tin)}</td><td className="p-2 text-right">{usd(tout)}</td></tr></tfoot>}>
           {list.map(t => <tr key={t.id} className="border-t">
-            <td className="p-2 whitespace-nowrap">{t.txn_date}</td><td className="p-2 text-xs">{ledgerOf(t.ledger).label}</td>
+            <td className="p-2 whitespace-nowrap"><DateText iso={t.txn_date} /></td><td className="p-2 text-xs">{ledgerOf(t.ledger).label}</td>
             <td className="p-2" data-no-translate>{t.channel === 'bank' ? '' : (t.employee || '—')}</td><td className="p-2" data-no-translate>{t.description}</td>
             <td className="p-2 text-xs">{tree.label(t.account_code)}</td>
             <td className="p-2 text-right">{Number(t.cash_in) ? usd(t.cash_in) : ''}</td><td className="p-2 text-right">{Number(t.cash_out) ? usd(t.cash_out) : ''}</td></tr>)}

@@ -11,6 +11,7 @@ import { Badge } from '../../components/ui/Badge'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { LoadingRecords, LoadError, SuccessBanner } from '../../components/ui/States'
 import { JOB_STATUSES, PRIORITIES, CAUSES, PRIORITY_DAYS, useFleetRole, ErrorBox, statusColor, num, fmt, money, Table } from './common'
+import { DateText } from '../../components/ui/DateText'
 
 const local = ts => (ts ? format(parseISO(ts), "yyyy-MM-dd'T'HH:mm") : '')
 export const isOverdue = j => j.status !== 'Closed' && j.status !== 'Done' && differenceInDays(new Date(), parseISO(j.created_at)) > (PRIORITY_DAYS[j.priority] ?? 7)
@@ -224,7 +225,7 @@ export function Services() {
           <td className="p-2"><Badge color={statusColor(s.service_status)}>{s.service_status}</Badge></td></tr>)}
       </Table>
       {recs.rows.length > 0 && <div className="card space-y-1"><h3 className="font-bold text-navy">Service history</h3>
-        <ul className="divide-y text-sm">{recs.rows.map(r => <li key={r.id} className="py-1.5 flex gap-2"><span className="w-24">{r.date}</span><span className="w-16">{r.equipment_id}</span>
+        <ul className="divide-y text-sm">{recs.rows.map(r => <li key={r.id} className="py-1.5 flex gap-2"><span className="w-24"><DateText iso={r.date} /></span><span className="w-16">{r.equipment_id}</span>
           <span className="flex-1">{r.work_done} · {fmt(r.meter)} h</span><span>{money(r.total_cost)}</span></li>)}</ul></div>}
     </div>
   )

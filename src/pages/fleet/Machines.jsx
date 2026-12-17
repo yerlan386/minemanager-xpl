@@ -13,6 +13,7 @@ import { LoadingRecords, LoadError, SuccessBanner } from '../../components/ui/St
 import { PhotoField } from '../../components/ui/PhotoField'
 import { MACHINE_TYPES, contractorOf } from './tracker'
 import { MACHINE_STATUSES, PRIORITIES, DOC_KINDS, useFleetRole, ErrorBox, statusColor, num, fmt, money, Table } from './common'
+import { DateText } from '../../components/ui/DateText'
 
 const blankMachine = () => ({ id: '', type: '', description: '', fuel_by: 'Mine', make: '', model: '', year: '', serial_no: '', reg_no: '', ownership: 'Owned', contractor: '',
   paid_per: 'Hour', day_rate: '', night_rate: '', shift_rate: '', contract_start: '', contract_end: '', purchase_cost: '', current_meter: '',
@@ -280,7 +281,7 @@ export function MachineDetail() {
       <div className="card space-y-2">
         <h3 className="font-bold text-navy">Recent daily logs</h3>
         {(logs.rows || []).length === 0 ? <p className="text-sm text-gray-600">No daily logs.</p> :
-          <ul className="divide-y text-sm">{logs.rows.slice(0, 10).map(l => <li key={l.id} className="py-1 flex gap-2"><span className="w-24">{l.date}</span><span className="w-12">{l.shift}</span>
+          <ul className="divide-y text-sm">{logs.rows.slice(0, 10).map(l => <li key={l.id} className="py-1 flex gap-2"><span className="w-24"><DateText iso={l.date} /></span><span className="w-12">{l.shift}</span>
             <span className="flex-1">{l.operator} · {fmt(l.start_meter)}→{fmt(l.end_meter)} = {fmt(l.hours_worked)} h</span>{l.fuel_jump && <Badge color="amber">Fuel jump</Badge>}</li>)}</ul>}
       </div>
     </div>

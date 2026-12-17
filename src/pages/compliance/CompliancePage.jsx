@@ -31,12 +31,14 @@ function ComplianceNav() {
 
 export default function CompliancePage() {
   const { user } = useAuth()
+  const { pathname } = useLocation()
+  const onHse = can(user, 'hse') && (pathname === '/compliance' || pathname === '/compliance/' || pathname.startsWith('/compliance/hse'))
   if (!['hse', 'regulatory'].some(p => can(user, p))) {
     return <div className="text-center py-16 text-gray-500">Access restricted.</div>
   }
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold text-navy">Compliance</h1>
+      <h1 className="text-xl font-bold text-navy">{onHse ? 'HSE' : 'Compliance'}</h1>
       <ComplianceNav />
       <Routes>
         <Route index element={can(user, 'hse') ? <HSEPage /> : <Navigate to="regulatory" replace />} />
