@@ -7,9 +7,10 @@ import { can } from '../../lib/roles'
 import { Modal } from '../../components/ui/Modal'
 import { showDate } from '../../lib/dates'
 
-// The planned roster: one code per person per day (the layout of the HR file's monthly sheet).
-// Tap a cell to cycle the code. Approved leave writes L, S or U here automatically.
-// What actually happened is recorded in Attendance; pay inputs use approved attendance only.
+// The roster is the actual attendance: one code per person per day (the layout of the HR file's
+// monthly sheet). A code for today or an earlier day is that day's approved attendance (the server
+// writes it, see supabase/roster_is_attendance.sql), and Attendance page entries show here too.
+// Future days are not filled in (no plan); approved leave may still show L, S or U ahead.
 export const CODES = {
   W:  { label: 'Day shift',        paid: 1,   cls: 'bg-green-100 text-green-800' },
   N:  { label: 'Night shift',      paid: 1,   cls: 'bg-indigo-100 text-indigo-800' },
@@ -66,8 +67,10 @@ export default function Roster() {
     .sort((a, b) => a.name.localeCompare(b.name))
 
   const [pick, setPick] = useState(null)   // { emp, date } while the phone picker is open
+  const todayIso = format(new Date(), 'yyyy-MM-dd')
+  const future = d => d > todayIso
   function tap(emp, date) {
-    if (!canEdit) return
+    if (!canEdit || future(date)) return
     if (touch()) { setPick({ emp, date }); return }
     const cur = map[`${emp.id}|${date}`]
     setCode(emp, date, ORDER[(ORDER.indexOf(cur?.code || '') + 1) % ORDER.length])
@@ -106,6 +109,7 @@ export default function Roster() {
       <div className="flex flex-wrap gap-1 text-xs">
         {Object.entries(CODES).map(([c, v]) => <span key={c} className={`px-2 py-0.5 rounded ${v.cls}`}><b>{c}</b> {v.label}</span>)}
       </div>
+      <p className="text-xs text-gray-600">The roster is the actual attendance: each code is what happened that day and counts for pay. Future days stay blank.</p>
       {canEdit && <p className="text-xs text-gray-600">Tap a day to pick its code. With a mouse, each click moves to the next code.</p>}
       {canEdit && addable.length > 0 && (
         <select aria-label="Add a person to this month" className="form-select" value="" onChange={e => e.target.value && setAdded(a => [...a, e.target.value])}>
@@ -143,9 +147,9 @@ export default function Roster() {
                     const key = `${emp.id}|${d}`
                     return (
                       <td key={d} className="p-0.5">
-                        <button onClick={() => tap(emp, d)} disabled={busy === key}
+                        <button onClick={() => tap(emp, d)} disabled={busy === key || (future(d) && !c)}
                           aria-label={`${emp.name}, ${showDate(d)}: ${c ? codeOf(c).label : 'blank'}`}
-                          className={`w-10 h-10 sm:w-7 sm:h-7 rounded text-xs font-bold ${c ? codeOf(c).cls : 'bg-slate text-gray-400'} ${busy === key ? 'opacity-50' : ''}`}>
+                          className={`w-10 h-10 sm:w-7 sm:h-7 rounded text-xs font-bold ${c ? codeOf(c).cls : 'bg-slate text-gray-400'} ${busy === key || future(d) ? 'opacity-50' : ''}`}>
                           {c ? (CODES[c] ? c : '?') : '·'}
                         </button>
                       </td>
