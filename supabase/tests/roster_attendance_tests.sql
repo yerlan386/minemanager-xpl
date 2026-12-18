@@ -1,0 +1,23 @@
+-- Checks for roster_is_attendance.sql. Run after it in the SQL editor; changes nothing (rolls back).
+begin;
+create temp table t(name text, ok boolean);
+insert into t select 'dec 1-17 present from roster', (select count(*) from attendance where date between '2026-12-01' and '2026-12-17' and status='Present' and approved)>=204;
+update roster_days set code='S' where employee_id='e101' and date='2026-12-17';
+insert into t select 'roster S -> attendance Sick', (select status='Sick' and approved from attendance where employee_id='e101' and date='2026-12-17');
+update roster_days set code='A' where employee_id='e101' and date='2026-12-16';
+insert into t select 'roster A -> Absent with reason', (select status='Absent' and absent_reason is not null from attendance where employee_id='e101' and date='2026-12-16');
+update roster_days set code='N' where employee_id='e101' and date='2026-12-15';
+insert into t select 'roster N -> Present Night', (select status='Present' and shift='Night' from attendance where employee_id='e101' and date='2026-12-15');
+delete from roster_days where employee_id='e101' and date='2026-12-14';
+insert into t select 'roster clear -> attendance gone', not exists(select 1 from attendance where employee_id='e101' and date='2026-12-14');
+insert into roster_days(employee_id,date,code) values('e101','2026-12-14','W');
+insert into t select 'roster add -> attendance back', exists(select 1 from attendance where employee_id='e101' and date='2026-12-14' and status='Present');
+insert into roster_days(employee_id,date,code) values('e101', current_date + 7,'W');
+insert into t select 'future roster -> no attendance', not exists(select 1 from attendance where employee_id='e101' and date=current_date + 7);
+select set_config('mm.att_change','on',true);
+update attendance set status='Travel' where employee_id='e003' and date='2026-12-10';
+select set_config('mm.att_change','off',true);
+insert into t select 'attendance Travel -> roster T', (select code='T' from roster_days where employee_id='e003' and date='2026-12-10');
+insert into t select 'every past roster code matches attendance', not exists(select 1 from roster_days r left join attendance a using(employee_id,date) where r.date<=current_date and (a.id is null or status_day_code(a.status,a.shift)<>r.code));
+select name, ok from t order by ok, name;
+rollback;
